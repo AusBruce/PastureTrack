@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the root component tests (PT-003) and the API health and diagnostics tests (PT-004) exist.
+Planned approach. So far only the root component tests (PT-003) the API health and diagnostics tests (PT-004) and the Domain dependency test (PT-005) exist.
 
 ## Levels
 
@@ -89,7 +89,7 @@ The "current location" cases depend on Q3, and the display after collar removal 
 | BR-006, BR-007, BR-008, BR-009, BR-013, BR-014 | Domain, plus API |
 | BR-012 | API and frontend |
 
-Test names reference rule IDs so that the NFR-007 mapping stays traceable.
+Tests carry rule IDs so that the NFR-007 mapping stays traceable; see [testing conventions](../engineering/code-quality.md#business-rule-traceability).
 
 ## When tests run
 

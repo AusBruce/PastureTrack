@@ -23,7 +23,7 @@ describe('App', () => {
   });
 
   it('should render the product name as the main heading', () => {
-    expect(element.querySelector('main h1')?.textContent?.trim()).toBe('PastureTrack');
+    expect(element.querySelector('main h1')?.textContent.trim()).toBe('PastureTrack');
   });
 
   it('should render the welcome content', () => {
