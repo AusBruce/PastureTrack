@@ -34,6 +34,10 @@ Run from `backend/` with the .NET 10 SDK.
 - Run: `dotnet run --project src/PastureTrack.Api` (http://localhost:5228/health)
 - Test: `dotnet test -c Release`
 
+## Quality commands
+
+Run `scripts/quality.sh` from the repository root before committing (`--fix` applies formatting). It does not run tests. Conventions, including `BR-nnn` in business rule tests, are in `docs/engineering/code-quality.md`.
+
 ## Architecture rules
 
 - Business rules live in `PastureTrack.Domain`, which has no ASP.NET, EF Core or SignalR dependency.

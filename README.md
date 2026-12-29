@@ -86,7 +86,7 @@ backend/
 │   └── PastureTrack.Domain/       # business rules; empty until a ticket adds them
 └── tests/
     ├── PastureTrack.Api.Tests/    # integration tests (WebApplicationFactory)
-    └── PastureTrack.Domain.Tests/ # empty until there are rules to test
+    └── PastureTrack.Domain.Tests/ # dependency boundary test; rule tests come later
 ```
 
 **Prerequisite:** .NET SDK 10.0.405 or a later .NET 10 feature band (see `global.json`). Verified with SDK 10.0.405 and ASP.NET Core 10.0.16 on macOS. No database or secrets are needed.
@@ -100,14 +100,24 @@ Run these from `backend/`:
 | Start the API (Development) | `dotnet run --project src/PastureTrack.Api` |
 | Run unit and integration tests | `dotnet test -c Release` |
 
-`dotnet test` reports "No test is available" for the Domain test project, which is expected while it is empty.
-
 | URL | Response |
 | --- | --- |
 | http://localhost:5228/health | `200`, `text/plain`, body `Healthy` |
 | http://localhost:5228/openapi/v1.json | OpenAPI document, Development only; it lists no paths yet |
 
 Logs are JSON on the console with UTC timestamps. Error responses are Problem Details whose `traceId` matches the `TraceId` in the log entry's scopes.
+
+## Code quality
+
+Run from the repository root. Secret scanning needs gitleaks (`brew install gitleaks`).
+
+| Task | Command |
+| --- | --- |
+| Check formatting, linting, static analysis and secrets | `scripts/quality.sh` |
+| One area only | `scripts/quality.sh frontend`, `backend` or `secrets` |
+| Apply automatic fixes | `scripts/quality.sh --fix` |
+
+See [code quality and testing standards](docs/engineering/code-quality.md).
 
 ## Project status
 
@@ -132,6 +142,7 @@ Logs are JSON on the console with UTC timestamps. Error responses are Problem De
 | [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
+| [Code quality](docs/engineering/code-quality.md) | Lint, format, analysis, testing conventions, rule traceability, secrets |
 | [CLAUDE.md](CLAUDE.md) | Working instructions for AI-assisted development |
 
 ## Development roadmap

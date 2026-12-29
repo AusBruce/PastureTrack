@@ -21,7 +21,7 @@ src/app/
     └── alerts/
 ```
 
-Import direction is `features → api, shared, core`. **Features never import each other**, which is why API clients sit in `api/` and Leaflet code used by both `map` and `paddocks` sits in `shared/`. PT-005 chooses how to enforce this (NFR-003).
+Import direction is `features → api, shared, core`. **Features never import each other**, which is why API clients sit in `api/` and Leaflet code used by both `map` and `paddocks` sits in `shared/`. dependency-cruiser enforces this (NFR-003); see [code quality](../engineering/code-quality.md).
 
 No facades, base components, barrel files or generic CRUD services.
 

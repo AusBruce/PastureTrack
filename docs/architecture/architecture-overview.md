@@ -259,7 +259,7 @@ Sprint 2 seeds telemetry relative to seeding time, but the simulator arrives in 
 
 | Detail | Ticket |
 | --- | --- |
-| Lint, dependency check and secret scanning tools | PT-005 |
+| Lint, dependency check and secret scanning tools | Chosen in PT-005: [code quality](../engineering/code-quality.md) |
 | Exact request and response contracts | Each feature ticket |
 | Simulator movement model and clock tolerance | PT-016 |
 | Polygon editor, its licence and accessibility | PT-018 |
