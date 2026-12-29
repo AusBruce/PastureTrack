@@ -96,6 +96,6 @@ Tests carry rule IDs so that the NFR-007 mapping stays traceable; see [testing c
 | Stage | Runs |
 | --- | --- |
 | Local | Tests relevant to the change, then the full suite before a Pull Request |
-| CI (from PT-006) | Build, lint, frontend, domain and API tests on every Pull Request |
+| CI (since PT-006) | Build, lint, frontend, domain and API tests, and a secret scan, on every Pull Request and push to `main`. A test project that discovers no tests fails the run |
 | CI (from PT-025) | Adds Playwright |
 | Local only | NFR-001 timing, measured in the environment defined by the requirement |

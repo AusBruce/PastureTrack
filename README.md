@@ -1,5 +1,7 @@
 # PastureTrack
 
+[![CI](https://github.com/AusBruce/PastureTrack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AusBruce/PastureTrack/actions/workflows/ci.yml)
+
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
 > **Status: Sprint 0 – engineering foundation.** The repository contains documentation, an Angular application skeleton with a welcome page and an ASP.NET Core Web API skeleton with a health endpoint. No business features or database exist yet, and the two applications are not connected; every feature below is planned.
@@ -119,6 +121,20 @@ Run from the repository root. Secret scanning needs gitleaks (`brew install gitl
 
 See [code quality and testing standards](docs/engineering/code-quality.md).
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) checks that changes build, meet the quality rules, pass their tests and contain no detectable secrets. It runs on Pull Requests to `main`, on pushes to `main` and on demand. It does not deploy anything; delivery is planned separately (PT-027).
+
+| Check | Does | Reproduce locally |
+| --- | --- | --- |
+| `frontend` | Install, Prettier, ESLint, import boundaries, production build, tests | In `frontend/`: `npm ci`, `npm run build`, `npm test -- --watch=false`; from the root: `scripts/quality.sh frontend` |
+| `backend` | Locked restore, format check, build with analyzers, unit and integration tests | From the root: `scripts/quality.sh backend`; then in `backend/`: `dotnet test -c Release --no-build -- RunConfiguration.TreatNoTestsAsError=true` |
+| `secrets` | gitleaks over the Git history | `scripts/quality.sh secrets` |
+
+CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/global.json` and gitleaks 8.30.1.
+
+**If a run fails:** open the failed check on the Pull Request, or run `gh run view <run-id> --log-failed`, then reproduce the failing step with the command above. Fix the cause; do not skip or weaken the check.
+
 ## Project status
 
 | Item | State |
@@ -126,6 +142,7 @@ See [code quality and testing standards](docs/engineering/code-quality.md).
 | Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
 | Application code | Skeletons in `frontend/` (PT-003) and `backend/` (PT-004) |
+| Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
 
@@ -160,7 +177,7 @@ See [code quality and testing standards](docs/engineering/code-quality.md).
 
 ## Development workflow
 
-Issue-driven GitHub Flow: one branch and Pull Request per ticket, with human review and merge. CI is planned in PT-006. See the [delivery workflow](docs/planning/sprint-roadmap.md#delivery-workflow).
+Issue-driven GitHub Flow: one branch and Pull Request per ticket, with CI checks and human review and merge. See the [delivery workflow](docs/planning/sprint-roadmap.md#delivery-workflow).
 
 ## Simulated data disclaimer
 
