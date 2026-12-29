@@ -61,7 +61,18 @@ At the start of each sprint, change the Current Sprint filter.
 - Merge commits only; squash, rebase and auto-merge off; branches deleted after merge.
 - Secret scanning, push protection and Dependabot alerts on; the Actions token is read-only by default.
 - Ruleset "Protect main": Pull Request required, conversations resolved, force-push and deletion blocked, no bypass actors. No approvals are required because authors cannot approve their own Pull Request.
-- Required status checks are added in PT-006, using the job names `frontend` and `backend`. Avoid path filters that leave required checks pending.
+- The [CI workflow](../../.github/workflows/ci.yml) reports the checks `frontend`, `backend` and `secrets`. Avoid path filters that would leave required checks pending.
+
+## Required status checks
+
+PT-006 does not change the ruleset. To require CI before merging, the owner edits it by hand:
+
+1. Open **Settings → Rules → Rulesets → Protect main**.
+2. Add **Require status checks to pass**.
+3. Add `frontend`, `backend` and `secrets`, with **GitHub Actions** as the source.
+4. Save, keeping the existing rules.
+
+Do not require an AI review; it is advisory. Renaming a job in the workflow means updating this list and the ruleset together.
 
 **Limitation:** AI tools using the owner's login have the owner's permissions, so GitHub cannot stop them merging or changing rules. The control is the written instructions, human review and the deny rules in [.claude/settings.json](../../.claude/settings.json), which reduce accidents but are not a security boundary.
 

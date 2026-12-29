@@ -38,6 +38,10 @@ Run from `backend/` with the .NET 10 SDK.
 
 Run `scripts/quality.sh` from the repository root before committing (`--fix` applies formatting). It does not run tests. Conventions, including `BR-nnn` in business rule tests, are in `docs/engineering/code-quality.md`.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the `frontend`, `backend` and `secrets` checks on Pull Requests and `main`. It reuses `scripts/quality.sh`. Keep the job IDs, pin actions by commit SHA and never add deployment or secrets to it.
+
 ## Architecture rules
 
 - Business rules live in `PastureTrack.Domain`, which has no ASP.NET, EF Core or SignalR dependency.

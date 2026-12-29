@@ -13,7 +13,7 @@ Run from the repository root. Each needs the prerequisites in the [README](../..
 | Secret scan | `scripts/quality.sh secrets` | – |
 | All of the above | `scripts/quality.sh` | `scripts/quality.sh --fix` |
 
-These do not run tests. Run `npm test -- --watch=false` and `npm run build` in `frontend/`, and `dotnet test -c Release` in `backend/`. PT-006 runs them in CI.
+These do not run tests. Run `npm test -- --watch=false` and `npm run build` in `frontend/`, and `dotnet test -c Release` in `backend/`. [CI](../../.github/workflows/ci.yml) runs the same quality commands, the frontend build and all tests, and never applies fixes.
 
 ## What is checked
 
@@ -73,4 +73,6 @@ Two layers:
 1. **GitHub secret scanning and push protection**, enabled on the repository. It recognises known provider formats.
 2. **gitleaks**, run by `scripts/quality.sh secrets` over committed history, staged and unstaged changes. Verified with version 8.30.1. Install it with `brew install gitleaks`, or set `GITLEAKS` to the binary's path. Untracked files are scanned once staged.
 
-A scan cannot prove that no secret exists. If one is committed, revoke it first; removing it from history is not enough. PT-006 adds the scan to CI.
+A scan cannot prove that no secret exists. If one is committed, revoke it first; removing it from history is not enough.
+
+The CI `secrets` job downloads gitleaks 8.30.1, verifies its SHA-256 checksum and scans the full history of every fetched branch, so a finding on any branch fails the check. To upgrade, change the version and checksum together in the workflow.
