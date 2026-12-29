@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Testing](testing-strategy.md) · [Business rules](../product/business-rules.md)
 
-Planned design; nothing has been implemented. It contains no schema or classes; the implementing tickets create them.
+Planned design. Only the API skeleton exists (PT-004): health check, JSON logging, Problem Details and OpenAPI. It contains no schema or classes; the implementing tickets create them.
 
 ## Application structure
 

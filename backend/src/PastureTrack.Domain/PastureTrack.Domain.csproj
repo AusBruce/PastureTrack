@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Business rules live here. No ASP.NET Core, EF Core or SignalR references. -->
+
+</Project>

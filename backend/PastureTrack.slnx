@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PastureTrack.Api/PastureTrack.Api.csproj" />
+    <Project Path="src/PastureTrack.Domain/PastureTrack.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PastureTrack.Api.Tests/PastureTrack.Api.Tests.csproj" />
+    <Project Path="tests/PastureTrack.Domain.Tests/PastureTrack.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

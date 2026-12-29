@@ -6,7 +6,7 @@
 | Status | Accepted after architecture review (PT-001) |
 | Related | [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md) · [Requirements](../product/product-requirements.md) |
 
-This describes a **planned** design. Only the Angular skeleton exists (PT-003); no features or backend are implemented and nothing has been measured.
+This describes a **planned** design. Only the application skeletons exist (PT-003, PT-004); no features or database are implemented and nothing has been measured.
 
 ## Summary
 

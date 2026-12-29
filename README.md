@@ -2,7 +2,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 0 – engineering foundation.** The repository contains documentation and an Angular application skeleton with a welcome page. No business features or backend exist yet; every feature below is planned.
+> **Status: Sprint 0 – engineering foundation.** The repository contains documentation, an Angular application skeleton with a welcome page and an ASP.NET Core Web API skeleton with a health endpoint. No business features or database exist yet, and the two applications are not connected; every feature below is planned.
 
 ## Project overview
 
@@ -48,7 +48,7 @@ See [deployment and access requirements](docs/product/product-requirements.md#13
 
 ## Technology stack
 
-Selected in PT-001. Only the Angular skeleton is installed (Angular, TypeScript, RxJS, Vitest); versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
+Selected in PT-001. Only the two application skeletons are installed (Angular, TypeScript, RxJS, Vitest; ASP.NET Core, xUnit); versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
 
 | Layer | Choices |
 | --- | --- |
@@ -73,13 +73,49 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
+## Backend development
+
+The Web API is in [backend/](backend/).
+
+```text
+backend/
+├── PastureTrack.slnx
+├── global.json, Directory.Build.props
+├── src/
+│   ├── PastureTrack.Api/          # Minimal API host
+│   └── PastureTrack.Domain/       # business rules; empty until a ticket adds them
+└── tests/
+    ├── PastureTrack.Api.Tests/    # integration tests (WebApplicationFactory)
+    └── PastureTrack.Domain.Tests/ # empty until there are rules to test
+```
+
+**Prerequisite:** .NET SDK 10.0.405 or a later .NET 10 feature band (see `global.json`). Verified with SDK 10.0.405 and ASP.NET Core 10.0.16 on macOS. No database or secrets are needed.
+
+Run these from `backend/`:
+
+| Task | Command |
+| --- | --- |
+| Restore from the lock files | `dotnet restore --locked-mode` |
+| Build | `dotnet build -c Release` |
+| Start the API (Development) | `dotnet run --project src/PastureTrack.Api` |
+| Run unit and integration tests | `dotnet test -c Release` |
+
+`dotnet test` reports "No test is available" for the Domain test project, which is expected while it is empty.
+
+| URL | Response |
+| --- | --- |
+| http://localhost:5228/health | `200`, `text/plain`, body `Healthy` |
+| http://localhost:5228/openapi/v1.json | OpenAPI document, Development only; it lists no paths yet |
+
+Logs are JSON on the console with UTC timestamps. Error responses are Problem Details whose `traceId` matches the `TraceId` in the log entry's scopes.
+
 ## Project status
 
 | Item | State |
 | --- | --- |
 | Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Angular skeleton in `frontend/` (PT-003); no backend yet |
+| Application code | Skeletons in `frontend/` (PT-003) and `backend/` (PT-004) |
 
 ## Documentation
 
