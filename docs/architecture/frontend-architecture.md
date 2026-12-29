@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md)
 
-Planned design. Only the application skeleton exists (PT-003); the folders below are created when a ticket first needs them.
+Planned design. The application shell, routes and placeholder pages exist (PT-007); data loading, `api/` and the live connection do not. Folders are created when a ticket first needs them.
 
 ## Structure
 

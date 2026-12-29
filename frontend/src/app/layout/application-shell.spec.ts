@@ -1,0 +1,180 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { appConfig } from '../app.config';
+import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
+import { ApplicationShell } from './application-shell';
+
+async function setup({ compact = false } = {}) {
+  const breakpoints = provideFakeBreakpoints(compact);
+  TestBed.configureTestingModule({ providers: [appConfig.providers, breakpoints.provider] });
+  const router = TestBed.inject(Router);
+  const fixture = TestBed.createComponent(ApplicationShell);
+  const element = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(element);
+  await router.navigateByUrl('/dashboard');
+  await fixture.whenStable();
+
+  const query = (selector: string): HTMLElement => {
+    const found = element.querySelector<HTMLElement>(selector);
+    if (!found) {
+      throw new Error(`No element matches ${selector}`);
+    }
+    return found;
+  };
+  const links = () => [...element.querySelectorAll<HTMLAnchorElement>('nav a')];
+  const link = (label: string): HTMLAnchorElement => {
+    const found = links().find((a) => a.textContent.trim() === label);
+    if (!found) {
+      throw new Error(`No navigation link ${label}`);
+    }
+    return found;
+  };
+  const click = async (target: HTMLElement) => {
+    target.click();
+    await fixture.whenStable();
+  };
+  const menu = () => query('button[aria-controls="app-navigation"]');
+  // MatSidenav marks an opened drawer with this public class.
+  const drawerIsOpen = () => query('mat-sidenav').classList.contains('mat-drawer-opened');
+
+  return {
+    breakpoints,
+    router,
+    fixture,
+    element,
+    query,
+    links,
+    link,
+    click,
+    menu,
+    drawerIsOpen,
+  };
+}
+
+describe('ApplicationShell', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('provides header, primary navigation and main landmarks', async () => {
+    const { query } = await setup();
+
+    expect(query('header, app-top-toolbar')).toBeTruthy();
+    expect(query('nav').getAttribute('aria-label')).toBe('Primary');
+    expect(query('main#main-content').textContent).toContain('Farm overview');
+  });
+
+  it('lists the six areas in order with their destinations', async () => {
+    const { links } = await setup();
+
+    expect(links().map((a) => [a.textContent.trim(), a.getAttribute('href')])).toEqual([
+      ['Dashboard', '/dashboard'],
+      ['Livestock', '/livestock'],
+      ['Devices', '/devices'],
+      ['Farm Map', '/map'],
+      ['Paddocks', '/paddocks'],
+      ['Alerts', '/alerts'],
+    ]);
+  });
+
+  it('marks only the active destination with aria-current', async () => {
+    const { links, link, click } = await setup();
+    const current = () =>
+      links()
+        .filter((a) => a.getAttribute('aria-current') === 'page')
+        .map((a) => a.textContent.trim());
+
+    expect(current()).toEqual(['Dashboard']);
+    await click(link('Devices'));
+    expect(current()).toEqual(['Devices']);
+  });
+
+  it('keeps the sidebar open and hides the menu button in the wide layout', async () => {
+    const { element, drawerIsOpen } = await setup();
+
+    expect(drawerIsOpen()).toBe(true);
+    expect(element.querySelector('button[aria-controls="app-navigation"]')).toBeNull();
+    expect(element.querySelector('mat-sidenav')?.getAttribute('role')).toBeNull();
+  });
+
+  it('starts closed when compact and exposes the state on the menu button', async () => {
+    const { menu, click, drawerIsOpen, query } = await setup({ compact: true });
+
+    expect(drawerIsOpen()).toBe(false);
+    expect(menu().getAttribute('aria-label')).toBe('Navigation menu');
+    expect(menu().getAttribute('aria-expanded')).toBe('false');
+
+    await click(menu());
+
+    expect(drawerIsOpen()).toBe(true);
+    expect(menu().getAttribute('aria-expanded')).toBe('true');
+    expect(query('mat-sidenav').getAttribute('role')).toBe('dialog');
+  });
+
+  it('closes the drawer with the close button', async () => {
+    const { menu, click, drawerIsOpen, query } = await setup({ compact: true });
+    await click(menu());
+
+    await click(query('button[aria-label="Close navigation menu"]'));
+
+    expect(drawerIsOpen()).toBe(false);
+  });
+
+  it('closes the drawer on Escape', async () => {
+    const { menu, click, drawerIsOpen, query, fixture } = await setup({ compact: true });
+    await click(menu());
+
+    query('mat-sidenav').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await fixture.whenStable();
+
+    expect(drawerIsOpen()).toBe(false);
+    expect(menu().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes the drawer and moves focus to the content after choosing a destination', async () => {
+    const { menu, click, link, drawerIsOpen, router, query, fixture } = await setup({
+      compact: true,
+    });
+    await click(menu());
+
+    await click(link('Alerts'));
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/alerts');
+    expect(drawerIsOpen()).toBe(false);
+    expect(document.activeElement).toBe(query('main'));
+  });
+
+  it('closes the drawer when the current destination is chosen again', async () => {
+    const { menu, click, link, drawerIsOpen } = await setup({ compact: true });
+    await click(menu());
+
+    await click(link('Dashboard'));
+
+    expect(drawerIsOpen()).toBe(false);
+  });
+
+  it('does not reopen the drawer after the viewport is widened and narrowed', async () => {
+    const { menu, click, drawerIsOpen, breakpoints, fixture } = await setup({ compact: true });
+    await click(menu());
+
+    breakpoints.setCompact(false);
+    await fixture.whenStable();
+    breakpoints.setCompact(true);
+    await fixture.whenStable();
+
+    expect(drawerIsOpen()).toBe(false);
+  });
+
+  it('skips to the main content without changing the route', async () => {
+    const { query, click, router } = await setup();
+    await router.navigateByUrl('/livestock');
+
+    await click(query('.skip-link'));
+
+    expect(document.activeElement).toBe(query('main'));
+    expect(router.url).toBe('/livestock');
+  });
+});

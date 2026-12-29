@@ -1,0 +1,125 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--pt-surface),
+      container-text-color: var(--pt-text-primary),
+      standard-height: var(--pt-toolbar-height),
+      mobile-height: var(--pt-toolbar-height),
+    )
+  );
+}
+
+mat-toolbar {
+  gap: var(--pt-space-3);
+  padding: 0 var(--pt-content-padding);
+  border-bottom: 1px solid var(--pt-border);
+  font: var(--pt-font-body);
+}
+
+.brand {
+  display: none;
+}
+
+.farm {
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.simulated {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pt-space-1);
+  padding: var(--pt-space-1) var(--pt-space-3);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-control);
+  font: var(--pt-font-support);
+  color: var(--pt-text-secondary);
+  white-space: nowrap;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--pt-primary);
+  color: var(--pt-accent);
+  font: 600 0.75rem/1 var(--pt-font-family);
+}
+
+// Mobile header: dark green with the product brand in place of the farm name.
+@media (max-width: 767.98px) {
+  :host {
+    @include mat.toolbar-overrides(
+      (
+        container-background-color: var(--pt-primary),
+        container-text-color: var(--pt-on-primary),
+      )
+    );
+  }
+
+  :host :focus-visible {
+    outline-color: var(--pt-accent);
+  }
+
+  mat-toolbar {
+    gap: var(--pt-space-2);
+    padding: 0 var(--pt-space-2);
+    border-bottom: 0;
+  }
+
+  .menu {
+    color: var(--pt-on-primary);
+  }
+
+  .brand {
+    display: inline-flex;
+  }
+
+  .farm {
+    display: none;
+  }
+
+  // Kept for screen readers; the visible text shortens to fit 360px.
+  .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .simulated {
+    padding: var(--pt-space-1) var(--pt-space-2);
+    color: var(--pt-on-primary);
+    border-color: rgb(255 255 255 / 32%);
+
+    mat-icon {
+      display: none;
+    }
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    background: var(--pt-accent);
+    color: var(--pt-primary);
+  }
+}

@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 0 – engineering foundation.** The repository contains documentation, an Angular application skeleton with a welcome page and an ASP.NET Core Web API skeleton with a health endpoint. No business features or database exist yet, and the two applications are not connected; every feature below is planned.
+> **Status: Sprint 1 – application shell.** The repository contains documentation, an Angular application shell with navigation and placeholder pages, and an ASP.NET Core Web API skeleton with a health endpoint. No business features or database exist yet, and the two applications are not connected; every feature below is planned.
 
 ## Project overview
 
@@ -75,6 +75,8 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
+The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. They are placeholders until their features are built. See the [design system](docs/design/design-system.md).
+
 ## Backend development
 
 The Web API is in [backend/](backend/).
@@ -139,9 +141,9 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 
 | Item | State |
 | --- | --- |
-| Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
+| Current sprint | Sprint 1 – Application shell, navigation and layout |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Skeletons in `frontend/` (PT-003) and `backend/` (PT-004) |
+| Application code | Application shell in `frontend/` (PT-007); API skeleton in `backend/` (PT-004) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -157,6 +159,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Frontend architecture](docs/architecture/frontend-architecture.md) | Angular structure, Signals and RxJS |
 | [Backend architecture](docs/architecture/backend-architecture.md) | Data model, API, real time, geofencing, alerts |
 | [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
+| [Design system](docs/design/design-system.md) | Colour, type, spacing, layout and accessibility |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
 | [Code quality](docs/engineering/code-quality.md) | Lint, format, analysis, testing conventions, rule traceability, secrets |

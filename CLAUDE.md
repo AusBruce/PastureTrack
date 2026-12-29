@@ -4,11 +4,11 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 0, documentation plus skeletons in `frontend/` and `backend/`; no features or database yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 1; application shell with placeholder pages in `frontend/`, API skeleton in `backend/`; no business features or database yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
-Decided in PT-001; see `docs/architecture/`. Installed so far: the two application skeletons only.
+Decided in PT-001; see `docs/architecture/`. Installed so far: what `frontend/package.json` and `backend/` projects declare.
 
 - Frontend: Angular 22 (standalone, zoneless, OnPush), TypeScript 6.0 strict, Signals, RxJS 7.8, typed Reactive Forms, Angular Material, SCSS, Leaflet 1.9, Vitest
 - Backend: ASP.NET Core Minimal APIs (.NET 10), EF Core 10, SQLite, SignalR, NetTopologySuite, xUnit
@@ -61,6 +61,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - Backlog index: `docs/planning/product-backlog.md` (status and acceptance criteria are in GitHub Issues)
 - GitHub workflow: `docs/engineering/github-workflow.md`
 - Roadmap: `docs/planning/sprint-roadmap.md`
+- Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`
 

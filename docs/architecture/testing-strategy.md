@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the root component tests (PT-003) the API health and diagnostics tests (PT-004) and the Domain dependency test (PT-005) exist.
+Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004) and the Domain dependency test (PT-005) exist.
 
 ## Levels
 

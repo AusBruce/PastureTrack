@@ -1,0 +1,33 @@
+<a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to main content</a>
+
+<mat-sidenav-container (backdropClick)="closeDrawer()">
+  <!-- Escape and backdrop clicks are handled here so that drawerOpen stays the only state. -->
+  <mat-sidenav
+    id="app-navigation"
+    fixedInViewport
+    disableClose
+    [mode]="isCompact() ? 'over' : 'side'"
+    [opened]="!isCompact() || drawerOpen()"
+    [attr.role]="isCompact() ? 'dialog' : null"
+    [attr.aria-modal]="isCompact() ? true : null"
+    [attr.aria-label]="isCompact() ? 'Navigation' : null"
+    (keydown.escape)="closeDrawer()"
+  >
+    <app-sidebar
+      [compact]="isCompact()"
+      (closeRequested)="closeDrawer()"
+      (itemSelected)="closeDrawer()"
+    />
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <app-top-toolbar
+      [compact]="isCompact()"
+      [navigationOpen]="drawerOpen()"
+      (menuToggled)="toggleDrawer()"
+    />
+    <main #main id="main-content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

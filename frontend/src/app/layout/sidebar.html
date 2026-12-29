@@ -1,0 +1,41 @@
+<div class="header">
+  <app-brand />
+  @if (compact()) {
+    <button
+      mat-icon-button
+      type="button"
+      class="close"
+      aria-label="Close navigation menu"
+      title="Close"
+      (click)="closeRequested.emit()"
+    >
+      <mat-icon svgIcon="close" />
+    </button>
+  }
+</div>
+
+<nav aria-label="Primary">
+  <mat-nav-list>
+    @for (item of items; track item.path) {
+      <a
+        mat-list-item
+        class="link"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (click)="itemSelected.emit()"
+      >
+        <mat-icon matListItemIcon [svgIcon]="item.icon" />
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    }
+  </mat-nav-list>
+</nav>
+
+<div class="farm">
+  <mat-icon svgIcon="farm" />
+  <p>
+    <strong>{{ farm.name }}</strong>
+    <span>{{ farm.location }}</span>
+  </p>
+</div>
