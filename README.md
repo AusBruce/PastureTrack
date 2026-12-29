@@ -2,7 +2,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 0 – project inception.** This repository currently contains documentation only. No application code has been written, and every feature below is planned.
+> **Status: Sprint 0 – engineering foundation.** The repository contains documentation and an Angular application skeleton with a welcome page. No business features or backend exist yet; every feature below is planned.
 
 ## Project overview
 
@@ -48,7 +48,7 @@ See [deployment and access requirements](docs/product/product-requirements.md#13
 
 ## Technology stack
 
-Selected in PT-001. Nothing is installed yet; versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
+Selected in PT-001. Only the Angular skeleton is installed (Angular, TypeScript, RxJS, Vitest); versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
 
 | Layer | Choices |
 | --- | --- |
@@ -56,13 +56,30 @@ Selected in PT-001. Nothing is installed yet; versions and reasons are in the [a
 | Backend | ASP.NET Core Web API on .NET 10, Entity Framework Core, SQLite, SignalR, simulated GPS telemetry |
 | Engineering | GitHub, Issues, Projects, Actions, Vitest, xUnit, Playwright; Azure as a future deployment option |
 
+## Frontend development
+
+The Angular application is in [frontend/](frontend/).
+
+**Prerequisites:** Node.js 24.15 or later in the 24 LTS line, and npm. Verified with Node.js 24.24.0, npm 11.21.3, Angular 22.3.4, Angular CLI 22.3.2, TypeScript 6.0.3 and Vitest 5.1.2. No global Angular CLI is needed. With nvm, run `nvm use` in `frontend/`.
+
+Run these from `frontend/`:
+
+| Task | Command |
+| --- | --- |
+| Install dependencies from the lock file | `npm ci` |
+| Start the development server at http://localhost:4200/ | `npm start` |
+| Production build, written to `dist/pasturetrack/` | `npm run build` |
+| Run unit tests once | `npm test -- --watch=false` |
+
+npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
+
 ## Project status
 
 | Item | State |
 | --- | --- |
 | Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Not started |
+| Application code | Angular skeleton in `frontend/` (PT-003); no backend yet |
 
 ## Documentation
 

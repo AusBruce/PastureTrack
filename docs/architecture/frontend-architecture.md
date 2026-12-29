@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md)
 
-Planned design; nothing has been implemented.
+Planned design. Only the application skeleton exists (PT-003); the folders below are created when a ticket first needs them.
 
 ## Structure
 

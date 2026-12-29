@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach; no tests exist and none have been run.
+Planned approach. So far only the root component tests exist (PT-003).
 
 ## Levels
 
