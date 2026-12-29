@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the root component tests exist (PT-003).
+Planned approach. So far only the root component tests (PT-003) and the API health and diagnostics tests (PT-004) exist.
 
 ## Levels
 

@@ -4,11 +4,11 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 0, documentation and an Angular skeleton in `frontend/`; no backend yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 0, documentation plus skeletons in `frontend/` and `backend/`; no features or database yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
-Decided in PT-001; see `docs/architecture/`. Installed so far: the Angular skeleton only.
+Decided in PT-001; see `docs/architecture/`. Installed so far: the two application skeletons only.
 
 - Frontend: Angular 22 (standalone, zoneless, OnPush), TypeScript 6.0 strict, Signals, RxJS 7.8, typed Reactive Forms, Angular Material, SCSS, Leaflet 1.9, Vitest
 - Backend: ASP.NET Core Minimal APIs (.NET 10), EF Core 10, SQLite, SignalR, NetTopologySuite, xUnit
@@ -24,6 +24,15 @@ Run from `frontend/` with Node.js 24.15 or later (24 LTS). Use the project's CLI
 - Serve: `npm start` (http://localhost:4200/)
 - Build: `npm run build`
 - Test: `npm test -- --watch=false`
+
+## Backend commands
+
+Run from `backend/` with the .NET 10 SDK.
+
+- Restore: `dotnet restore --locked-mode` (after changing packages, run `dotnet restore` and commit the lock files)
+- Build: `dotnet build -c Release`
+- Run: `dotnet run --project src/PastureTrack.Api` (http://localhost:5228/health)
+- Test: `dotnet test -c Release`
 
 ## Architecture rules
 
