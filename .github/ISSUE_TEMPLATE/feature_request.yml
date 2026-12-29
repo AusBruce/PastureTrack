@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose new behaviour
+labels: [feature]
+body:
+  - type: input
+    id: ticket
+    attributes:
+      label: PastureTrack ticket ID (if assigned)
+    validations:
+      required: false
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirement and business rule references
+    validations:
+      required: false

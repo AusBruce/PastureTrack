@@ -61,8 +61,7 @@ Selected in PT-001. Nothing is installed yet; versions and reasons are in the [a
 | Item | State |
 | --- | --- |
 | Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
-| Last completed issue | PT-001 – Technical Architecture & Technology Selection (Done) |
-| Next issue | PT-002 – GitHub Repository & Project Management Setup (Backlog) |
+| Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
 | Application code | Not started |
 
 ## Documentation
@@ -72,13 +71,14 @@ Selected in PT-001. Nothing is installed yet; versions and reasons are in the [a
 | [Product requirements](docs/product/product-requirements.md) | Vision, users, functional and non-functional requirements, scope, open questions |
 | [Business rules](docs/product/business-rules.md) | Domain rules, rationale, edge cases and examples |
 | [Glossary](docs/product/glossary.md) | Agricultural, technical and domain terms |
-| [Product backlog](docs/planning/product-backlog.md) | Epics and issues with acceptance criteria |
+| [Product backlog](docs/planning/product-backlog.md) | Traceability index of tickets, issues and requirements |
 | [Sprint roadmap](docs/planning/sprint-roadmap.md) | Sprint 0 to Sprint 7 |
 | [Architecture overview](docs/architecture/architecture-overview.md) | System design, versions, security, traceability, risks |
 | [Frontend architecture](docs/architecture/frontend-architecture.md) | Angular structure, Signals and RxJS |
 | [Backend architecture](docs/architecture/backend-architecture.md) | Data model, API, real time, geofencing, alerts |
 | [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
+| [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
 | [CLAUDE.md](CLAUDE.md) | Working instructions for AI-assisted development |
 
 ## Development roadmap

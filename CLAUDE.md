@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 0, documentation only; PT-000 and PT-001 accepted, PT-002 not started. Update this line as the project progresses.
+Current state: Sprint 0, documentation only; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -32,7 +32,8 @@ Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/si
 - Requirements: `docs/product/product-requirements.md`
 - Business rules: `docs/product/business-rules.md`
 - Glossary: `docs/product/glossary.md`
-- Backlog: `docs/planning/product-backlog.md`
+- Backlog index: `docs/planning/product-backlog.md` (status and acceptance criteria are in GitHub Issues)
+- GitHub workflow: `docs/engineering/github-workflow.md`
 - Roadmap: `docs/planning/sprint-roadmap.md`
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`
@@ -40,6 +41,7 @@ Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/si
 ## Workflow
 
 - Work is issue-driven: one issue (PT-nnn) per development task.
+- GitHub is the source of ticket status. Set the issue to In progress when starting; open the Pull Request as draft and mark it ready after local validation; include `Closes #<issue number>`. Never set Done by hand.
 - Read the issue, its requirements and business rules before implementing.
 - Stay in scope. Do not start other issues or future sprint work.
 - Raise gaps or conflicting requirements instead of silently choosing.

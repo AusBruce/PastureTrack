@@ -1,0 +1,34 @@
+name: Bug report
+description: Report incorrect behaviour
+labels: [bug]
+body:
+  - type: input
+    id: ticket
+    attributes:
+      label: PastureTrack ticket ID (if assigned)
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirement and business rule references
+    validations:
+      required: false
