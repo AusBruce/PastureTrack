@@ -4,17 +4,26 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 0, documentation only; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 0, documentation and an Angular skeleton in `frontend/`; no backend yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
-Decided in PT-001; see `docs/architecture/`. Nothing is installed yet.
+Decided in PT-001; see `docs/architecture/`. Installed so far: the Angular skeleton only.
 
 - Frontend: Angular 22 (standalone, zoneless, OnPush), TypeScript 6.0 strict, Signals, RxJS 7.8, typed Reactive Forms, Angular Material, SCSS, Leaflet 1.9, Vitest
 - Backend: ASP.NET Core Minimal APIs (.NET 10), EF Core 10, SQLite, SignalR, NetTopologySuite, xUnit
 - Engineering: GitHub Issues, Projects and Actions; Playwright; Azure as a future option
 
 Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/signalr`.
+
+## Frontend commands
+
+Run from `frontend/` with Node.js 24.15 or later (24 LTS). Use the project's CLI (`npx ng`), not a global one.
+
+- Install: `npm ci`
+- Serve: `npm start` (http://localhost:4200/)
+- Build: `npm run build`
+- Test: `npm test -- --watch=false`
 
 ## Architecture rules
 
