@@ -4,15 +4,28 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 0, documentation only; PT-000 accepted, PT-001 not started. Update this line as the project progresses.
+Current state: Sprint 0, documentation only; PT-000 and PT-001 accepted, PT-002 not started. Update this line as the project progresses.
 
-## Proposed technology stack
+## Technology stack
 
-Proposals until PT-001 records the decisions.
+Decided in PT-001; see `docs/architecture/`. Nothing is installed yet.
 
-- Frontend: Angular (standalone components), TypeScript strict, Signals, RxJS, typed Reactive Forms, Router, HttpClient, Angular Material, SCSS, Leaflet or similar
-- Backend: ASP.NET Core Web API (.NET 10), Entity Framework Core, SQLite, SignalR
-- Engineering: GitHub Issues, Projects and Actions; unit and integration tests; Playwright; Azure as a future option
+- Frontend: Angular 22 (standalone, zoneless, OnPush), TypeScript 6.0 strict, Signals, RxJS 7.8, typed Reactive Forms, Angular Material, SCSS, Leaflet 1.9, Vitest
+- Backend: ASP.NET Core Minimal APIs (.NET 10), EF Core 10, SQLite, SignalR, NetTopologySuite, xUnit
+- Engineering: GitHub Issues, Projects and Actions; Playwright; Azure as a future option
+
+Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/signalr`.
+
+## Architecture rules
+
+- Business rules live in `PastureTrack.Domain`, which has no ASP.NET, EF Core or SignalR dependency.
+- Vertical slices; use `DbContext` directly. No repository, MediatR, AutoMapper or NgRx without an approved reason.
+- Frontend features never import each other.
+- Signals hold state; RxJS handles events over time.
+- `GET` never changes data; the SignalR hub has no client-callable methods.
+- Breach detection happens only on the backend.
+- `LiveRevision` changes in the same transaction as the state it describes.
+- Writable mode is accepted only in `Development`; anything else needs an approved architecture decision.
 
 ## Documentation
 
@@ -21,6 +34,8 @@ Proposals until PT-001 records the decisions.
 - Glossary: `docs/product/glossary.md`
 - Backlog: `docs/planning/product-backlog.md`
 - Roadmap: `docs/planning/sprint-roadmap.md`
+- Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
+- Decision records: `docs/architecture/decisions/`
 
 ## Workflow
 

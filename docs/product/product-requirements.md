@@ -461,6 +461,11 @@ Question IDs are stable. Q1 and Q7 are resolved (below) and their IDs are not re
 | Q12 | How is a faulty or lost collar retired? | Not included; it can be unassigned. | Sprint 3 |
 | Q13 | After a collar is removed, what location does the animal show? | Proposed: the last known location, marked stale with its time. | Sprint 3 |
 | Q14 | May public visitors export CSV (FR-016)? | Undecided. | When FR-016 is scheduled |
+| Q15 | What livestock types are allowed: a fixed list or free text? | Undecided. | PT-008 |
+| Q16 | Do unassigned collars raise low battery and offline alerts? | Undecided. BR-006 and BR-007 refer to any device. | PT-021 |
+| Q17 | Are collars that have never reported counted separately on the dashboard? | Undecided. | PT-010 |
+| Q18 | How should an offline device be produced on demand (AC-010.3), given the offline threshold? | Undecided. | PT-016 |
+| Q19 | Can a resolved alert still be acknowledged? | Undecided. | PT-022 |
 
 ### Resolved by the Product Owner
 

@@ -46,23 +46,23 @@ PastureTrack does not control physical livestock hardware.
 
 See [deployment and access requirements](docs/product/product-requirements.md#13-deployment-and-access-requirements). No public demonstration exists yet.
 
-## Proposed technology stack
+## Technology stack
 
-These are proposals. Architecture decisions are made in PT-001.
+Selected in PT-001. Nothing is installed yet; versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
 
-| Layer | Proposed choices |
+| Layer | Choices |
 | --- | --- |
-| Frontend | Angular (standalone components), TypeScript strict mode, Signals, RxJS, typed Reactive Forms, Angular Router, HttpClient, Angular Material, SCSS, Leaflet or a suitable mapping library |
+| Frontend | Angular 22 (standalone, zoneless), TypeScript 6.0 strict, Signals, RxJS, typed Reactive Forms, Angular Router, HttpClient, Angular Material, SCSS, Leaflet |
 | Backend | ASP.NET Core Web API on .NET 10, Entity Framework Core, SQLite, SignalR, simulated GPS telemetry |
-| Engineering | GitHub, Issues, Projects, Actions, automated unit and integration tests, Playwright; Azure as a future deployment option |
+| Engineering | GitHub, Issues, Projects, Actions, Vitest, xUnit, Playwright; Azure as a future deployment option |
 
 ## Project status
 
 | Item | State |
 | --- | --- |
 | Current sprint | Sprint 0 – Project Inception & Engineering Foundation |
-| Last completed issue | PT-000 – Project Requirements & Product Definition (Done) |
-| Next issue | PT-001 – Technical Architecture & Technology Selection (Backlog) |
+| Last completed issue | PT-001 – Technical Architecture & Technology Selection (Done) |
+| Next issue | PT-002 – GitHub Repository & Project Management Setup (Backlog) |
 | Application code | Not started |
 
 ## Documentation
@@ -74,6 +74,11 @@ These are proposals. Architecture decisions are made in PT-001.
 | [Glossary](docs/product/glossary.md) | Agricultural, technical and domain terms |
 | [Product backlog](docs/planning/product-backlog.md) | Epics and issues with acceptance criteria |
 | [Sprint roadmap](docs/planning/sprint-roadmap.md) | Sprint 0 to Sprint 7 |
+| [Architecture overview](docs/architecture/architecture-overview.md) | System design, versions, security, traceability, risks |
+| [Frontend architecture](docs/architecture/frontend-architecture.md) | Angular structure, Signals and RxJS |
+| [Backend architecture](docs/architecture/backend-architecture.md) | Data model, API, real time, geofencing, alerts |
+| [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
+| [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [CLAUDE.md](CLAUDE.md) | Working instructions for AI-assisted development |
 
 ## Development roadmap

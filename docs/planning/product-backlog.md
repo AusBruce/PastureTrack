@@ -23,7 +23,7 @@ Story points are relative estimates. Points for Sprint 1 onwards are provisional
 | Issue | Title | Priority | Points | Dependencies | Status |
 | --- | --- | --- | --- | --- | --- |
 | PT-000 | Project Requirements & Product Definition | High | 2 | None | Done |
-| PT-001 | Technical Architecture & Technology Selection | High | 3 | PT-000 | Backlog |
+| PT-001 | Technical Architecture & Technology Selection | High | 3 | PT-000 | Done |
 | PT-002 | GitHub Repository & Project Management Setup | High | 2 | PT-000 | Backlog |
 | PT-003 | Angular Application Initialisation | High | 3 | PT-001, PT-002 | Backlog |
 | PT-004 | ASP.NET Core Web API Initialisation | High | 3 | PT-001, PT-002 | Backlog |
@@ -63,6 +63,7 @@ Story points are relative estimates. Points for Sprint 1 onwards are provisional
   - GitHub Flow, branch naming, Conventional Commits and a Pull Request template are in place.
   - The one-off `main` branch bootstrap exception is documented and carried out only with explicit authorisation.
   - Where the repository plan allows, `main` requires Pull Requests and blocks force-pushes.
+  - `AGENTS.md` provides concise Codex review instructions, and Codex automatic code review is enabled for the repository. Its comments are advisory; a human still approves and merges.
 
 ### PT-003: Angular Application Initialisation
 
@@ -130,9 +131,9 @@ All items below have status **Backlog**. Existing issue IDs are unchanged; PT-03
 | E4 | PT-015 | 4 | Paddock boundary display | As a Farm Operator, I want boundaries on the map for context. | Must | 3 | PT-014 | AC-004.1 to AC-004.3 using seeded paddocks | FR-004 | Backlog |
 | E4 | PT-016 | 4 | Telemetry simulator and ingestion | As a developer, I want simulated telemetry so that monitoring can be shown. | Must | 5 | PT-008 | AC-010.1 to AC-010.5, AC-022.5 | FR-010 | Backlog |
 | E4 | PT-017 | 4 | Movement history | As a Farm Operator, I want to trace an animal's path. | Should | 5 | PT-014, PT-016 | AC-015.1 to AC-015.5 | FR-015 | Backlog |
-| E5 | PT-018 | 5 | Paddock management | As a Farm Manager, I want to maintain paddocks. | Must | 8 | PT-015 | AC-008.1 to AC-008.6 | FR-008 | Backlog |
-| E5 | PT-019 | 5 | Paddock assignment | As a Farm Manager, I want to set where animals should be. | Must | 3 | PT-012, PT-018 | AC-009.1 to AC-009.5 | FR-009 | Backlog |
-| E6 | PT-020 | 6 | Boundary breach detection | As a Farm Operator, I want to know when animals stray. | Must | 5 | PT-016, PT-019 | AC-011.1 to AC-011.6 | FR-011 | Backlog |
+| E5 | PT-018 | 5 | Paddock management | As a Farm Manager, I want to maintain paddocks. | Must | 8 | PT-015 | AC-008.1 to AC-008.6 (AC-008.6 is verified in PT-020) | FR-008 | Backlog |
+| E5 | PT-019 | 5 | Paddock assignment | As a Farm Manager, I want to set where animals should be. | Must | 3 | PT-012, PT-018 | AC-009.1 to AC-009.5 (AC-009.5 is verified in PT-020) | FR-009 | Backlog |
+| E6 | PT-020 | 6 | Boundary breach detection | As a Farm Operator, I want to know when animals stray. | Must | 5 | PT-016, PT-019 | AC-011.1 to AC-011.6, AC-008.6, AC-009.5 | FR-011 | Backlog |
 | E6 | PT-021 | 6 | Low battery and offline detection | As a Farm Operator, I want device problems flagged. | Must | 3 | PT-016 | AC-012.1 to AC-012.4 | FR-012 | Backlog |
 | E6 | PT-022 | 6 | Alert view and acknowledgement | As a Farm Operator, I want to claim alerts I am handling. | Must | 5 | PT-020, PT-021 | AC-013.1 to AC-013.5 | FR-013 | Backlog |
 | E6 | PT-023 | 6 | Real-time updates | As a Farm Operator, I want views to update live. | Should | 5 | PT-016, PT-022 | AC-014.1 to AC-014.3 | FR-014 | Backlog |

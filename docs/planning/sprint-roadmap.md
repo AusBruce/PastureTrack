@@ -105,7 +105,7 @@ Deployment automation is separate from CI (PT-027) and runs only with explicit a
 | Learning objectives | Complex typed forms, custom validators, client and server validation, concurrency. |
 | Demonstrable outcomes | Create a paddock, assign animals and see deletion protection. |
 | Dependencies | Sprint 4. |
-| Definition of Done | FR-008 and FR-009 criteria met; BR-005 and BR-011 tested. |
+| Definition of Done | FR-008 and FR-009 criteria met (AC-008.6 and AC-009.5 follow in PT-020); BR-005 and BR-011 tested. |
 
 ## Sprint 6 – Real-time monitoring and alerts
 
