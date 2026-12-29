@@ -1,0 +1,36 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Node and Angular
+node_modules/
+dist/
+.angular/
+coverage/
+playwright-report/
+test-results/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.pem
+*.key
+.claude/settings.local.json
+
+# Editors and operating system
+.vs/
+.idea/
+.DS_Store
+*.log

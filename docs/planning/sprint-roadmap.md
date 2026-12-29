@@ -1,6 +1,6 @@
 # PastureTrack – Sprint Roadmap
 
-Related: [Product backlog](product-backlog.md) · [Product requirements](../product/product-requirements.md)
+Related: [Product backlog](product-backlog.md) · [Product requirements](../product/product-requirements.md) · [GitHub workflow](../engineering/github-workflow.md)
 
 This is a plan for one engineer. Sprints are ordered by dependency and have no fixed dates or committed velocity.
 
@@ -22,14 +22,14 @@ The project uses GitHub Flow, one branch and one Pull Request per ticket. The st
 
 | Stage | Workflow |
 | --- | --- |
-| PT-000 | Accepted by the Product Owner and committed locally; not pushed. |
-| PT-001 | Local review; commit only when authorised. A Pull Request is possible only once PT-002 has created the remote. |
+| PT-000 | Accepted by the Product Owner; published by the bootstrap. |
+| PT-001 | Accepted; published by the bootstrap. |
 | PT-002 | Repository setup, issues, GitHub Flow, PR template and configuration, including the `main` bootstrap. |
 | PT-003 to PT-005 | Dedicated branch, local validation, scoped commits, push and Pull Request, when authorised by the ticket prompt. |
 | PT-006 | Adds GitHub Actions continuous integration. |
 | After PT-006 | Full Pull Request workflow with automated CI. |
 
-**Bootstrap exception:** the repository has no `main` branch or remote. PT-002 creates `main` from the locally committed documentation accepted by then and pushes it to `origin`. This is the only direct push to `main`, and needs explicit authorisation.
+**Bootstrap exception (used):** PT-002 created `main` from the accepted documentation (commit `fb51fa5`) and pushed it to `origin` with authorisation. This was the only permitted direct push to `main`; all later changes use Pull Requests.
 
 **Planned CI responsibilities (PT-006):** dependency restoration; frontend build, linting and automated tests; backend build and automated tests; relevant integration tests; Pull Request status checks.
 
