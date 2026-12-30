@@ -54,7 +54,8 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
             x.Row.PaddockId,
             x.Row.PaddockName,
             x.Row.CollarIdentifier,
-            StatusOf(x.Row, cutoff),
+            CollarConnectivity.StatusOf(
+                x.Row.CollarIdentifier is not null, x.Row.LastReceivedAt, x.Row.AssignedAt, cutoff),
             x.Alerts)).ToList();
 
         return new LivestockListResponse(items, query.Page, query.PageSize, total);
@@ -119,7 +120,7 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
             rows = rows.Where(r => r.PaddockId == paddockId);
         }
 
-        // These predicates and StatusOf state the same rules (BR-007, A7).
+        // These predicates and CollarConnectivity.StatusOf state the same rules (BR-007, A7).
         return query.CollarStatus switch
         {
             CollarStatus.Unassigned => rows.Where(r => r.CollarIdentifier == null),
@@ -130,21 +131,6 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
                 r.CollarIdentifier != null && r.LastReceivedAt == null && r.AssignedAt >= cutoff),
             _ => rows,
         };
-    }
-
-    private static CollarStatus StatusOf(Row row, DateTime cutoff)
-    {
-        if (row.CollarIdentifier is null)
-        {
-            return CollarStatus.Unassigned;
-        }
-
-        if (row.LastReceivedAt is { } received)
-        {
-            return received < cutoff ? CollarStatus.Offline : CollarStatus.Online;
-        }
-
-        return row.AssignedAt < cutoff ? CollarStatus.Offline : CollarStatus.AwaitingFirstSignal;
     }
 
     private sealed class Row

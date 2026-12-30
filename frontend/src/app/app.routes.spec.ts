@@ -38,6 +38,13 @@ describe('routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe(`${heading} · PastureTrack`);
   });
 
+  it('opens one animal at its own address', async () => {
+    const { element } = await visit('/livestock/1');
+
+    expect(element.querySelector('a')?.textContent).toContain('Back to livestock');
+    expect(TestBed.inject(Title).getTitle()).toBe('Livestock detail · PastureTrack');
+  });
+
   it('loads every area lazily', () => {
     const pages = routes.filter((route) => !route.redirectTo);
 

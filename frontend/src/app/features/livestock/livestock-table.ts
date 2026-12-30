@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LivestockListItem, LivestockSort } from '../../api/livestock-api';
 import { CollarStatusBadge } from './collar-status-badge';
 import { alertsOf, nameOf, paddockOf } from './livestock-labels';
@@ -8,7 +9,7 @@ type SortColumn = 'identifier' | 'name' | 'paddock';
 /** Shows one page as the server ordered it. Headers only ask for a different order. */
 @Component({
   selector: 'app-livestock-table',
-  imports: [CollarStatusBadge],
+  imports: [CollarStatusBadge, RouterLink],
   template: `
     <table>
       <caption class="pt-visually-hidden">
@@ -33,7 +34,11 @@ type SortColumn = 'identifier' | 'name' | 'paddock';
       <tbody>
         @for (animal of animals(); track animal.id) {
           <tr>
-            <th scope="row">{{ animal.identifier }}</th>
+            <th scope="row">
+              <a [routerLink]="['/livestock', animal.id]" queryParamsHandling="preserve">{{
+                animal.identifier
+              }}</a>
+            </th>
             <td [class.missing]="!animal.name">{{ nameOf(animal) }}</td>
             <td>{{ animal.type }}</td>
             <td [class.missing]="!animal.paddockName">{{ paddockOf(animal) }}</td>
@@ -71,6 +76,11 @@ type SortColumn = 'identifier' | 'name' | 'paddock';
       color: inherit;
       font: inherit;
       cursor: pointer;
+    }
+    a {
+      display: inline-block;
+      padding-block: var(--pt-space-1);
+      color: var(--pt-secondary);
     }
     .missing {
       color: var(--pt-text-secondary);

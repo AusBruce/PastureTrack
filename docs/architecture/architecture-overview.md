@@ -6,7 +6,7 @@
 | Status | Accepted after architecture review (PT-001) |
 | Related | [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md) · [Requirements](../product/product-requirements.md) |
 
-This describes a **planned** design. The application shell, API skeleton, database with simulated data and dashboard counts exist (PT-004, PT-007, PT-008, PT-009, PT-010), as does the livestock list (PT-011); other business features are not implemented and performance has not been measured.
+This describes a **planned** design. The application shell, API skeleton, database with simulated data and dashboard counts exist (PT-004, PT-007, PT-008, PT-009, PT-010), as do the livestock list and detail views (PT-011, PT-012); other business features are not implemented and performance has not been measured.
 
 ## Summary
 
@@ -268,7 +268,7 @@ Sprint 2 seeds telemetry relative to seeding time, but the simulator arrives in 
 
 ## Open product questions affecting design
 
-Q3 (what "current" means) must be decided before PT-020 can be completed and affects PT-014. Q6 and Q9 shape PT-016. Q8 affects paddock name reuse. Q10 and Q13 affect Sprint 3. Q15 to Q19 were raised by PT-001. See [open questions](../product/product-requirements.md#11-open-questions); none is decided here.
+Q3 (what "current" means) must be decided before PT-020 can be completed and affects PT-014. Q6 and Q9 shape PT-016. Q8 affects paddock name reuse. Q10 affects Sprint 3. Q15 to Q19 were raised by PT-001. See [open questions](../product/product-requirements.md#11-open-questions); none is decided here.
 
 ## Architecture decision records
 

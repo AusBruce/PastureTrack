@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -52,6 +52,40 @@ export interface LivestockList {
   readonly totalCount: number;
 }
 
+export type AlertType = 'BoundaryBreach' | 'LowBattery' | 'Offline';
+
+/** `GET /api/v1/livestock/{id}`. A missing relationship or value is null. */
+export interface LivestockDetail {
+  readonly id: number;
+  readonly identifier: string;
+  readonly name: string | null;
+  readonly type: LivestockType;
+  readonly archivedAt: string | null;
+  /** The farm's IANA timezone. */
+  readonly timeZone: string;
+  readonly paddock: { readonly id: number; readonly name: string } | null;
+  readonly collar: {
+    readonly id: number;
+    readonly identifier: string;
+    readonly status: Exclude<CollarStatus, 'Unassigned'>;
+    readonly batteryPercent: number | null;
+    readonly lastReceivedAt: string | null;
+  } | null;
+  readonly lastLocation: {
+    readonly latitude: number;
+    readonly longitude: number;
+    readonly recordedAt: string;
+    readonly isStale: boolean;
+  } | null;
+  /** Unresolved alerts about the animal itself, newest first. */
+  readonly activeAlerts: readonly {
+    readonly id: number;
+    readonly type: AlertType;
+    readonly raisedAt: string;
+    readonly acknowledgedAt: string | null;
+  }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class LivestockApi {
   private readonly http = inject(HttpClient);
@@ -62,5 +96,16 @@ export class LivestockApi {
       Object.entries(query).filter(([, value]) => value !== '' && value !== null),
     ) as Record<string, string | number>;
     return this.http.get<LivestockList>('/api/v1/livestock', { params });
+  }
+
+  /**
+   * One animal. A new key cancels the request for the old one and drops its value; no key, no
+   * request. Call from an injection context.
+   */
+  detailResource(id: () => number | null): HttpResourceRef<LivestockDetail | undefined> {
+    return httpResource<LivestockDetail>(() => {
+      const key = id();
+      return key === null ? undefined : `/api/v1/livestock/${key.toString()}`;
+    });
   }
 }

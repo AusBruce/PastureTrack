@@ -1,6 +1,6 @@
-# Livestock list
+# Livestock list and detail
 
-Introduced in PT-011 (FR-005 list, FR-006). The detail view (AC-005.2, AC-005.4) is PT-012.
+The list was introduced in PT-011 (FR-005, FR-006) and the detail view in PT-012 (AC-005.2 to AC-005.4).
 
 ## Contract
 
@@ -70,3 +70,69 @@ The address holds the query, for example `/livestock?search=CT&type=Cattle&sort=
 Measured in PT-011 on the seeded database (520 active animals), Release build on the developer's Mac, 50 sequential requests per case straight to the API: medians 2.1 to 4.6 ms, slowest single request 68 ms. In the application a search also waits the 300 ms debounce. These figures are from one machine, not a benchmark.
 
 Tests: `LivestockListTests.cs`, `livestock-query.spec.ts`, `livestock-page.spec.ts`.
+
+## Detail
+
+`GET /api/v1/livestock/{id}` changes nothing. `id` is the key that the list returns.
+
+```json
+{
+  "id": 1,
+  "identifier": "LV-0001",
+  "name": "Willow 1",
+  "type": "Cattle",
+  "archivedAt": null,
+  "timeZone": "Australia/Melbourne",
+  "paddock": { "id": 4, "name": "North Ridge" },
+  "collar": {
+    "id": 1,
+    "identifier": "COL-1001",
+    "status": "Online",
+    "batteryPercent": 82,
+    "lastReceivedAt": "2026-12-30T12:03:00Z"
+  },
+  "lastLocation": {
+    "latitude": -36.701212,
+    "longitude": 144.205725,
+    "recordedAt": "2026-12-30T12:03:00Z",
+    "isStale": false
+  },
+  "activeAlerts": [
+    { "id": 9, "type": "BoundaryBreach", "raisedAt": "2026-12-30T11:59:00Z", "acknowledgedAt": null }
+  ]
+}
+```
+
+The values are illustrative.
+
+| Case | Response |
+| --- | --- |
+| No name, paddock, collar or location | That property is `null`; the rest is returned |
+| Collar that has never reported | `batteryPercent` and `lastReceivedAt` are `null`. A battery level of `0` is a reading |
+| No active alerts | `activeAlerts` is `[]` |
+| Archived animal | `200` with `archivedAt` set. It stays viewable (AC-020.3) although the list leaves it out |
+| Unknown key, zero, negative or not a number | `404` Problem Details with a `traceId` |
+| Unexpected failure | `500` Problem Details without internal detail |
+
+### Rules
+
+- **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current.
+- **Collar status** is the list's rule (BR-007, A7, Q17).
+- **Location ownership** (BR-004). The position is the newest reading by GPS time among those attributed to this animal when they were stored, from any collar it has worn; ties go to the later receipt, then the later row. The collar's own last position is never used, because it may be a previous wearer's.
+- **Stale** (BR-013, Q13). `isStale` is `false` only if the collar worn now recorded the reading during the current assignment, that collar is online and the animal's stored stale mark is not set. No freshness limit is applied while Q3 is open.
+- **Alerts** are unresolved alerts about the animal, newest first, acknowledged or not (BR-014). Battery and offline alerts belong to collars and are not listed.
+- **Time** is UTC; `timeZone` is the farm's, for display (BR-012).
+
+The handler reads the clock once and makes its queries in one deferred transaction. They use the existing indexes; there is no migration.
+
+The future map (PT-014) is designed around the position stored on the animal, which a late upload from an earlier collar does not move. In that case this view can show a newer, stale reading than the map.
+
+### In the application
+
+The animal ID in the list links to `/livestock/{id}`. The list's query stays in the address, for example `/livestock/7?type=Cattle&page=2`, and the back link rebuilds `/livestock` from the parts the list understands, so it survives a refresh, falls back to the plain list and cannot lead elsewhere. Times are shown in the farm's timezone with its abbreviation. An unreachable server (no answer, or `502` to `504`) and a server error have different messages, both with a retry.
+
+### Measurements
+
+One run on the developer's Mac, Release build, seeded database, 50 sequential requests per case straight to the API: medians 1.3 to 1.6 ms, slowest single request 200 ms (the first after start-up). Not a benchmark.
+
+Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.spec.ts`. Run them with the [usual commands](code-quality.md#commands).

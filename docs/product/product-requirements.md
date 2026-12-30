@@ -361,7 +361,7 @@ Until FR-018 is delivered there is no sign-in, so the Farm Manager and Farm Oper
 
 - Archived animals cannot be assigned a collar.
 - Moving a collar between animals requires ending the first assignment; late telemetry stays with the earlier animal.
-- What location an animal shows after its collar is removed is undecided (Q13).
+- After its collar is removed, an animal shows its own last reading, marked stale (Q13).
 
 ### FR-023: View historical GPS collar assignments
 
@@ -459,7 +459,6 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q10 | Should archiving end active assignments and resolve animal alerts, or be refused until assignments are removed? | Proposed: end and resolve in one operation. | Sprint 3 |
 | Q11 | Can an archived animal be restored? | Not included. | Sprint 3 |
 | Q12 | How is a faulty or lost collar retired? | Not included; it can be unassigned. | Sprint 3 |
-| Q13 | After a collar is removed, what location does the animal show? | Proposed: the last known location, marked stale with its time. | Sprint 3 |
 | Q14 | May public visitors export CSV (FR-016)? | Undecided. | When FR-016 is scheduled |
 | Q16 | Do unassigned collars raise low battery and offline alerts? | Undecided. BR-006 and BR-007 refer to any device. | PT-021 |
 | Q18 | How should an offline device be produced on demand (AC-010.3), given the offline threshold? | Undecided. | PT-016 |
@@ -472,6 +471,7 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q1 | FR-019 to FR-023 added and scheduled for Sprint 3. |
 | Q7 | The public demonstration is read-only, enforced by the backend ([section 13](#13-deployment-and-access-requirements)). |
 | Q15 | Livestock types are a fixed list: Cattle and Sheep (PT-008). |
+| Q13 | After a collar is removed or replaced, the detail view shows the newest reading attributed to that animal, marked stale with its time (PT-012). What happens to an active breach alert is not decided by this. |
 | Q17 | The dashboard counts a collar that has never reported as awaiting first signal, neither online nor offline. An assigned one becomes offline once assigned for longer than the offline threshold (A7). Its battery is unknown (PT-010). |
 
 ## 12. Domain concepts
