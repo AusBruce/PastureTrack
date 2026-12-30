@@ -1,0 +1,168 @@
+<a class="back" routerLink="/livestock" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> Back to livestock
+</a>
+
+<app-page-header [heading]="heading()" [description]="description()" />
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+<div #content class="content" tabindex="-1" role="region" aria-label="Animal details">
+  @switch (view()) {
+    @case ('loading') {
+      <p class="panel" aria-hidden="true">Loading animal details…</p>
+    }
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This animal could not be found. The address may be wrong or out of date.</p>
+        <a matButton="filled" routerLink="/livestock" [queryParams]="listParams()">
+          Return to the livestock list
+        </a>
+      </div>
+    }
+    @case ('unreachable') {
+      <div class="panel">
+        <p role="alert">The server could not be reached. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('server') {
+      <div class="panel">
+        <p role="alert">The server could not load this animal. Retry in a moment.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('animal') {
+      @if (animal(); as animal) {
+        @if (animal.archivedAt; as archivedAt) {
+          <p class="panel notice">
+            Archived on
+            <time [attr.datetime]="archivedAt">{{ archivedAt | farmTime: animal.timeZone }}</time>.
+            This animal is not in the livestock list.
+          </p>
+        }
+
+        <p class="status">
+          Collar status:
+          <app-collar-status-badge [status]="animal.collar?.status ?? 'Unassigned'" />
+        </p>
+
+        <div class="cards">
+          <section aria-labelledby="animal-heading">
+            <h2 id="animal-heading">Animal information</h2>
+            <dl>
+              <dt>Animal ID</dt>
+              <dd>{{ animal.identifier }}</dd>
+              <dt>Name</dt>
+              <dd [class.missing]="!animal.name">{{ animal.name ?? 'Name unavailable' }}</dd>
+              <dt>Type</dt>
+              <dd>{{ animal.type }}</dd>
+              <dt>Paddock</dt>
+              <dd [class.missing]="!animal.paddock">
+                {{ animal.paddock?.name ?? 'No paddock assigned' }}
+              </dd>
+            </dl>
+          </section>
+
+          <section aria-labelledby="collar-heading">
+            <h2 id="collar-heading">Collar</h2>
+            @if (animal.collar; as collar) {
+              <dl>
+                <dt>Collar ID</dt>
+                <dd>{{ collar.identifier }}</dd>
+                <dt>Connectivity</dt>
+                <dd><app-collar-status-badge [status]="collar.status" /></dd>
+                <dt>Battery</dt>
+                <dd [class.missing]="collar.batteryPercent === null">
+                  {{
+                    collar.batteryPercent === null
+                      ? 'Battery unknown'
+                      : percent(collar.batteryPercent)
+                  }}
+                </dd>
+                <dt>Last received</dt>
+                <dd [class.missing]="!collar.lastReceivedAt">
+                  @if (collar.lastReceivedAt; as received) {
+                    <time [attr.datetime]="received">{{
+                      received | farmTime: animal.timeZone
+                    }}</time>
+                  } @else {
+                    No signal received yet
+                  }
+                </dd>
+              </dl>
+            } @else {
+              <p class="missing">No collar assigned</p>
+            }
+          </section>
+
+          <section aria-labelledby="location-heading">
+            <h2 id="location-heading">Last known location</h2>
+            @if (animal.lastLocation; as location) {
+              @if (location.isStale) {
+                <p class="stale">
+                  <strong>Stale location.</strong> The animal may no longer be here.
+                </p>
+              }
+              <dl>
+                <dt>Latitude</dt>
+                <dd>{{ degrees(location.latitude) }}</dd>
+                <dt>Longitude</dt>
+                <dd>{{ degrees(location.longitude) }}</dd>
+                <dt>GPS recorded</dt>
+                <dd>
+                  <time [attr.datetime]="location.recordedAt">{{
+                    location.recordedAt | farmTime: animal.timeZone
+                  }}</time>
+                </dd>
+              </dl>
+            } @else {
+              <p class="missing">Location unavailable</p>
+            }
+          </section>
+
+          <section aria-labelledby="alerts-heading">
+            <h2 id="alerts-heading">Active alerts</h2>
+            @if (animal.activeAlerts.length) {
+              <ul>
+                @for (alert of animal.activeAlerts; track alert.id) {
+                  <li>
+                    <h3>{{ alertLabels[alert.type] }}</h3>
+                    <dl>
+                      <dt>Raised</dt>
+                      <dd>
+                        <time [attr.datetime]="alert.raisedAt">{{
+                          alert.raisedAt | farmTime: animal.timeZone
+                        }}</time>
+                      </dd>
+                      <dt>Acknowledgement</dt>
+                      <dd>
+                        @if (alert.acknowledgedAt; as acknowledged) {
+                          Acknowledged
+                          <time [attr.datetime]="acknowledged">{{
+                            acknowledged | farmTime: animal.timeZone
+                          }}</time>
+                        } @else {
+                          Not acknowledged
+                        }
+                      </dd>
+                    </dl>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="missing">No active alerts</p>
+            }
+            <p class="note">
+              Only alerts about the animal itself are listed. Battery and offline alerts belong to
+              collars.
+            </p>
+          </section>
+        </div>
+      }
+    }
+  }
+</div>

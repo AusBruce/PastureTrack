@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LivestockListItem } from '../../api/livestock-api';
 import { CollarStatusBadge } from './collar-status-badge';
 import { alertsOf, nameOf, paddockOf } from './livestock-labels';
@@ -6,12 +7,16 @@ import { alertsOf, nameOf, paddockOf } from './livestock-labels';
 /** The same page of animals for a narrow screen. */
 @Component({
   selector: 'app-livestock-cards',
-  imports: [CollarStatusBadge],
+  imports: [CollarStatusBadge, RouterLink],
   template: `
     <ul aria-label="Livestock">
       @for (animal of animals(); track animal.id) {
         <li>
-          <h2>{{ animal.identifier }}</h2>
+          <h2>
+            <a [routerLink]="['/livestock', animal.id]" queryParamsHandling="preserve">{{
+              animal.identifier
+            }}</a>
+          </h2>
           <dl>
             <dt>Name</dt>
             <dd>{{ nameOf(animal) }}</dd>
@@ -45,6 +50,12 @@ import { alertsOf, nameOf, paddockOf } from './livestock-labels';
     h2 {
       margin: 0 0 var(--pt-space-2);
       font: var(--pt-font-section-title);
+    }
+    a {
+      display: inline-block;
+      padding-block: var(--pt-space-2);
+      color: var(--pt-secondary);
+      overflow-wrap: anywhere;
     }
     dl {
       display: grid;
