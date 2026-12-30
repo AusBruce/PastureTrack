@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md)
 
-Planned design. The application shell, routes and placeholder pages exist (PT-007), and the dashboard loads its counts through `api/` (PT-009); the live connection, the error interceptor and the shared state panel do not. Folders are created when a ticket first needs them.
+Planned design. The application shell, routes and placeholder pages exist (PT-007), the dashboard loads its counts through `api/` (PT-009) and the livestock list keeps its query in the address (PT-011); the live connection, the error interceptor and the shared state panel do not. Folders are created when a ticket first needs them.
 
 ## Structure
 

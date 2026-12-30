@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { appConfig } from '../../app.config';
-import { SUMMARY } from '../../testing/fake-dashboard-api';
+import { SUMMARY } from '../../testing/fake-api';
 import { provideFakeBreakpoints } from '../../testing/fake-breakpoints';
 import { DashboardPage } from './dashboard-page';
 

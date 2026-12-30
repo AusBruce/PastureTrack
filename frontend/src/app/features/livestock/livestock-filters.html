@@ -1,0 +1,78 @@
+<form [formGroup]="form()" (submit)="$event.preventDefault()" role="search">
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-label>Search by animal ID or name</mat-label>
+    <input matInput type="search" formControlName="search" maxlength="100" autocomplete="off" />
+  </mat-form-field>
+
+  <div class="actions">
+    @if (compact()) {
+      <button
+        matButton="outlined"
+        type="button"
+        aria-controls="livestock-filters"
+        [attr.aria-expanded]="expanded()"
+        (click)="toggle()"
+      >
+        Filters and sorting
+      </button>
+    }
+    <button matButton type="button" [disabled]="activeCount() === 0" (click)="cleared.emit()">
+      Clear filters
+    </button>
+  </div>
+
+  <div id="livestock-filters" class="filters" [class.closed]="hidden()">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Paddock</mat-label>
+      <mat-select formControlName="paddockId">
+        <mat-option [value]="allPaddocks">All paddocks</mat-option>
+        @for (paddock of paddocks(); track paddock.id) {
+          <mat-option [value]="paddock.id">{{ paddock.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type">
+        <mat-option value="">All types</mat-option>
+        @for (type of types; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Collar status</mat-label>
+      <mat-select formControlName="collarStatus">
+        <mat-option value="">Any collar status</mat-option>
+        @for (status of statuses; track status) {
+          <mat-option [value]="status">{{ statusLabels[status] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Alert state</mat-label>
+      <mat-select formControlName="alertState">
+        <mat-option value="">Any alert state</mat-option>
+        @for (state of alertStates; track state) {
+          <mat-option [value]="state">
+            {{ state === 'Active' ? 'Has an active alert' : 'No active alert' }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (compact()) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Sort by</mat-label>
+        <mat-select formControlName="sort">
+          @for (sort of sorts; track sort[0]) {
+            <mat-option [value]="sort[0]">{{ sort[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+</form>

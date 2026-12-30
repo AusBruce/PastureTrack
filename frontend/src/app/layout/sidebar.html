@@ -15,21 +15,23 @@
 </div>
 
 <nav aria-label="Primary">
-  <mat-nav-list>
+  <!-- Plain links: Material's list module would bring Angular forms into the initial bundle. -->
+  <ul>
     @for (item of items; track item.path) {
-      <a
-        mat-list-item
-        class="link"
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        (click)="itemSelected.emit()"
-      >
-        <mat-icon matListItemIcon [svgIcon]="item.icon" />
-        <span matListItemTitle>{{ item.label }}</span>
-      </a>
+      <li>
+        <a
+          class="link"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="itemSelected.emit()"
+        >
+          <mat-icon [svgIcon]="item.icon" />
+          <span>{{ item.label }}</span>
+        </a>
+      </li>
     }
-  </mat-nav-list>
+  </ul>
 </nav>
 
 <div class="farm">

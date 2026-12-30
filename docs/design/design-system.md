@@ -68,7 +68,7 @@ Summary cards are at least 112px high below 600px and 132px from 600px, and grow
 
 ## Components and icons
 
-- Angular Material for the sidenav, toolbar, navigation list, buttons and icons, themed through `mat.theme` and the public `*-overrides` mixins. Do not style Material's internal classes.
+- Angular Material for the sidenav, toolbar, buttons and icons (the navigation links are plain anchors: the list module would add Angular forms to the initial bundle), themed through `mat.theme` and the public `*-overrides` mixins. Do not style Material's internal classes.
 - Tooltips use the native `title` attribute. `MatTooltip` would add about 70 kB to the initial bundle for two buttons that already have accessible names.
 - Icons and the brand mark are original inline SVG ([`icons.ts`](../../frontend/src/app/core/icons.ts), [`brand.ts`](../../frontend/src/app/layout/brand.ts)). Nothing loads from a CDN.
 - `app-page-header` gives each page its single `h1`; `app-empty-state` is a titled surface without data; `app-metric-card` (Dashboard only) holds a headline figure.

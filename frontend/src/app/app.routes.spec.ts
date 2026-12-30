@@ -5,11 +5,11 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
-import { provideFakeDashboardApi } from './testing/fake-dashboard-api';
+import { provideFakeApi } from './testing/fake-api';
 
 describe('routes', () => {
   async function visit(url: string) {
-    TestBed.configureTestingModule({ providers: [appConfig.providers, provideFakeDashboardApi()] });
+    TestBed.configureTestingModule({ providers: [appConfig.providers, provideFakeApi()] });
     const harness = await RouterTestingHarness.create(url);
     const element = harness.routeNativeElement;
     if (!element) {

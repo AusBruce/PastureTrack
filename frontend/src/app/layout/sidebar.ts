@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Brand } from './brand';
 import { FARM, NAVIGATION_ITEMS } from './navigation';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [Brand, MatButtonModule, MatIconModule, MatListModule, RouterLink, RouterLinkActive],
+  imports: [Brand, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,12 +3,12 @@ import { Router } from '@angular/router';
 import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
 import { ApplicationShell } from './application-shell';
-import { provideFakeDashboardApi } from '../testing/fake-dashboard-api';
+import { provideFakeApi } from '../testing/fake-api';
 
 async function setup({ compact = false } = {}) {
   const breakpoints = provideFakeBreakpoints(compact);
   TestBed.configureTestingModule({
-    providers: [appConfig.providers, provideFakeDashboardApi(), breakpoints.provider],
+    providers: [appConfig.providers, provideFakeApi(), breakpoints.provider],
   });
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(ApplicationShell);
@@ -182,6 +182,16 @@ describe('ApplicationShell', () => {
   });
 
   describe('focus management', () => {
+    it('leaves focus alone when only the query string changes', async () => {
+      const { router, link, fixture } = await setup();
+      link('Devices').focus();
+
+      await router.navigateByUrl('/dashboard?view=1');
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(link('Devices'));
+    });
+
     const closeButton = 'button[aria-label="Close navigation menu"]';
 
     async function openDrawer() {

@@ -1,0 +1,70 @@
+<app-page-header
+  heading="Livestock"
+  description="Monitor and find livestock across Willow Creek Farm."
+/>
+
+<app-livestock-filters
+  [form]="form"
+  [paddocks]="paddockOptions()"
+  [compact]="compact()"
+  [activeCount]="filterCount()"
+  (cleared)="clearFilters()"
+/>
+
+@if (paddocks.status() === 'error') {
+  <p class="note">The paddock filter could not be loaded.</p>
+}
+
+<div #region class="results" tabindex="-1" role="region" aria-label="Results">
+  <p class="count" role="status">{{ summary() }}</p>
+  <p class="note">
+    Active alerts are about the animal itself, such as a boundary breach. Battery and offline alerts
+    belong to collars.
+  </p>
+
+  @switch (view()) {
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">The livestock list could not be loaded. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('no-records') {
+      <div class="panel">
+        <p>There are no livestock records yet.</p>
+      </div>
+    }
+    @case ('no-match') {
+      <div class="panel">
+        <p>No animals match this search and these filters.</p>
+        <button matButton="filled" (click)="clearFilters()">Show all livestock</button>
+      </div>
+    }
+    @case ('list') {
+      <div [attr.aria-busy]="loading()" [class.stale]="loading()">
+        @if (compact()) {
+          <app-livestock-cards [animals]="list()?.items ?? []" />
+        } @else {
+          <div class="surface">
+            <app-livestock-table
+              [animals]="list()?.items ?? []"
+              [sort]="query().sort"
+              (sortChange)="sortBy($event)"
+            />
+          </div>
+        }
+      </div>
+      <mat-paginator
+        aria-label="Livestock pages"
+        [length]="list()?.totalCount ?? 0"
+        [pageIndex]="query().page - 1"
+        [pageSize]="query().pageSize"
+        [pageSizeOptions]="pageSizes"
+        [showFirstLastButtons]="!compact()"
+        (page)="turnPage($event)"
+      />
+    }
+  }
+</div>
