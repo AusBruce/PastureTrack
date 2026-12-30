@@ -1,0 +1,82 @@
+namespace PastureTrack.Domain;
+
+public enum LivestockType
+{
+    Cattle,
+    Sheep,
+}
+
+/// <summary>An animal and its latest known location. Archived, never deleted.</summary>
+public sealed class Livestock
+{
+    public const int NameMaxLength = 100;
+
+    private Livestock()
+    {
+    }
+
+    public Livestock(long farmId, string identifier, LivestockType type, string? name = null)
+    {
+        var parsed = BusinessIdentifier.Parse(identifier);
+        FarmId = farmId;
+        Identifier = parsed.Value;
+        NormalisedIdentifier = parsed.Normalised;
+        Type = Enum.IsDefined(type) ? type : throw new ArgumentOutOfRangeException(nameof(type));
+        Name = Text.Optional(name, nameof(name), NameMaxLength);
+    }
+
+    public long Id { get; private set; }
+
+    public long FarmId { get; private set; }
+
+    public string Identifier { get; private set; } = "";
+
+    public string NormalisedIdentifier { get; private set; } = "";
+
+    public LivestockType Type { get; private set; }
+
+    public string? Name { get; private set; }
+
+    public DateTime? ArchivedAt { get; private set; }
+
+    public double? LastLatitude { get; private set; }
+
+    public double? LastLongitude { get; private set; }
+
+    public DateTime? LastLocationRecordedAt { get; private set; }
+
+    public bool LocationStale { get; private set; }
+
+    public long LiveRevision { get; private set; }
+
+    public int Version { get; private set; }
+
+    public void Archive(DateTime at) => ArchivedAt ??= Utc.Required(at, nameof(at));
+
+    /// <summary>Applies a position only if it is newer than the one held (BR-013).</summary>
+    public bool ApplyLocation(GeoCoordinate position, DateTime recordedAt, long liveRevision)
+    {
+        Utc.Required(recordedAt, nameof(recordedAt));
+        if (LastLocationRecordedAt >= recordedAt)
+        {
+            return false;
+        }
+
+        LastLatitude = position.Latitude;
+        LastLongitude = position.Longitude;
+        LastLocationRecordedAt = recordedAt;
+        LocationStale = false;
+        LiveRevision = liveRevision;
+        return true;
+    }
+
+    /// <summary>Keeps the last location and marks it as out of date (BR-013).</summary>
+    public void MarkLocationStale(long liveRevision)
+    {
+        if (LastLocationRecordedAt is not null)
+        {
+            LocationStale = true;
+            LiveRevision = liveRevision;
+        }
+    }
+}

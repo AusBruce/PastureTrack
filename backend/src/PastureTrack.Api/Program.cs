@@ -1,4 +1,6 @@
 using PastureTrack.Api.Infrastructure;
+using PastureTrack.Api.Infrastructure.Persistence;
+using PastureTrack.Api.Infrastructure.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,8 +8,14 @@ builder.Logging.AddStructuredConsole();
 builder.Services.AddApiProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
+builder.Services.AddPersistence();
 
 var app = builder.Build();
+
+if (args is ["seed"])
+{
+    return await SeedCommand.RunAsync(app);
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -17,7 +25,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-// Liveness only: there are no dependencies to check yet.
+// Liveness only: it does not query the database.
 app.MapHealthChecks("/health");
 
-app.Run();
+// Locally, pending migrations are applied at start-up. Seeding is always explicit.
+if (app.Environment.IsDevelopment())
+{
+    await app.MigrateDatabaseAsync();
+}
+
+await app.RunAsync();
+return 0;

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -11,8 +10,8 @@ using Microsoft.Extensions.Options;
 
 namespace PastureTrack.Api.Tests;
 
-public sealed class DiagnosticsTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DiagnosticsTests(ApiFactory factory)
+    : IClassFixture<ApiFactory>
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

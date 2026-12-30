@@ -1,0 +1,84 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PastureTrack.Api.Infrastructure.Persistence;
+using PastureTrack.Api.Infrastructure.Seeding;
+
+namespace PastureTrack.Api.Tests;
+
+/// <summary>A real SQLite file in its own temporary directory, removed afterwards.</summary>
+internal sealed class TestDatabase : IDisposable
+{
+    private readonly string _directory = Directory.CreateTempSubdirectory("pasturetrack-").FullName;
+    private readonly List<ServiceProvider> _providers = [];
+
+    public string FilePath => Path.Combine(_directory, "test.db");
+
+    public PastureTrackDbContext Context(int busyTimeoutSeconds = SqliteDatabase.BusyTimeoutSeconds)
+    {
+        var options = new DbContextOptionsBuilder<PastureTrackDbContext>();
+        options.UsePastureTrackSqlite(FilePath, busyTimeoutSeconds);
+        return new PastureTrackDbContext(options.Options);
+    }
+
+    public async Task<TestDatabase> MigrateAsync()
+    {
+        await using var context = Context();
+        await context.Database.MigrateAsync();
+        return this;
+    }
+
+    public SqliteTransactionRunner Runner(int busyTimeoutSeconds = SqliteDatabase.BusyTimeoutSeconds)
+    {
+        var provider = new ServiceCollection()
+            .AddDbContext<PastureTrackDbContext>(o => o.UsePastureTrackSqlite(FilePath, busyTimeoutSeconds))
+            .AddSingleton<SqliteTransactionRunner>()
+            .BuildServiceProvider();
+        _providers.Add(provider);
+        return provider.GetRequiredService<SqliteTransactionRunner>();
+    }
+
+    public Task<bool> SeedAsync(DateTime now) =>
+        new DemoDataSeeder(Runner(), new FixedTimeProvider(now)).SeedAsync();
+
+    public void Dispose()
+    {
+        foreach (var provider in _providers)
+        {
+            provider.Dispose();
+        }
+
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(_directory)) // a web factory may dispose more than once
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+}
+
+internal sealed class FixedTimeProvider(DateTime now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => new(now, TimeSpan.Zero);
+}
+
+/// <summary>The application pointed at a temporary database, never the developer's.</summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>
+{
+    private readonly TestDatabase _database = new();
+
+    internal string DatabasePath => _database.FilePath;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.UseSetting("Database:Path", _database.FilePath);
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            _database.Dispose();
+        }
+    }
+}

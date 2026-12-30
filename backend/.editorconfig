@@ -19,3 +19,8 @@ dotnet_sort_system_directives_first = true
 [tests/**.cs]
 # Test names read as sentences and may include rule IDs.
 dotnet_diagnostic.CA1707.severity = none
+
+# Written by `dotnet ef`; style and analyser rules do not apply.
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

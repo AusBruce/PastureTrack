@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 1; application shell with placeholder pages in `frontend/`, API skeleton in `backend/`; no business features or database yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 2; application shell with placeholder pages in `frontend/`, domain model, SQLite database and simulated seed data in `backend/`; no business endpoints yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -33,6 +33,8 @@ Run from `backend/` with the .NET 10 SDK.
 - Build: `dotnet build -c Release`
 - Run: `dotnet run --project src/PastureTrack.Api` (http://localhost:5228/health)
 - Test: `dotnet test -c Release`
+- Seed: `dotnet run --project src/PastureTrack.Api -- seed` (empty database only)
+- Migrations: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/PastureTrack.Api --output-dir Infrastructure/Persistence/Migrations`; see `docs/engineering/database-and-seeding.md`
 
 ## Quality commands
 
@@ -61,6 +63,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - Backlog index: `docs/planning/product-backlog.md` (status and acceptance criteria are in GitHub Issues)
 - GitHub workflow: `docs/engineering/github-workflow.md`
 - Roadmap: `docs/planning/sprint-roadmap.md`
+- Database and seeding: `docs/engineering/database-and-seeding.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`
