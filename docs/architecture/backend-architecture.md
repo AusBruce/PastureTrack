@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Testing](testing-strategy.md) · [Business rules](../product/business-rules.md)
 
-Planned design. Only the API skeleton exists (PT-004): health check, JSON logging, Problem Details and OpenAPI. It contains no schema or classes; the implementing tickets create them.
+Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)). Everything else is planned.
 
 ## Application structure
 

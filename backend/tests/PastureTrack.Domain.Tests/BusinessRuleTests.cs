@@ -1,0 +1,115 @@
+namespace PastureTrack.Domain.Tests;
+
+public sealed class IdentifierTests
+{
+    [Theory]
+    [InlineData("LV-0042")]
+    [InlineData("  lv-0042 ")]
+    [InlineData("Lv-0042\t")]
+    [Trait("Rule", "BR-001")]
+    [Trait("Rule", "BR-002")]
+    public void Case_and_surrounding_spaces_do_not_distinguish_identifiers(string input)
+    {
+        Assert.Equal("LV-0042", BusinessIdentifier.Parse(input).Normalised);
+        Assert.Equal(input.Trim(), new Livestock(1, input, LivestockType.Cattle).Identifier);
+        Assert.Equal("LV-0042", new Device(1, input).NormalisedIdentifier);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("123456789012345678901234567890123456789012345678901")]
+    public void An_empty_or_over_long_identifier_is_refused(string? input) =>
+        Assert.Throws<ArgumentException>(() => BusinessIdentifier.Parse(input));
+}
+
+public sealed class AssignmentTests
+{
+    private static readonly DateTime Start = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    [Trait("Rule", "BR-004")]
+    public void A_reading_at_a_changeover_belongs_to_the_new_wearer()
+    {
+        var changeover = Start.AddHours(2);
+        var before = new DeviceAssignment(1, 42, Start);
+        before.End(changeover);
+        DeviceAssignment[] history = [before, new(1, 77, changeover)];
+
+        Assert.Equal(42, DeviceAssignment.WearerAt(history, changeover.AddSeconds(-1)));
+        Assert.Equal(77, DeviceAssignment.WearerAt(history, changeover));
+        Assert.Null(DeviceAssignment.WearerAt(history, Start.AddSeconds(-1)));
+    }
+
+    [Fact]
+    public void An_assignment_ends_once_and_after_it_starts()
+    {
+        var assignment = new PaddockAssignment(1, 1, Start);
+
+        Assert.Throws<ArgumentException>(() => assignment.End(Start));
+        assignment.End(Start.AddDays(1));
+        Assert.Throws<InvalidOperationException>(() => assignment.End(Start.AddDays(2)));
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-012")]
+    public void A_local_time_is_refused() =>
+        Assert.Throws<ArgumentException>(() => new DeviceAssignment(1, 1, DateTime.Now));
+}
+
+public sealed class HealthPolicyTests
+{
+    [Theory]
+    [InlineData(19.9, true)]
+    [InlineData(20, false)]
+    [InlineData(20.1, false)]
+    [Trait("Rule", "BR-006")]
+    public void Battery_is_low_only_below_the_threshold(double level, bool expected) =>
+        Assert.Equal(expected, BatteryPolicy.IsLow(level, Farm.DefaultLowBatteryPercent));
+
+    [Theory]
+    [InlineData(899, false)]
+    [InlineData(900, false)]
+    [InlineData(901, true)]
+    [Trait("Rule", "BR-007")]
+    public void A_device_is_offline_only_after_more_than_fifteen_minutes(int silentSeconds, bool expected)
+    {
+        var now = new DateTime(2027, 1, 1, 1, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(expected,
+            ConnectivityPolicy.IsOffline(now.AddSeconds(-silentSeconds), now, Farm.DefaultOfflineMinutes));
+    }
+}
+
+public sealed class LatestStateTests
+{
+    private static readonly DateTime Noon = new(2027, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    [Trait("Rule", "BR-013")]
+    public void An_older_position_never_replaces_a_newer_one()
+    {
+        var animal = new Livestock(1, "LV-1", LivestockType.Sheep);
+        animal.ApplyLocation(new GeoCoordinate(-36.7, 144.2), Noon, 1);
+        animal.MarkLocationStale(2);
+
+        var applied = animal.ApplyLocation(new GeoCoordinate(-36.8, 144.3), Noon.AddMinutes(-1), 3);
+
+        Assert.False(applied);
+        Assert.Equal(-36.7, animal.LastLatitude);
+        Assert.True(animal.LocationStale);
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-014")]
+    public void Acknowledging_an_alert_does_not_resolve_it()
+    {
+        var alert = Alert.Offline(1, Noon);
+
+        alert.Acknowledge(Noon.AddMinutes(1));
+
+        Assert.NotNull(alert.AcknowledgedAt);
+        Assert.Null(alert.ResolvedAt);
+    }
+}

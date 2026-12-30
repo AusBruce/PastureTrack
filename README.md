@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 1 – application shell.** The repository contains documentation, an Angular application shell with navigation and placeholder pages, and an ASP.NET Core Web API skeleton with a health endpoint. No business features or database exist yet, and the two applications are not connected; every feature below is planned.
+> **Status: Sprint 2 – data and dashboard.** The repository contains documentation, an Angular application shell with navigation and placeholder pages, and an ASP.NET Core Web API with a health endpoint and a SQLite database of simulated farm data. No business endpoints exist yet, and the two applications are not connected; every feature below is planned.
 
 ## Project overview
 
@@ -50,7 +50,7 @@ See [deployment and access requirements](docs/product/product-requirements.md#13
 
 ## Technology stack
 
-Selected in PT-001. Only the two application skeletons are installed (Angular, TypeScript, RxJS, Vitest; ASP.NET Core, xUnit); versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
+Selected in PT-001. Installed so far: what `frontend/package.json` and the `backend/` projects declare; versions and reasons are in the [architecture overview](docs/architecture/architecture-overview.md#technology-stack).
 
 | Layer | Choices |
 | --- | --- |
@@ -87,13 +87,13 @@ backend/
 ├── global.json, Directory.Build.props
 ├── src/
 │   ├── PastureTrack.Api/          # Minimal API host
-│   └── PastureTrack.Domain/       # business rules; empty until a ticket adds them
+│   └── PastureTrack.Domain/       # domain model and business rules
 └── tests/
-    ├── PastureTrack.Api.Tests/    # integration tests (WebApplicationFactory)
-    └── PastureTrack.Domain.Tests/ # dependency boundary test; rule tests come later
+    ├── PastureTrack.Api.Tests/    # API, database and seed tests
+    └── PastureTrack.Domain.Tests/ # rule and dependency tests
 ```
 
-**Prerequisite:** .NET SDK 10.0.405 or a later .NET 10 feature band (see `global.json`). Verified with SDK 10.0.405 and ASP.NET Core 10.0.16 on macOS. No database or secrets are needed.
+**Prerequisite:** .NET SDK 10.0.405 or a later .NET 10 feature band (see `global.json`). Verified with SDK 10.0.405 and ASP.NET Core 10.0.16 on macOS. No database server or secrets are needed: data is held in a local SQLite file.
 
 Run these from `backend/`:
 
@@ -101,6 +101,7 @@ Run these from `backend/`:
 | --- | --- |
 | Restore from the lock files | `dotnet restore --locked-mode` |
 | Build | `dotnet build -c Release` |
+| Create and seed the local database | `dotnet run --project src/PastureTrack.Api -- seed` |
 | Start the API (Development) | `dotnet run --project src/PastureTrack.Api` |
 | Run unit and integration tests | `dotnet test -c Release` |
 
@@ -108,6 +109,8 @@ Run these from `backend/`:
 | --- | --- |
 | http://localhost:5228/health | `200`, `text/plain`, body `Healthy` |
 | http://localhost:5228/openapi/v1.json | OpenAPI document, Development only; it lists no paths yet |
+
+Seeding writes simulated data for a fictional farm, only into an empty database. Schema, migrations, regeneration and queries are in [database and seeding](docs/engineering/database-and-seeding.md).
 
 Logs are JSON on the console with UTC timestamps. Error responses are Problem Details whose `traceId` matches the `TraceId` in the log entry's scopes.
 
@@ -141,9 +144,9 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 
 | Item | State |
 | --- | --- |
-| Current sprint | Sprint 1 – Application shell, navigation and layout |
+| Current sprint | Sprint 2 – Data and dashboard |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); API skeleton in `backend/` (PT-004) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -160,6 +163,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Backend architecture](docs/architecture/backend-architecture.md) | Data model, API, real time, geofencing, alerts |
 | [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
 | [Design system](docs/design/design-system.md) | Colour, type, spacing, layout and accessibility |
+| [Database and seeding](docs/engineering/database-and-seeding.md) | Schema, migrations, seed data and queries |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
 | [Code quality](docs/engineering/code-quality.md) | Lint, format, analysis, testing conventions, rule traceability, secrets |

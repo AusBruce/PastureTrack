@@ -2,7 +2,7 @@
 
 Related: [Product requirements](product-requirements.md) · [Glossary](glossary.md)
 
-These rules are planned behaviour and have not been implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
+These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain model and database (PT-008), without endpoints yet; the others are not implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
 
 ## Summary
 

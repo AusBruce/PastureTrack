@@ -1,0 +1,41 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PastureTrack.Domain;
+
+namespace PastureTrack.Api.Infrastructure.Persistence;
+
+public sealed class PastureTrackDbContext(DbContextOptions<PastureTrackDbContext> options) : DbContext(options)
+{
+    public DbSet<Farm> Farms => Set<Farm>();
+
+    public DbSet<Livestock> Livestock => Set<Livestock>();
+
+    public DbSet<Device> Devices => Set<Device>();
+
+    public DbSet<Paddock> Paddocks => Set<Paddock>();
+
+    public DbSet<DeviceAssignment> DeviceAssignments => Set<DeviceAssignment>();
+
+    public DbSet<PaddockAssignment> PaddockAssignments => Set<PaddockAssignment>();
+
+    public DbSet<Telemetry> Telemetry => Set<Telemetry>();
+
+    public DbSet<Alert> Alerts => Set<Alert>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PastureTrackDbContext).Assembly);
+}
+
+/// <summary>Stores UTC and reads it back as UTC; anything else is refused (BR-012).</summary>
+internal sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
+    value => RequireUtc(value),
+    value => DateTime.SpecifyKind(value, DateTimeKind.Utc))
+{
+    private static DateTime RequireUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc
+            ? value
+            : throw new InvalidOperationException("Only UTC times can be stored.");
+}
