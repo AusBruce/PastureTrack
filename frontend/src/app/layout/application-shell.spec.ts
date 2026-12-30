@@ -3,10 +3,13 @@ import { Router } from '@angular/router';
 import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
 import { ApplicationShell } from './application-shell';
+import { provideFakeDashboardApi } from '../testing/fake-dashboard-api';
 
 async function setup({ compact = false } = {}) {
   const breakpoints = provideFakeBreakpoints(compact);
-  TestBed.configureTestingModule({ providers: [appConfig.providers, breakpoints.provider] });
+  TestBed.configureTestingModule({
+    providers: [appConfig.providers, provideFakeDashboardApi(), breakpoints.provider],
+  });
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(ApplicationShell);
   const element = fixture.nativeElement as HTMLElement;

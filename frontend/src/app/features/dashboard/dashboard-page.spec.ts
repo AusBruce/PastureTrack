@@ -1,42 +1,200 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { appConfig } from '../../app.config';
+import { SUMMARY } from '../../testing/fake-dashboard-api';
 import { provideFakeBreakpoints } from '../../testing/fake-breakpoints';
 import { DashboardPage } from './dashboard-page';
 
-async function setup({ mobile = false } = {}) {
+const URL = '/api/v1/dashboard';
+
+function setup({ mobile = false } = {}) {
   const breakpoints = provideFakeBreakpoints(mobile);
-  TestBed.configureTestingModule({ providers: [appConfig.providers, breakpoints.provider] });
+  TestBed.configureTestingModule({
+    providers: [
+      appConfig.providers,
+      breakpoints.provider,
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
   const fixture = TestBed.createComponent(DashboardPage);
-  await fixture.whenStable();
+  const http = TestBed.inject(HttpTestingController);
+  // A pending request keeps the application unstable, so render without waiting for it.
+  TestBed.tick();
   const element = fixture.nativeElement as HTMLElement;
-  const headings = () => [...element.querySelectorAll('h2')].map((h) => h.textContent.trim());
-  return { breakpoints, fixture, element, headings };
+  const settle = async () => {
+    await fixture.whenStable();
+    TestBed.tick();
+  };
+  const respond = async (body = SUMMARY) => {
+    http.expectOne(URL).flush(body);
+    await settle();
+  };
+  const fail = async () => {
+    http.expectOne(URL).flush('boom', { status: 500, statusText: 'Server Error' });
+    await settle();
+  };
+  const text = (selector: string) =>
+    [...element.querySelectorAll(selector)].map((node) =>
+      node.textContent.replace(/\s+/g, ' ').trim(),
+    );
+  const cards = () => text('app-metric-card app-metric-value');
+  const alerts = () =>
+    [...element.querySelectorAll('app-alert-summary dl div')].map((row) =>
+      [row.querySelector('dt'), row.querySelector('dd')]
+        .map((cell) => cell?.textContent.trim())
+        .join(' '),
+    );
+  const headings = () => text('h2');
+  const retryButton = () => element.querySelector('button');
+  return {
+    breakpoints,
+    fixture,
+    element,
+    http,
+    respond,
+    fail,
+    text,
+    cards,
+    alerts,
+    headings,
+    retryButton,
+    settle,
+  };
 }
 
-const METRICS = ['Total livestock', 'Online collars', 'Offline collars', 'Low battery'];
+const UNAVAILABLE = '—No data available';
 
 describe('DashboardPage', () => {
-  it('shows the four summary figures, then paddocks before alerts', async () => {
-    const { element, headings } = await setup();
+  it('requests the summary once, from a relative address', async () => {
+    const { http, respond, breakpoints, fixture } = setup();
+    await respond();
+    breakpoints.setCompact(true);
+    await fixture.whenStable();
 
-    expect(element.querySelector('h1')?.textContent).toBe('Farm overview');
-    expect(headings()).toEqual([...METRICS, 'Paddock overview', 'Active alerts']);
+    http.expectNone(URL);
+    http.verify();
   });
 
-  it('states that no value is available instead of showing a number', async () => {
-    const { element } = await setup();
-    const cards = [...element.querySelectorAll('app-metric-card')];
+  it('shows the livestock total and leaves collar health unavailable', async () => {
+    const { respond, cards, text } = setup();
 
-    expect(cards).toHaveLength(4);
-    for (const card of cards) {
-      expect(card.querySelector('p [aria-hidden="true"]')?.textContent).toBe('—');
-      expect(card.textContent).toContain('No data available');
-      expect(card.textContent).not.toMatch(/\d/);
-    }
+    await respond();
+
+    expect(text('h2').slice(0, 4)).toEqual([
+      'Total livestock',
+      'Online collars',
+      'Offline collars',
+      'Low battery',
+    ]);
+    expect(cards()).toEqual(['1,234', UNAVAILABLE, UNAVAILABLE, UNAVAILABLE]);
+  });
+
+  it('shows active, unacknowledged and each type of alert', async () => {
+    const { respond, alerts } = setup();
+
+    await respond();
+
+    expect(alerts()).toEqual([
+      'Active 9',
+      'Unacknowledged 4',
+      'Boundary breach 2',
+      'Low battery 3',
+      'Offline collar 4',
+    ]);
+  });
+
+  it('shows placeholders and announces loading, without any figure', () => {
+    const { element, cards, alerts, text } = setup();
+
+    expect(cards()[0]).toBe('Loading');
+    expect(alerts()[0]).toBe('Active Loading');
+    expect(element.querySelectorAll('.skeleton')).toHaveLength(6);
+    expect(text('[role="status"]')).toEqual(['Loading dashboard figures.']);
+    expect(element.textContent).not.toMatch(/\d/);
+  });
+
+  it('shows real zeros and explains that there is no data', async () => {
+    const { respond, cards, alerts, element } = setup();
+
+    await respond({
+      totalLivestock: 0,
+      activeAlerts: 0,
+      unacknowledgedAlerts: 0,
+      alertsByType: { boundaryBreach: 0, lowBattery: 0, offline: 0 },
+    });
+
+    expect(cards()[0]).toBe('0');
+    expect(alerts()).toEqual([
+      'Active 0',
+      'Unacknowledged 0',
+      'Boundary breach 0',
+      'Low battery 0',
+      'Offline collar 0',
+    ]);
+    expect(element.textContent).toContain('There is no livestock or alert data yet.');
+  });
+
+  it('does not call a farm with livestock and no alerts empty', async () => {
+    const { respond, element } = setup();
+
+    await respond({ ...SUMMARY, activeAlerts: 0 });
+
+    expect(element.textContent).not.toContain('There is no livestock or alert data yet.');
+  });
+
+  it('reports a failure without showing zeros or internal detail', async () => {
+    const { fail, cards, element, retryButton } = setup();
+
+    await fail();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(retryButton()?.textContent.trim()).toBe('Retry');
+    expect(cards()[0]).toBe(UNAVAILABLE);
+    expect(element.textContent).not.toMatch(/\d|boom|Server Error/);
+  });
+
+  it('retries once, keeps the button, then shows the figures and takes focus', async () => {
+    const { fail, respond, retryButton, cards, element, http } = setup();
+    document.body.append(element);
+    await fail();
+    const button = retryButton();
+    button?.focus();
+
+    button?.click();
+    TestBed.tick();
+    button?.click(); // ignored while a retry is in progress
+
+    expect(retryButton()).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(button?.textContent.trim()).toBe('Retrying…');
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+
+    await respond();
+
+    http.verify();
+    expect(retryButton()).toBeNull();
+    expect(cards()[0]).toBe('1,234');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Summary figures');
+    element.remove();
+  });
+
+  it('offers Retry again when the retry also fails', async () => {
+    const { fail, retryButton } = setup();
+    await fail();
+
+    retryButton()?.click();
+    TestBed.tick();
+    await fail();
+
+    expect(retryButton()?.textContent.trim()).toBe('Retry');
+    expect(retryButton()?.getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('puts alerts before paddocks on a phone and follows layout changes', async () => {
-    const { headings, breakpoints, fixture } = await setup({ mobile: true });
+    const { headings, breakpoints, fixture, respond } = setup({ mobile: true });
+    await respond();
 
     expect(headings().slice(4)).toEqual(['Active alerts', 'Paddock overview']);
 

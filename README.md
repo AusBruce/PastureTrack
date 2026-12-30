@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 2 – data and dashboard.** The repository contains documentation, an Angular application shell with navigation and placeholder pages, and an ASP.NET Core Web API with a health endpoint and a SQLite database of simulated farm data. No business endpoints exist yet, and the two applications are not connected; every feature below is planned.
+> **Status: Sprint 2 – data and dashboard.** The dashboard shows livestock and alert counts read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The other areas are placeholder pages; the remaining features below are planned.
 
 ## Project overview
 
@@ -75,7 +75,7 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
-The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. They are placeholders until their features are built. See the [design system](docs/design/design-system.md).
+The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock and alert counts from the API; collar health, the paddock overview and the other areas are placeholders. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
 
 ## Backend development
 
@@ -108,7 +108,8 @@ Run these from `backend/`:
 | URL | Response |
 | --- | --- |
 | http://localhost:5228/health | `200`, `text/plain`, body `Healthy` |
-| http://localhost:5228/openapi/v1.json | OpenAPI document, Development only; it lists no paths yet |
+| http://localhost:5228/api/v1/dashboard | `200`, JSON counts; see [dashboard API](docs/engineering/dashboard-api.md) |
+| http://localhost:5228/openapi/v1.json | OpenAPI document, Development only |
 
 Seeding writes simulated data for a fictional farm, only into an empty database. Schema, migrations, regeneration and queries are in [database and seeding](docs/engineering/database-and-seeding.md).
 
@@ -146,7 +147,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | --- | --- |
 | Current sprint | Sprint 2 – Data and dashboard |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock and alert counts (PT-009) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -164,6 +165,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Testing strategy](docs/architecture/testing-strategy.md) | Test levels and rule mapping |
 | [Design system](docs/design/design-system.md) | Colour, type, spacing, layout and accessibility |
 | [Database and seeding](docs/engineering/database-and-seeding.md) | Schema, migrations, seed data and queries |
+| [Dashboard API](docs/engineering/dashboard-api.md) | Contract, counting rules and consistency |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
 | [Code quality](docs/engineering/code-quality.md) | Lint, format, analysis, testing conventions, rule traceability, secrets |

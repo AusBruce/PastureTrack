@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004), the Domain dependency test (PT-005) and the domain, persistence, concurrency and seed tests (PT-008) exist.
+Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004), the Domain dependency test (PT-005) the domain, persistence, concurrency and seed tests (PT-008) and the dashboard API and page tests (PT-009) exist.
 
 ## Levels
 

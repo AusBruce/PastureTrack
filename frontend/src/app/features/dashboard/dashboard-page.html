@@ -1,13 +1,47 @@
-<app-page-header heading="Farm overview" description="Operational data is not yet connected." />
+<app-page-header
+  heading="Farm overview"
+  description="Livestock and alert counts use simulated data. Collar health is not yet connected."
+/>
 
-<div class="summary">
-  @for (metric of metrics; track metric.label) {
-    <app-metric-card [label]="metric.label" [icon]="metric.icon" />
-  }
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (failed()) {
+  <div class="notice error">
+    <p role="alert">The dashboard figures could not be loaded. Check the connection and retry.</p>
+    <button matButton="filled" [disabled]="retrying()" disabledInteractive (click)="retry()">
+      {{ retrying() ? 'Retrying…' : 'Retry' }}
+    </button>
+  </div>
+}
+
+@if (isEmpty()) {
+  <p class="notice">
+    There is no livestock or alert data yet. Counts will appear once records exist.
+  </p>
+}
+
+<div #figures class="summary" role="group" aria-label="Summary figures" tabindex="-1">
+  <app-metric-card
+    label="Total livestock"
+    icon="livestock"
+    [value]="summary()?.totalLivestock"
+    [loading]="loading()"
+  />
+  <app-metric-card label="Online collars" icon="devices" />
+  <app-metric-card label="Offline collars" icon="offline" />
+  <app-metric-card label="Low battery" icon="battery" />
 </div>
 
 <div class="detail">
-  @for (panel of panels(); track panel.heading) {
-    <app-empty-state [heading]="panel.heading" [icon]="panel.icon" [message]="panel.message" />
+  @for (panel of panels(); track panel) {
+    @if (panel === 'alerts') {
+      <app-alert-summary [summary]="summary()" [loading]="loading()" />
+    } @else {
+      <app-empty-state
+        heading="Paddock overview"
+        icon="map"
+        message="Paddock boundaries and livestock positions will appear here."
+      />
+    }
   }
 </div>

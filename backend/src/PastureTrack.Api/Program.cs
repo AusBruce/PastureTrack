@@ -1,3 +1,4 @@
+using PastureTrack.Api.Features.Dashboard;
 using PastureTrack.Api.Infrastructure;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Api.Infrastructure.Seeding;
@@ -9,6 +10,7 @@ builder.Services.AddApiProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddPersistence();
+builder.Services.AddDashboard();
 
 var app = builder.Build();
 
@@ -27,6 +29,7 @@ if (app.Environment.IsDevelopment())
 
 // Liveness only: it does not query the database.
 app.MapHealthChecks("/health");
+app.MapDashboard();
 
 // Locally, pending migrations are applied at start-up. Seeding is always explicit.
 if (app.Environment.IsDevelopment())

@@ -6,7 +6,7 @@
 | Status | Accepted after architecture review (PT-001) |
 | Related | [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Testing](testing-strategy.md) · [Requirements](../product/product-requirements.md) |
 
-This describes a **planned** design. The application shell, API skeleton and database with simulated data exist (PT-004, PT-007, PT-008); no business features are implemented and nothing has been measured.
+This describes a **planned** design. The application shell, API skeleton, database with simulated data and dashboard counts exist (PT-004, PT-007, PT-008, PT-009); other business features are not implemented and performance has not been measured.
 
 ## Summary
 

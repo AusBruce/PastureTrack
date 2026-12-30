@@ -5,10 +5,11 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appConfig } from './app.config';
 import { routes } from './app.routes';
+import { provideFakeDashboardApi } from './testing/fake-dashboard-api';
 
 describe('routes', () => {
   async function visit(url: string) {
-    TestBed.configureTestingModule({ providers: [appConfig.providers] });
+    TestBed.configureTestingModule({ providers: [appConfig.providers, provideFakeDashboardApi()] });
     const harness = await RouterTestingHarness.create(url);
     const element = harness.routeNativeElement;
     if (!element) {
@@ -41,13 +42,6 @@ describe('routes', () => {
     const pages = routes.filter((route) => !route.redirectTo);
 
     expect(pages.every((route) => route.loadComponent && !route.component)).toBe(true);
-  });
-
-  it('shows no invented figures on the dashboard', async () => {
-    const { element } = await visit('/dashboard');
-
-    expect(element.textContent).toContain('not yet connected');
-    expect(element.textContent).not.toMatch(/\d/);
   });
 
   it('shows a not-found page for an unknown address, keeping the address', async () => {
