@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Testing](testing-strategy.md) · [Business rules](../product/business-rules.md)
 
-Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list and detail](../engineering/livestock-api.md) (PT-011, PT-012). Everything else is planned.
+Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list and detail](../engineering/livestock-api.md) (PT-011, PT-012) and the [device list and detail](../engineering/devices-api.md) (PT-013). Everything else is planned.
 
 ## Application structure
 

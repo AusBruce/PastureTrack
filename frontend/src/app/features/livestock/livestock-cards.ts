@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LivestockListItem } from '../../api/livestock-api';
-import { CollarStatusBadge } from './collar-status-badge';
+import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { alertsOf, nameOf, paddockOf } from './livestock-labels';
 
 /** The same page of animals for a narrow screen. */

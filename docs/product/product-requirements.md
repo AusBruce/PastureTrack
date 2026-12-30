@@ -472,7 +472,7 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q7 | The public demonstration is read-only, enforced by the backend ([section 13](#13-deployment-and-access-requirements)). |
 | Q15 | Livestock types are a fixed list: Cattle and Sheep (PT-008). |
 | Q13 | After a collar is removed or replaced, the detail view shows the newest reading attributed to that animal, marked stale with its time (PT-012). What happens to an active breach alert is not decided by this. |
-| Q17 | The dashboard counts a collar that has never reported as awaiting first signal, neither online nor offline. An assigned one becomes offline once assigned for longer than the offline threshold (A7). Its battery is unknown (PT-010). |
+| Q17 | The dashboard counts a collar that has never reported as awaiting first signal, neither online nor offline. An assigned one becomes offline once assigned for longer than the offline threshold (A7). Its battery is unknown (PT-010). The device views follow the same rule: such a collar shows as offline, saying that no first signal has arrived, so AC-007.3 applies to unassigned collars and those within the threshold (PT-013). |
 
 ## 12. Domain concepts
 

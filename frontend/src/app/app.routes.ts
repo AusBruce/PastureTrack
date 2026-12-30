@@ -24,6 +24,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/devices/devices-page').then((m) => m.DevicesPage),
   },
   {
+    path: 'devices/:id',
+    title: 'Device detail',
+    loadComponent: () =>
+      import('./features/devices/device-detail-page').then((m) => m.DeviceDetailPage),
+  },
+  {
     path: 'map',
     title: 'Farm map',
     loadComponent: () => import('./features/map/map-page').then((m) => m.MapPage),

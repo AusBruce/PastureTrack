@@ -22,7 +22,7 @@ import {
   LivestockType,
 } from '../../api/livestock-api';
 import { PaddockOption } from '../../api/paddocks-api';
-import { COLLAR_STATUS_LABELS } from './livestock-labels';
+import { COLLAR_STATUS_LABELS } from '../../shared/collar-status-badge';
 
 export type LivestockForm = FormGroup<{
   search: FormControl<string>;

@@ -1,0 +1,119 @@
+<a class="back" routerLink="/devices" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> Back to devices
+</a>
+
+<app-page-header [heading]="heading()" [description]="description()" />
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+<div #content class="content" tabindex="-1" role="region" aria-label="Device details">
+  @switch (view()) {
+    @case ('loading') {
+      <p class="panel" aria-hidden="true">Loading device details…</p>
+    }
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This device could not be found. The address may be wrong or out of date.</p>
+        <a matButton="filled" routerLink="/devices" [queryParams]="listParams()">
+          Return to the device list
+        </a>
+      </div>
+    }
+    @case ('unreachable') {
+      <div class="panel">
+        <p role="alert">The server could not be reached. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('server') {
+      <div class="panel">
+        <p role="alert">The server could not load this device. Retry in a moment.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('device') {
+      @if (device(); as device) {
+        <p class="status">
+          Connectivity: <app-collar-status-badge [status]="device.connectivity" />
+          @if (device.isLowBattery) {
+            <strong class="low">Low battery</strong>
+          }
+        </p>
+        @if (!device.lastReceivedAt) {
+          <p class="panel">This collar has never sent a first signal.</p>
+        }
+
+        <div class="cards">
+          <section aria-labelledby="health-heading">
+            <h2 id="health-heading">Collar health</h2>
+            <dl>
+              <dt>Battery level</dt>
+              <dd>
+                <app-battery-level [percent]="device.batteryPercent" [low]="device.isLowBattery" />
+              </dd>
+              <dt>Last telemetry</dt>
+              <dd [class.missing]="!device.lastReceivedAt">
+                @if (device.lastReceivedAt; as received) {
+                  <time [attr.datetime]="received">{{ received | farmTime: device.timeZone }}</time>
+                } @else {
+                  Never received
+                }
+              </dd>
+            </dl>
+          </section>
+
+          <section aria-labelledby="assignment-heading">
+            <h2 id="assignment-heading">Assignment</h2>
+            @if (device.livestock; as animal) {
+              <dl>
+                <dt>Current animal</dt>
+                <dd>
+                  <a [routerLink]="['/livestock', animal.id]">{{ animal.identifier }}</a>
+                </dd>
+                <dt>Name</dt>
+                <dd [class.missing]="!animal.name">{{ animal.name ?? 'Name unavailable' }}</dd>
+              </dl>
+            } @else {
+              <p class="missing">Unassigned</p>
+            }
+          </section>
+
+          <section aria-labelledby="location-heading">
+            <h2 id="location-heading">Last known device location</h2>
+            @if (device.lastLocation; as location) {
+              <p class="freshness" [class.stale]="location.freshness === 'Stale'">
+                @if (location.freshness === 'Stale') {
+                  <strong>Stale location.</strong> The collar may no longer be here.
+                } @else {
+                  <strong>Freshness unknown.</strong> Check the recorded time: the collar may have
+                  moved since.
+                }
+              </p>
+              <dl>
+                <dt>Latitude</dt>
+                <dd>{{ degrees(location.latitude) }}</dd>
+                <dt>Longitude</dt>
+                <dd>{{ degrees(location.longitude) }}</dd>
+                <dt>GPS recorded</dt>
+                <dd>
+                  <time [attr.datetime]="location.recordedAt">{{
+                    location.recordedAt | farmTime: device.timeZone
+                  }}</time>
+                </dd>
+              </dl>
+              <p class="note">
+                This is where the collar last reported from, possibly while another animal wore it.
+              </p>
+            } @else {
+              <p class="missing">Location unavailable</p>
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</div>
