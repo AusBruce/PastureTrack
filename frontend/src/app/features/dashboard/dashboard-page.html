@@ -1,0 +1,13 @@
+<app-page-header heading="Farm overview" description="Operational data is not yet connected." />
+
+<div class="summary">
+  @for (metric of metrics; track metric.label) {
+    <app-metric-card [label]="metric.label" [icon]="metric.icon" />
+  }
+</div>
+
+<div class="detail">
+  @for (panel of panels(); track panel.heading) {
+    <app-empty-state [heading]="panel.heading" [icon]="panel.icon" [message]="panel.message" />
+  }
+</div>

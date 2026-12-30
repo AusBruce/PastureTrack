@@ -1,0 +1,54 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+
+  @include mat.sidenav-overrides(
+    (
+      container-background-color: var(--pt-primary),
+      container-width: var(--pt-sidebar-width),
+      container-shape: 0,
+      content-background-color: var(--pt-background),
+      content-text-color: var(--pt-text-primary),
+    )
+  );
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--pt-space-2);
+  left: var(--pt-space-2);
+  z-index: 1000;
+  padding: var(--pt-space-2) var(--pt-space-4);
+  border-radius: var(--pt-radius-control);
+  background: var(--pt-accent);
+  color: var(--pt-primary);
+  font-weight: 600;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+// The page itself scrolls, so the toolbar can stick and the browser restores scroll positions.
+mat-sidenav-container {
+  min-height: 100dvh;
+  overflow: clip;
+}
+
+mat-sidenav-content {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--pt-content-padding);
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}

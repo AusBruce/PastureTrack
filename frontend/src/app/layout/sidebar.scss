@@ -1,0 +1,93 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  color: var(--pt-on-primary);
+
+  :focus-visible {
+    outline-color: var(--pt-accent);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--pt-toolbar-height);
+  padding: 0 var(--pt-space-3) 0 var(--pt-space-5);
+}
+
+.close {
+  color: var(--pt-on-primary);
+}
+
+nav {
+  flex: 1;
+  padding: var(--pt-space-2) var(--pt-space-3);
+}
+
+.link {
+  margin-bottom: var(--pt-space-1);
+
+  // Material's list styles remove the outline, with higher specificity than the global rule.
+  &:focus-visible {
+    outline: 3px solid var(--pt-accent);
+    outline-offset: 1px;
+  }
+
+  @include mat.list-overrides(
+    (
+      list-item-one-line-container-height: var(--pt-nav-item-height),
+      list-item-container-shape: var(--pt-radius-control),
+      active-indicator-shape: var(--pt-radius-control),
+      list-item-label-text-font: var(--pt-font-family),
+      list-item-label-text-size: 0.9375rem,
+      list-item-label-text-weight: 500,
+      list-item-label-text-tracking: 0,
+      list-item-label-text-color: var(--pt-on-primary),
+      list-item-leading-icon-color: var(--pt-on-primary),
+      list-item-hover-label-text-color: var(--pt-on-primary),
+      list-item-hover-leading-icon-color: var(--pt-on-primary),
+      list-item-focus-label-text-color: var(--pt-on-primary),
+      list-item-hover-state-layer-color: var(--pt-on-primary),
+      list-item-hover-state-layer-opacity: 0.12,
+    )
+  );
+
+  &.active {
+    background: var(--pt-accent);
+
+    @include mat.list-overrides(
+      (
+        list-item-label-text-color: var(--pt-primary),
+        list-item-leading-icon-color: var(--pt-primary),
+        list-item-hover-label-text-color: var(--pt-primary),
+        list-item-hover-leading-icon-color: var(--pt-primary),
+        list-item-focus-label-text-color: var(--pt-primary),
+        list-item-hover-state-layer-color: var(--pt-primary),
+        list-item-hover-state-layer-opacity: 0.06,
+      )
+    );
+  }
+}
+
+.farm {
+  display: flex;
+  align-items: center;
+  gap: var(--pt-space-3);
+  padding: var(--pt-space-4) var(--pt-space-5);
+  border-top: 1px solid rgb(255 255 255 / 16%);
+
+  p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  span {
+    font: var(--pt-font-support);
+    color: #c9ddd3;
+  }
+}

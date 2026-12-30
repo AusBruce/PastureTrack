@@ -1,3 +1,40 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: 'dashboard',
+    title: 'Farm overview',
+    loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
+  },
+  {
+    path: 'livestock',
+    title: 'Livestock',
+    loadComponent: () => import('./features/livestock/livestock-page').then((m) => m.LivestockPage),
+  },
+  {
+    path: 'devices',
+    title: 'Devices',
+    loadComponent: () => import('./features/devices/devices-page').then((m) => m.DevicesPage),
+  },
+  {
+    path: 'map',
+    title: 'Farm map',
+    loadComponent: () => import('./features/map/map-page').then((m) => m.MapPage),
+  },
+  {
+    path: 'paddocks',
+    title: 'Paddocks',
+    loadComponent: () => import('./features/paddocks/paddocks-page').then((m) => m.PaddocksPage),
+  },
+  {
+    path: 'alerts',
+    title: 'Alerts',
+    loadComponent: () => import('./features/alerts/alerts-page').then((m) => m.AlertsPage),
+  },
+  {
+    path: '**',
+    title: 'Page not found',
+    loadComponent: () => import('./layout/not-found-page').then((m) => m.NotFoundPage),
+  },
+];

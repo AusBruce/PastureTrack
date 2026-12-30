@@ -1,0 +1,50 @@
+.summary,
+.detail {
+  display: grid;
+  gap: var(--pt-space-3);
+}
+
+.summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--pt-space-3);
+}
+
+.detail {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail app-empty-state {
+  min-height: 240px;
+}
+
+// In `em`, so that a larger default text size also falls back to one column.
+@media (max-width: 22em) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 600px) {
+  .summary,
+  .detail {
+    gap: var(--pt-space-5);
+  }
+
+  .summary {
+    margin-bottom: var(--pt-space-5);
+  }
+
+  .detail app-empty-state {
+    min-height: 320px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .detail {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
