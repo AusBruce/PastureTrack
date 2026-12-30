@@ -1,6 +1,6 @@
 <app-page-header
   heading="Farm overview"
-  description="Livestock and alert counts use simulated data. Collar health is not yet connected."
+  description="Livestock, collar and alert figures use simulated data."
 />
 
 <p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
@@ -16,7 +16,7 @@
 
 @if (isEmpty()) {
   <p class="notice">
-    There is no livestock or alert data yet. Counts will appear once records exist.
+    There is no livestock, collar or alert data yet. Counts will appear once records exist.
   </p>
 }
 
@@ -27,10 +27,39 @@
     [value]="summary()?.totalLivestock"
     [loading]="loading()"
   />
-  <app-metric-card label="Online collars" icon="devices" />
-  <app-metric-card label="Offline collars" icon="offline" />
-  <app-metric-card label="Low battery" icon="battery" />
+  <app-metric-card
+    label="Online collars"
+    icon="devices"
+    [value]="health()?.online"
+    [loading]="loading()"
+    [tone]="tones().online"
+  />
+  <app-metric-card
+    label="Offline collars"
+    icon="offline"
+    [value]="health()?.offline"
+    [loading]="loading()"
+    [tone]="tones().offline"
+  />
+  <app-metric-card
+    label="Low battery"
+    icon="battery"
+    [value]="health()?.lowBattery"
+    [loading]="loading()"
+    [tone]="tones().lowBattery"
+  />
 </div>
+
+<dl class="collars">
+  <div>
+    <dt>Total collars</dt>
+    <dd><app-metric-value [value]="health()?.totalDevices" [loading]="loading()" /></dd>
+  </div>
+  <div>
+    <dt>Awaiting first signal</dt>
+    <dd><app-metric-value [value]="health()?.awaitingFirstSignal" [loading]="loading()" /></dd>
+  </div>
+</dl>
 
 <div class="detail">
   @for (panel of panels(); track panel) {

@@ -6,7 +6,27 @@
 
 .summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: var(--pt-space-3);
+  margin-bottom: var(--pt-space-2);
+}
+
+// Secondary collar figures, which complete the online and offline cards.
+.collars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pt-space-1) var(--pt-space-5);
+  margin: 0 0 var(--pt-space-3);
+  color: var(--pt-text-secondary);
+
+  div {
+    display: flex;
+    gap: var(--pt-space-2);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--pt-text-primary);
+    font-weight: 600;
+  }
 }
 
 .detail {
@@ -50,7 +70,7 @@
     gap: var(--pt-space-5);
   }
 
-  .summary {
+  .collars {
     margin-bottom: var(--pt-space-5);
   }
 

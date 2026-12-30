@@ -18,13 +18,16 @@ import { DashboardApi } from '../../api/dashboard-api';
 import { EmptyState } from '../../shared/empty-state';
 import { PageHeader } from '../../shared/page-header';
 import { AlertSummary } from './alert-summary';
-import { MetricCard } from './metric-card';
+import { MetricCard, MetricTone } from './metric-card';
+import { MetricValue } from './metric-value';
 
 const MOBILE_LAYOUT_QUERY = '(max-width: 767.98px)';
 
+type CollarTones = Readonly<Record<'online' | 'offline' | 'lowBattery', MetricTone | undefined>>;
+
 @Component({
   selector: 'app-dashboard-page',
-  imports: [AlertSummary, EmptyState, MatButtonModule, MetricCard, PageHeader],
+  imports: [AlertSummary, EmptyState, MatButtonModule, MetricCard, MetricValue, PageHeader],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,9 +62,26 @@ export class DashboardPage {
   protected readonly retrying = computed(() => this.failed() && this.resource.isLoading());
   protected readonly loading = computed(() => this.resource.isLoading() && !this.failed());
 
+  protected readonly health = computed(() => this.summary()?.deviceHealth);
+
+  /** A count of nothing needs no attention. The thresholds themselves belong to the API. */
+  protected readonly tones = computed<CollarTones>(() => {
+    const health = this.health();
+    const attention = (count = 0) => (count > 0 ? 'attention' : undefined);
+    return {
+      online: health && health.online > 0 ? 'positive' : undefined,
+      offline: attention(health?.offline),
+      lowBattery: attention(health?.lowBattery),
+    };
+  });
+
   protected readonly isEmpty = computed(() => {
     const summary = this.summary();
-    return summary?.totalLivestock === 0 && summary.activeAlerts === 0;
+    return (
+      summary?.totalLivestock === 0 &&
+      summary.activeAlerts === 0 &&
+      summary.deviceHealth.totalDevices === 0
+    );
   });
 
   protected readonly announcement = computed(() => {

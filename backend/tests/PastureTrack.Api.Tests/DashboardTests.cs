@@ -18,7 +18,8 @@ public sealed class DashboardTests : IDisposable
 {
     private static readonly DateTime Now = new(2030, 3, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly Uri Dashboard = new("/api/v1/dashboard", UriKind.Relative);
-    private static readonly DashboardResponse Nothing = new(0, 0, 0, new ActiveAlertsByType(0, 0, 0));
+    private static readonly DashboardResponse Nothing =
+        new(0, 0, 0, new ActiveAlertsByType(0, 0, 0), new DeviceHealth(0, 0, 0, 0, 0));
 
     private readonly ApiFactory _factory = new();
 
@@ -119,7 +120,10 @@ public sealed class DashboardTests : IDisposable
 
         var dashboard = await GetAsync(client);
 
-        Assert.Equal(new DashboardResponse(3, 5, 3, new ActiveAlertsByType(2, 2, 1)), dashboard);
+        // The four collars have never reported and are not assigned.
+        Assert.Equal(
+            new DashboardResponse(3, 5, 3, new ActiveAlertsByType(2, 2, 1), new DeviceHealth(4, 0, 0, 0, 4)),
+            dashboard);
     }
 
     [Fact]
@@ -164,7 +168,7 @@ public sealed class DashboardTests : IDisposable
         options.UsePastureTrackSqlite(_factory.DatabasePath);
         await using var context = new PastureTrackDbContext(options.Options);
 
-        var during = await new GetDashboardHandler(context).HandleAsync(Token);
+        var during = await new GetDashboardHandler(context, TimeProvider.System).HandleAsync(Token);
 
         Assert.True(writer.Wrote);
         Assert.Equal(0, during.ActiveAlerts);

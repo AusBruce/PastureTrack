@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 2; application shell in `frontend/` with livestock and alert counts on the dashboard and placeholder pages elsewhere; domain model, SQLite database, simulated seed data and `GET /api/v1/dashboard` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 2; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard and placeholder pages elsewhere; domain model, SQLite database, simulated seed data and `GET /api/v1/dashboard` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
