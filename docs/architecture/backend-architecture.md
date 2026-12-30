@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Testing](testing-strategy.md) · [Business rules](../product/business-rules.md)
 
-Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list](../engineering/livestock-api.md) (PT-011). Everything else is planned.
+Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list and detail](../engineering/livestock-api.md) (PT-011, PT-012). Everything else is planned.
 
 ## Application structure
 
@@ -214,14 +214,14 @@ The two `409` cases use different Problem Details types so that the client can r
 5. **Animal state.** Update current position only if the attributing assignment is **still the animal's active one** and `RecordedAt` is later than the stored value. Otherwise the reading is history only.
 6. **Alerts.** Evaluate only readings that advanced current state.
 
-So a delayed reading from a collar that has since moved or been removed appears in the correct animal's history without restoring an old current position. Whether such a reading should also affect the last known location shown after removal is part of Q13.
+So a delayed reading from a collar that has since moved or been removed appears in the correct animal's history without restoring an old current position. The livestock detail view shows the newest reading attributed to the animal (Q13), which such a reading can be; see [livestock detail](../engineering/livestock-api.md#detail).
 
 ### Assignment changes and stale locations
 
 | Change | Effect on live state |
 | --- | --- |
 | Collar replaced | Old readings remain attributed; only the new collar advances the current position |
-| Collar removed | Stored last location is kept and no new readings advance it. **What is displayed is undecided (Q13)**, as is what happens to an active breach alert |
+| Collar removed | Stored last location is kept and no new readings advance it. The detail view shows the animal's own newest reading as stale (Q13). What happens to an active breach alert is undecided |
 | Device goes offline | The offline monitor marks the location stale (BR-013) |
 | Device reports again | Connectivity returns at once. The stale mark clears only when a **current** location arrives, which depends on Q3 |
 

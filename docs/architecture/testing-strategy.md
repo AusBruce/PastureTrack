@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004), the Domain dependency test (PT-005) the domain, persistence, concurrency and seed tests (PT-008) and the dashboard API and page tests, including BR-006 and BR-007 boundaries with a controlled clock (PT-009, PT-010), and the livestock list query, paging and address-state tests (PT-011) exist.
+Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004), the Domain dependency test (PT-005) the domain, persistence, concurrency and seed tests (PT-008) and the dashboard API and page tests, including BR-006 and BR-007 boundaries with a controlled clock (PT-009, PT-010), and the livestock list query, paging and address-state tests (PT-011) and the livestock detail API, page and farm-time tests (PT-012) exist.
 
 ## Levels
 
@@ -66,7 +66,7 @@ API tests against a file database, with a second connection used to hold the wri
 | Assignment change, stale transition or archive | `LiveRevision` increases | API |
 | Any of those, or ingestion, rolls back or is retried | State and `LiveRevision` change together exactly once, or not at all | API |
 
-The "current location" cases depend on Q3, and the display after collar removal on Q13; those assertions are written when each is decided.
+The "current location" cases depend on Q3; those assertions are written when it is decided.
 
 ## Read-only mode (DA-001)
 
