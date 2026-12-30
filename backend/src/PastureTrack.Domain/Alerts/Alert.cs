@@ -45,8 +45,19 @@ public sealed class Alert
     public static Alert BoundaryBreach(long livestockId, DateTime raisedAt) =>
         new(AlertType.BoundaryBreach, livestockId, null, raisedAt);
 
-    /// <summary>BR-014: acknowledging does not resolve. The first acknowledgement is kept.</summary>
-    public void Acknowledge(DateTime at) => AcknowledgedAt ??= Utc.Required(at, nameof(at));
+    /// <summary>
+    /// BR-014: acknowledging does not resolve. The first acknowledgement is kept. Acknowledging a
+    /// resolved alert is not supported until open question Q19 is decided.
+    /// </summary>
+    public void Acknowledge(DateTime at)
+    {
+        if (ResolvedAt is not null)
+        {
+            throw new NotSupportedException("Acknowledging a resolved alert is undecided (Q19).");
+        }
+
+        AcknowledgedAt ??= Utc.Required(at, nameof(at));
+    }
 
     public void Resolve(DateTime at) => ResolvedAt ??= Utc.Required(at, nameof(at));
 }
