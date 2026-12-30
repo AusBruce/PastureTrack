@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, skip } from 'rxjs';
 import { Sidebar } from './sidebar';
@@ -29,13 +29,16 @@ export const COMPACT_LAYOUT_QUERY = '(max-width: 1023.98px)';
 export class ApplicationShell {
   private readonly injector = inject(Injector);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private readonly toolbar = viewChild.required(TopToolbar);
+  private readonly drawer = viewChild.required<MatSidenav, ElementRef<HTMLElement>>('drawer', {
+    read: ElementRef,
+  });
 
-  protected readonly isCompact = toSignal(
-    inject(BreakpointObserver)
-      .observe(COMPACT_LAYOUT_QUERY)
-      .pipe(map((state) => state.matches)),
-    { requireSync: true },
-  );
+  private readonly compactLayout = inject(BreakpointObserver)
+    .observe(COMPACT_LAYOUT_QUERY)
+    .pipe(map((state) => state.matches));
+
+  protected readonly isCompact = toSignal(this.compactLayout, { requireSync: true });
 
   /** Whether the overlay drawer is open. Closes itself when the layout changes. */
   protected readonly drawerOpen = linkedSignal({
@@ -44,6 +47,10 @@ export class ApplicationShell {
   });
 
   constructor() {
+    this.compactLayout.pipe(skip(1), takeUntilDestroyed()).subscribe((compact) => {
+      this.keepFocusVisible(compact);
+    });
+
     inject(Router)
       .events.pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -51,13 +58,10 @@ export class ApplicationShell {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        this.drawerOpen.set(false);
-        afterNextRender(
-          () => {
-            this.focusMain();
-          },
-          { injector: this.injector },
-        );
+        this.closeDrawer();
+        this.afterRender(() => {
+          this.focusMain();
+        });
       });
   }
 
@@ -69,9 +73,41 @@ export class ApplicationShell {
     this.drawerOpen.set(false);
   }
 
+  /** Closes the overlay without going anywhere, so focus returns to the button that opened it. */
+  protected dismissDrawer(): void {
+    if (!this.drawerOpen()) {
+      return;
+    }
+    this.closeDrawer();
+    // After rendering, so that this has the last word over MatSidenav's own focus restoration.
+    this.afterRender(() => {
+      this.toolbar().focusMenuButton();
+    });
+  }
+
   protected skipToContent(event: Event): void {
     event.preventDefault(); // with <base href="/">, the fragment link would reload the root
     this.focusMain();
+  }
+
+  /** Moves focus when a layout change is about to hide or remove the focused control. */
+  private keepFocusVisible(compact: boolean): void {
+    const focused = document.activeElement;
+    const inDrawer = this.drawer().nativeElement.contains(focused);
+    if (!inDrawer && !this.toolbar().menuButtonHasFocus()) {
+      return;
+    }
+    this.afterRender(() => {
+      if (compact) {
+        this.toolbar().focusMenuButton();
+      } else if (!focused?.isConnected) {
+        this.focusMain();
+      }
+    });
+  }
+
+  private afterRender(callback: () => void): void {
+    afterNextRender(callback, { injector: this.injector });
   }
 
   private focusMain(): void {

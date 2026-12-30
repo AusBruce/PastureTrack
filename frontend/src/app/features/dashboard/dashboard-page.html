@@ -1,24 +1,13 @@
-<app-page-header
-  heading="Farm overview"
-  description="Operational data is not yet connected. These areas show where it will appear."
-/>
+<app-page-header heading="Farm overview" description="Operational data is not yet connected." />
 
 <div class="summary">
-  <app-empty-state heading="Livestock overview" icon="livestock" message="No livestock data yet." />
-  <app-empty-state heading="Device health" icon="devices" message="No collar data yet." />
-  <app-empty-state heading="Paddock overview" icon="paddocks" message="No paddock data yet." />
-  <app-empty-state heading="Active alerts" icon="alerts" message="No alert data yet." />
+  @for (metric of metrics; track metric.label) {
+    <app-metric-card [label]="metric.label" [icon]="metric.icon" />
+  }
 </div>
 
 <div class="detail">
-  <app-empty-state
-    heading="Farm map"
-    icon="map"
-    message="Livestock positions and paddock boundaries are not yet available."
-  />
-  <app-empty-state
-    heading="Alert activity"
-    icon="alerts"
-    message="Alerts will be listed here once monitoring is connected."
-  />
+  @for (panel of panels(); track panel.heading) {
+    <app-empty-state [heading]="panel.heading" [icon]="panel.icon" [message]="panel.message" />
+  }
 </div>

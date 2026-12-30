@@ -48,6 +48,7 @@ Inter (variable, bundled through `@fontsource-variable/inter`, OFL-1.1) with a s
 | Navigation | 15px / 500 |
 | Body | 14px / 400 |
 | Supporting | 12px / 400 |
+| Summary card label / value | 14px / 500, 28px / 700 |
 
 ## Spacing and shape
 
@@ -60,17 +61,27 @@ A 4px scale (`--pt-space-1` to `--pt-space-8`). Card gap 20px, card radius 12px,
 | 1280px and above | Fixed sidebar | Four columns; map beside alerts |
 | 1024–1279px | Fixed sidebar | Two columns, stacked detail |
 | 768–1023px | Overlay drawer behind a menu button | Two columns |
-| Below 768px | Overlay drawer, green header with brand | One column from below 600px |
+| Below 768px | Overlay drawer, green header with brand | Two columns; alerts above paddocks |
+
+Summary cards are at least 112px high below 600px and 132px from 600px, and grow with their content. A very narrow or enlarged-text viewport (below 22em) uses one column. A metric without data shows an em dash, read as "No data available". The two lower panels are reordered in the DOM, not with CSS `order`, so reading order matches what is seen.
 
 ## Components and icons
 
 - Angular Material for the sidenav, toolbar, navigation list, buttons and icons, themed through `mat.theme` and the public `*-overrides` mixins. Do not style Material's internal classes.
 - Tooltips use the native `title` attribute. `MatTooltip` would add about 70 kB to the initial bundle for two buttons that already have accessible names.
 - Icons and the brand mark are original inline SVG ([`icons.ts`](../../frontend/src/app/core/icons.ts), [`brand.ts`](../../frontend/src/app/layout/brand.ts)). Nothing loads from a CDN.
-- `app-page-header` gives each page its single `h1`; `app-empty-state` is a titled surface without data.
+- `app-page-header` gives each page its single `h1`; `app-empty-state` is a titled surface without data; `app-metric-card` (Dashboard only) holds a headline figure.
 
 ## Accessibility
 
-Skip link; header, navigation and main landmarks; `aria-current` on the active link; drawer as a modal dialog with focus trapping, Escape and focus return; focus moves to the content after navigation; reduced motion respected. Material removes some focus outlines, so check keyboard focus on every new component.
+Skip link; banner, navigation, main and (wide layout) complementary landmarks; `aria-current` on the active link; drawer as a modal dialog with focus trapping and Escape. Material removes some focus outlines, so check keyboard focus on every new component.
+
+Focus rules:
+
+- Dismissing the drawer (Escape, close button or backdrop) returns focus to the menu button.
+- Choosing another destination moves focus to the content.
+- A layout change that hides or removes the focused control moves focus to the menu button or the content.
+
+Under reduced motion, transition durations are `0s`, except a 1ms `transform` transition on the drawer, which Material waits for if the preference changes while the page is open. Do not use a near-zero duration on every element: it delays inherited `visibility` and fires extra `transitionend` events, which broke the drawer's focus return.
 
 These measures support NFR-006; a screen reader check has not yet been done.

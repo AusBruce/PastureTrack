@@ -16,7 +16,11 @@
   );
 }
 
+// Grows and wraps rather than clipping when text is enlarged.
 mat-toolbar {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--pt-toolbar-height);
   gap: var(--pt-space-3);
   padding: 0 var(--pt-content-padding);
   border-bottom: 1px solid var(--pt-border);
@@ -56,8 +60,8 @@ mat-toolbar {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   background: var(--pt-primary);
   color: var(--pt-accent);
@@ -117,8 +121,8 @@ mat-toolbar {
   }
 
   .avatar {
-    width: 32px;
-    height: 32px;
+    width: 2rem;
+    height: 2rem;
     background: var(--pt-accent);
     color: var(--pt-primary);
   }

@@ -1,24 +1,27 @@
-<mat-toolbar>
-  @if (compact()) {
-    <button
-      mat-icon-button
-      type="button"
-      class="menu"
-      aria-label="Navigation menu"
-      aria-controls="app-navigation"
-      [attr.aria-expanded]="navigationOpen()"
-      title="Menu"
-      (click)="menuToggled.emit()"
-    >
-      <mat-icon svgIcon="menu" />
-    </button>
-  }
-  <app-brand class="brand" />
-  <span class="farm">{{ farm.name }}</span>
-  <span class="spacer"></span>
-  <span class="simulated">
-    <mat-icon svgIcon="simulated" />
-    <span>Simulated <span class="long">data</span></span>
-  </span>
-  <span class="avatar" role="img" aria-label="Demonstration user BW">BW</span>
-</mat-toolbar>
+<header>
+  <mat-toolbar>
+    @if (compact()) {
+      <button
+        #menu
+        mat-icon-button
+        type="button"
+        class="menu"
+        aria-label="Navigation menu"
+        aria-controls="app-navigation"
+        [attr.aria-expanded]="navigationOpen()"
+        title="Menu"
+        (click)="menuToggled.emit()"
+      >
+        <mat-icon svgIcon="menu" />
+      </button>
+    }
+    <app-brand class="brand" />
+    <span class="farm">{{ farm.name }}</span>
+    <span class="spacer"></span>
+    <span class="simulated">
+      <mat-icon svgIcon="simulated" />
+      <span>Simulated <span class="long">data</span></span>
+    </span>
+    <span class="avatar" role="img" aria-label="Demonstration user BW">BW</span>
+  </mat-toolbar>
+</header>

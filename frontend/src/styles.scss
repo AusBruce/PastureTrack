@@ -61,12 +61,22 @@ html :focus-visible {
   white-space: nowrap;
 }
 
+// Durations are zero, not merely short: a short transition on every element still delays inherited
+// `visibility` and fires extra `transitionend` events, which breaks focus handling in the drawer.
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+
+  // The exception: if this preference is switched on while the page is open, MatSidenav still waits
+  // for its `transform` transition to end. Transitioning only that property keeps focus working.
+  mat-sidenav {
+    transition-property: transform !important;
+    transition-duration: 1ms !important;
   }
 }

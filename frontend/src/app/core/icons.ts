@@ -16,6 +16,8 @@ const ICONS = {
   farm: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-6h6v6M9 14l6 6M15 14l-6 6"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  offline: '<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>',
+  battery: '<rect x="3" y="8" width="16" height="8" rx="2"/><path d="M22 11v2M6.5 11v2"/>',
   simulated: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>',
 } as const;
 

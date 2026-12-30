@@ -59,7 +59,7 @@ describe('ApplicationShell', () => {
   it('provides header, primary navigation and main landmarks', async () => {
     const { query } = await setup();
 
-    expect(query('header, app-top-toolbar')).toBeTruthy();
+    expect(query('header').textContent).toContain('Willow Creek Farm');
     expect(query('nav').getAttribute('aria-label')).toBe('Primary');
     expect(query('main#main-content').textContent).toContain('Farm overview');
   });
@@ -94,7 +94,7 @@ describe('ApplicationShell', () => {
 
     expect(drawerIsOpen()).toBe(true);
     expect(element.querySelector('button[aria-controls="app-navigation"]')).toBeNull();
-    expect(element.querySelector('mat-sidenav')?.getAttribute('role')).toBeNull();
+    expect(element.querySelector('mat-sidenav')?.getAttribute('role')).toBe('complementary');
   });
 
   it('starts closed when compact and exposes the state on the menu button', async () => {
@@ -176,5 +176,79 @@ describe('ApplicationShell', () => {
 
     expect(document.activeElement).toBe(query('main'));
     expect(router.url).toBe('/livestock');
+  });
+
+  describe('focus management', () => {
+    const closeButton = 'button[aria-label="Close navigation menu"]';
+
+    async function openDrawer() {
+      const shell = await setup({ compact: true });
+      shell.menu().focus();
+      await shell.click(shell.menu());
+      shell.link('Livestock').focus();
+      return shell;
+    }
+
+    it('returns focus to the menu button after Escape', async () => {
+      const { query, menu, fixture } = await openDrawer();
+
+      query('mat-sidenav').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(menu());
+    });
+
+    it('returns focus to the menu button after the close button', async () => {
+      const { query, menu, click } = await openDrawer();
+
+      await click(query(closeButton));
+
+      expect(document.activeElement).toBe(menu());
+    });
+
+    it('returns focus to the menu button after a backdrop click', async () => {
+      const { query, menu, click } = await openDrawer();
+      // A real pointer press on the backdrop takes focus out of the drawer first.
+      (document.activeElement as HTMLElement).blur();
+
+      await click(query('.mat-drawer-backdrop'));
+
+      expect(document.activeElement).toBe(menu());
+    });
+
+    it('moves focus to the menu button when narrowing hides a focused link', async () => {
+      const { link, menu, breakpoints, fixture } = await setup();
+      link('Devices').focus();
+
+      breakpoints.setCompact(true);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(menu());
+    });
+
+    it('moves focus to the content when widening removes the focused control', async () => {
+      const { query, breakpoints, fixture } = await openDrawer();
+      query(closeButton).focus();
+
+      breakpoints.setCompact(false);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(query('main'));
+    });
+
+    it('leaves focus in the content when the layout changes', async () => {
+      const { query, breakpoints, fixture } = await setup();
+      // Let MatSidenav finish its initial opening, which it reports on a timer.
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+      query('main').focus();
+
+      breakpoints.setCompact(true);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(query('main'));
+    });
   });
 });
