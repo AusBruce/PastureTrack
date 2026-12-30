@@ -25,6 +25,10 @@ public sealed class PastureTrackDbContext(DbContextOptions<PastureTrackDbContext
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
 
+    /// <summary><see cref="SearchText.Fold"/>, run inside a query.</summary>
+    [DbFunction(SearchText.FunctionName, IsBuiltIn = true)]
+    public static string? Fold(string? text) => throw new NotSupportedException("Only for use in queries.");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PastureTrackDbContext).Assembly);
 }

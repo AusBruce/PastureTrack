@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, map, skip } from 'rxjs';
+import { distinctUntilChanged, filter, map, skip } from 'rxjs';
 import { Sidebar } from './sidebar';
 import { TopToolbar } from './top-toolbar';
 
@@ -54,6 +54,9 @@ export class ApplicationShell {
     inject(Router)
       .events.pipe(
         filter((event) => event instanceof NavigationEnd),
+        // A change of query string alone stays on the page, so focus must stay where it is.
+        map((event) => event.urlAfterRedirects.split('?')[0]),
+        distinctUntilChanged(),
         skip(1), // the initial page load keeps the browser's own focus
         takeUntilDestroyed(),
       )

@@ -2,16 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { provideFakeBreakpoints } from './testing/fake-breakpoints';
-import { provideFakeDashboardApi } from './testing/fake-dashboard-api';
+import { provideFakeApi } from './testing/fake-api';
 
 describe('App', () => {
   it('renders the application shell with the product name', async () => {
     TestBed.configureTestingModule({
-      providers: [
-        appConfig.providers,
-        provideFakeDashboardApi(),
-        provideFakeBreakpoints().provider,
-      ],
+      providers: [appConfig.providers, provideFakeApi(), provideFakeBreakpoints().provider],
     });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

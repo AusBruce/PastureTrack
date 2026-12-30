@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 2 – data and dashboard.** The dashboard shows livestock, alert and collar health counts read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The other areas are placeholder pages; the remaining features below are planned.
+> **Status: Sprint 3 – livestock and devices.** The dashboard shows livestock, alert and collar health counts, and the livestock list can be searched, filtered, sorted and paged, all read from a SQLite database of simulated farm data through an ASP.NET Core Web API. Devices, the map, paddocks and alerts are placeholder pages; the remaining features below are planned.
 
 ## Project overview
 
@@ -75,7 +75,7 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
-The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock, alert and collar health counts from the API; the paddock overview and the other areas are placeholders. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
+The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock, alert and collar health counts from the API; Livestock lists the animals; the paddock overview, Devices, Farm Map, Paddocks and Alerts are placeholders. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
 
 ## Backend development
 
@@ -145,9 +145,9 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 
 | Item | State |
 | --- | --- |
-| Current sprint | Sprint 2 – Data and dashboard |
+| Current sprint | Sprint 3 – Livestock and devices |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list (PT-011) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -166,6 +166,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Design system](docs/design/design-system.md) | Colour, type, spacing, layout and accessibility |
 | [Database and seeding](docs/engineering/database-and-seeding.md) | Schema, migrations, seed data and queries |
 | [Dashboard API](docs/engineering/dashboard-api.md) | Contract, counting rules and consistency |
+| [Livestock list](docs/engineering/livestock-api.md) | Query parameters, filter and sort rules, address state |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
 | [Code quality](docs/engineering/code-quality.md) | Lint, format, analysis, testing conventions, rule traceability, secrets |

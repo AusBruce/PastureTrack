@@ -1,0 +1,30 @@
+import {
+  HttpInterceptorFn,
+  HttpResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { of } from 'rxjs';
+import { DashboardSummary } from '../api/dashboard-api';
+
+export const SUMMARY: DashboardSummary = {
+  totalLivestock: 1234,
+  activeAlerts: 9,
+  unacknowledgedAlerts: 4,
+  alertsByType: { boundaryBreach: 2, lowBattery: 3, offline: 4 },
+  deviceHealth: { totalDevices: 20, online: 15, offline: 3, lowBattery: 6, awaitingFirstSignal: 2 },
+};
+
+const EMPTY_LIST = { items: [], page: 1, pageSize: 25, totalCount: 0 };
+
+const answer: HttpInterceptorFn = (request) => {
+  const bodies: Record<string, unknown> = {
+    '/api/v1/dashboard': SUMMARY,
+    '/api/v1/livestock': EMPTY_LIST,
+    '/api/v1/paddocks': [],
+  };
+  return of(new HttpResponse({ body: bodies[request.url] }));
+};
+
+/** Answers at once, for tests about something other than the data. */
+export const provideFakeApi = () => provideHttpClient(withInterceptors([answer]));

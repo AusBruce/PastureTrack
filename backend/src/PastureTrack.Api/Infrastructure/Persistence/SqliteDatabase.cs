@@ -10,7 +10,7 @@ public static class SqliteDatabase
 
     public static DbContextOptionsBuilder UsePastureTrackSqlite(
         this DbContextOptionsBuilder options, string path, int busyTimeoutSeconds = BusyTimeoutSeconds) =>
-        options.UseSqlite(new SqliteConnectionStringBuilder
+        options.AddInterceptors(SearchText.Registration.Instance).UseSqlite(new SqliteConnectionStringBuilder
         {
             DataSource = path,
             ForeignKeys = true,
