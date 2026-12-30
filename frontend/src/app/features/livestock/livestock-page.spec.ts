@@ -45,7 +45,7 @@ const answer = (items = [animal(), BARE], totalCount = 520, page = 1): Livestock
   totalCount,
 });
 
-async function setup(url = '/livestock', { mobile = false } = {}) {
+async function setup(url = '/livestock', { mobile = false, paddocksFail = false } = {}) {
   const breakpoints = provideFakeBreakpoints(mobile);
   TestBed.configureTestingModule({
     providers: [
@@ -113,7 +113,12 @@ async function setup(url = '/livestock', { mobile = false } = {}) {
   };
   const status = () => text('[role="status"]')[0];
 
-  http.expectOne('/api/v1/paddocks').flush([{ id: 3, name: 'North Ridge' }]);
+  const paddocks = http.expectOne('/api/v1/paddocks');
+  if (paddocksFail) {
+    paddocks.flush('boom', { status: 500, statusText: 'Server Error' });
+  } else {
+    paddocks.flush([{ id: 3, name: 'North Ridge' }]);
+  }
   return {
     harness,
     router,
@@ -373,6 +378,31 @@ describe('LivestockPage', () => {
 
     expect(router.url).toBe('/livestock?page=21');
     expect(request().request.params.get('page')).toBe('21');
+  });
+
+  it('offers a retry when only the paddock list fails, then restores the filter', async () => {
+    const { respond, settle, button, element, http, text, harness, listRequests } = await setup(
+      '/livestock?paddockId=3',
+      { paddocksFail: true },
+    );
+    const root = harness.fixture.nativeElement as HTMLElement;
+    document.body.append(root);
+    await respond();
+    expect(element().textContent).toContain('The paddock filter could not be loaded.');
+
+    const retry = button('Retry paddocks');
+    retry?.focus();
+    retry?.click();
+    await settle();
+    expect(button('Retrying paddocks…')).toBe(retry);
+    http.expectOne('/api/v1/paddocks').flush([{ id: 3, name: 'North Ridge' }]);
+    await settle();
+
+    expect(listRequests()).toHaveLength(0);
+    expect(element().textContent).not.toContain('could not be loaded');
+    expect(text('app-livestock-filters mat-select')[0]).toBe('North Ridge');
+    expect(document.activeElement?.getAttribute('formcontrolname')).toBe('paddockId');
+    root.remove();
   });
 
   it('reports a failure as a failure, then recovers on retry and takes focus', async () => {

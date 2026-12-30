@@ -67,7 +67,9 @@ export class LivestockPage {
   private readonly api = inject(LivestockApi);
   private readonly document = inject(DOCUMENT);
   private readonly region = viewChild.required<ElementRef<HTMLElement>>('region');
+  private readonly filters = viewChild.required(LivestockFilters);
   private retryRequested = false;
+  private paddockRetryRequested = false;
 
   protected readonly pageSizes = [...PAGE_SIZES];
 
@@ -100,6 +102,13 @@ export class LivestockPage {
     collarStatus: DEFAULT_QUERY.collarStatus,
     alertState: DEFAULT_QUERY.alertState,
     sort: DEFAULT_QUERY.sort,
+  });
+
+  /** Stays true while retrying, like the list's own failure. */
+  protected readonly paddocksFailed = linkedSignal<ResourceStatus, boolean>({
+    source: this.paddocks.status,
+    computation: (status, previous) =>
+      status === 'error' || (this.paddocks.isLoading() && (previous?.value ?? false)),
   });
 
   /** The last answer stays on screen while the next one loads. */
@@ -175,6 +184,23 @@ export class LivestockPage {
         }
       }
     });
+
+    // Likewise for the paddock list. The filter may be folded away, so the results are the fallback.
+    afterRenderEffect(() => {
+      if (!this.paddocksFailed() && this.paddockRetryRequested) {
+        this.paddockRetryRequested = false;
+        if (this.document.activeElement === this.document.body) {
+          this.filters().focusPaddock();
+        }
+        if (this.document.activeElement === this.document.body) {
+          this.region().nativeElement.focus();
+        }
+      }
+    });
+  }
+
+  protected retryPaddocks(): void {
+    this.paddockRetryRequested = this.paddocks.reload() || this.paddockRetryRequested;
   }
 
   protected sortBy(sort: LivestockSort): void {

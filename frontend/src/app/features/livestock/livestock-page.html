@@ -11,8 +11,18 @@
   (cleared)="clearFilters()"
 />
 
-@if (paddocks.status() === 'error') {
-  <p class="note">The paddock filter could not be loaded.</p>
+@if (paddocksFailed()) {
+  <div class="lookup-error">
+    <p role="alert">The paddock filter could not be loaded.</p>
+    <button
+      matButton="outlined"
+      [disabled]="paddocks.isLoading()"
+      disabledInteractive
+      (click)="retryPaddocks()"
+    >
+      {{ paddocks.isLoading() ? 'Retrying paddocks…' : 'Retry paddocks' }}
+    </button>
+  </div>
 }
 
 <div #region class="results" tabindex="-1" role="region" aria-label="Results">

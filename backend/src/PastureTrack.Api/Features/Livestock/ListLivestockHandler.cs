@@ -7,8 +7,6 @@ namespace PastureTrack.Api.Features.Livestock;
 /// <summary>Searches, filters, sorts and pages animals that are not archived, entirely in SQL.</summary>
 public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProvider clock)
 {
-    private const string Escape = "\\";
-
     public async Task<LivestockListResponse> HandleAsync(LivestockQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -27,9 +25,9 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
         var ordered = (query.Sort, query.Descending) switch
         {
             (LivestockSort.Name, false) => rows.OrderBy(r => r.Name == null)
-                .ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")),
+                .ThenBy(r => PastureTrackDbContext.Fold(r.Name)),
             (LivestockSort.Name, true) => rows.OrderBy(r => r.Name == null)
-                .ThenByDescending(r => EF.Functions.Collate(r.Name, "NOCASE")),
+                .ThenByDescending(r => PastureTrackDbContext.Fold(r.Name)),
             (LivestockSort.Paddock, false) => rows.OrderBy(r => r.PaddockName == null).ThenBy(r => r.PaddockName),
             (LivestockSort.Paddock, true) => rows.OrderBy(r => r.PaddockName == null)
                 .ThenByDescending(r => r.PaddockName),
@@ -72,10 +70,10 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
 
         if (query.Search is { } search)
         {
-            // SQLite's LIKE ignores case for ASCII letters only.
-            var pattern = $"%{Literal(search)}%";
-            animals = animals.Where(l =>
-                EF.Functions.Like(l.Identifier, pattern, Escape) || EF.Functions.Like(l.Name!, pattern, Escape));
+            // Contains, not LIKE, so no character of the term is a wildcard.
+            var term = SearchText.Fold(search)!;
+            animals = animals.Where(l => PastureTrackDbContext.Fold(l.Identifier)!.Contains(term)
+                || PastureTrackDbContext.Fold(l.Name)!.Contains(term));
         }
 
         if (query.Type is { } type)
@@ -148,12 +146,6 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
 
         return row.AssignedAt < cutoff ? CollarStatus.Offline : CollarStatus.AwaitingFirstSignal;
     }
-
-    /// <summary>Makes the wildcard characters of LIKE match only themselves.</summary>
-    private static string Literal(string text) => text
-        .Replace(Escape, Escape + Escape, StringComparison.Ordinal)
-        .Replace("%", Escape + "%", StringComparison.Ordinal)
-        .Replace("_", Escape + "_", StringComparison.Ordinal);
 
     private sealed class Row
     {

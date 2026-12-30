@@ -1,9 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import {
   ALERT_STATES,
   AlertState,
@@ -58,6 +66,8 @@ export class LivestockFilters {
   readonly activeCount = input(0);
   readonly cleared = output();
 
+  private readonly paddockSelect = viewChild.required<MatSelect>('paddock');
+
   protected readonly expanded = signal(false);
   protected readonly hidden = computed(() => this.compact() && !this.expanded());
 
@@ -67,6 +77,10 @@ export class LivestockFilters {
   protected readonly statusLabels = COLLAR_STATUS_LABELS;
   protected readonly alertStates = ALERT_STATES;
   protected readonly sorts = Object.entries(SORT_LABELS);
+
+  focusPaddock(): void {
+    this.paddockSelect().focus();
+  }
 
   protected toggle(): void {
     this.expanded.update((open) => !open);

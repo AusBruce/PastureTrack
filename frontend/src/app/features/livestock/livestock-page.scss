@@ -12,6 +12,18 @@
   color: var(--pt-text-secondary);
 }
 
+.lookup-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pt-space-3);
+  margin-top: var(--pt-space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
 .panel,
 .surface {
   border: 1px solid var(--pt-border);

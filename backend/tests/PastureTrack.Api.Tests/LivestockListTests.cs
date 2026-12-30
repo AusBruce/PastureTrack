@@ -350,3 +350,42 @@ public sealed class SeededLivestockListTests(SeededHerd herd) : IClassFixture<Se
             520 - (await herd.ListAsync("collarStatus=Unassigned")).TotalCount);
     }
 }
+
+public sealed class AccentedNames : LivestockApiFixture
+{
+    protected override async Task ArrangeAsync()
+    {
+        await using var context = Context();
+        var farm = new Farm("Test Farm", "Australia/Melbourne", "test");
+        context.Add(farm);
+        await context.SaveChangesAsync();
+        context.AddRange(
+            new Domain.Livestock(farm.Id, "CT-É1", LivestockType.Cattle, "Éclair"),
+            new Domain.Livestock(farm.Id, "CT-2", LivestockType.Cattle, "Zoë"),
+            new Domain.Livestock(farm.Id, "CT-3", LivestockType.Cattle, "zara"),
+            new Domain.Livestock(farm.Id, "CT-4", LivestockType.Cattle, "ébène"));
+        await context.SaveChangesAsync();
+    }
+}
+
+/// <summary>AC-006.1: case is ignored for any letter, not only ASCII.</summary>
+public sealed class AccentedSearchTests(AccentedNames herd) : IClassFixture<AccentedNames>
+{
+    [Theory]
+    [InlineData("éclair", "CT-É1")]
+    [InlineData("ÉCLAIR", "CT-É1")]
+    [InlineData("ZOË", "CT-2")]
+    [InlineData("zoe\u0308", "CT-2")] // the same letter typed as e and a combining mark
+    [InlineData("ct-é", "CT-É1")]
+    public async Task AC006_1_SearchIgnoresTheCaseOfAccentedLetters(string term, string expected)
+    {
+        Assert.Equal([expected], await herd.IdentifiersAsync($"search={Uri.EscapeDataString(term)}"));
+    }
+
+    [Fact]
+    public async Task AC006_3_NamesSortWithoutRegardToCase()
+    {
+        // Character by character, so accented letters follow z.
+        Assert.Equal(["CT-3", "CT-2", "CT-4", "CT-É1"], await herd.IdentifiersAsync("sort=name"));
+    }
+}

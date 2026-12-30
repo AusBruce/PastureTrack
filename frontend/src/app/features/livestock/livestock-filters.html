@@ -24,7 +24,7 @@
   <div id="livestock-filters" class="filters" [class.closed]="hidden()">
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Paddock</mat-label>
-      <mat-select formControlName="paddockId">
+      <mat-select #paddock formControlName="paddockId">
         <mat-option [value]="allPaddocks">All paddocks</mat-option>
         @for (paddock of paddocks(); track paddock.id) {
           <mat-option [value]="paddock.id">{{ paddock.name }}</mat-option>
