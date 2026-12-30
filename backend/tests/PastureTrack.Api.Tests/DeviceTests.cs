@@ -248,6 +248,48 @@ public sealed class DeviceTests : LivestockApiFixture
         Assert.Equal(new DeviceLocation(-37.002, 145.005, Now.AddHours(-2), "Unknown"), detail.LastLocation);
     }
 
+    [Theory]
+    [InlineData(15 * 60, "Unknown")]
+    [InlineData((15 * 60) + 1, "Stale")]
+    [Trait("Rule", "BR-013")]
+    public async Task AnUnwornCollarThatWentSilentStaysStaleAfterUploadingOlderReadings(
+        int silentSeconds, string freshness)
+    {
+        var collar = await CollarAsync();
+        await ReportAsync(collar, null, TimeSpan.FromHours(1), latitude: -37.001);
+        var reconnected = TimeSpan.FromHours(1) - TimeSpan.FromSeconds(silentSeconds);
+
+        // Heard from again, then steadily until now, but only with readings older than the position held.
+        await ReportAsync(collar, null, TimeSpan.FromHours(3), receivedAgo: reconnected, latitude: -37.009);
+        for (var minutes = 40; minutes >= 0; minutes -= 10)
+        {
+            await ReportAsync(collar, null, TimeSpan.FromHours(2) + TimeSpan.FromMinutes(minutes),
+                receivedAgo: TimeSpan.FromMinutes(minutes), latitude: -37.008);
+        }
+
+        var detail = await GetAsync(collar);
+
+        Assert.Equal("Online", detail.Connectivity);
+        Assert.Equal(new DeviceLocation(-37.001, 145.005, Now.AddHours(-1), freshness), detail.LastLocation);
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-013")]
+    public async Task ASilenceBetweenTwoLateUploadsMarksThePositionUntilANewerOneArrives()
+    {
+        var collar = await CollarAsync();
+        await ReportAsync(collar, null, TimeSpan.FromMinutes(40), latitude: -37.001);
+        await ReportAsync(collar, null, TimeSpan.FromHours(2), receivedAgo: TimeSpan.FromMinutes(30));
+        await ReportAsync(collar, null, TimeSpan.FromHours(3), receivedAgo: TimeSpan.FromMinutes(5));
+
+        Assert.Equal("Stale", (await GetAsync(collar)).LastLocation?.Freshness);
+
+        await ReportAsync(collar, null, TimeSpan.FromMinutes(1), latitude: -37.002);
+        var detail = await GetAsync(collar);
+
+        Assert.Equal((-37.002, "Unknown"), (detail.LastLocation?.Latitude, detail.LastLocation?.Freshness));
+    }
+
     [Fact]
     [Trait("Rule", "BR-004")]
     [Trait("Rule", "BR-013")]

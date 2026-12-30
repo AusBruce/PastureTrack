@@ -24,6 +24,26 @@ public static class ConnectivityPolicy
     public static DateTime Cutoff(DateTime now, int thresholdMinutes) => now.AddMinutes(-thresholdMinutes);
 
     /// <summary>
+    /// Whether the collar was offline at any time between <paramref name="since"/> and the last of the
+    /// later receipts, which are in order of receipt.
+    /// </summary>
+    public static bool WentSilent(DateTime since, IEnumerable<DateTime> laterReceipts, int thresholdMinutes)
+    {
+        ArgumentNullException.ThrowIfNull(laterReceipts);
+        foreach (var received in laterReceipts)
+        {
+            if (since < Cutoff(received, thresholdMinutes))
+            {
+                return true;
+            }
+
+            since = received;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// BR-007, A7 and Q17. A collar that has never reported is awaiting its first signal unless it has
     /// been assigned for longer than the threshold, when it is offline.
     /// </summary>

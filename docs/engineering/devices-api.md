@@ -78,14 +78,17 @@ Freshness is separate from connectivity.
 
 | `freshness` | When |
 | --- | --- |
-| `Stale` | The collar is offline (AC-007.4), or this reading is an animal's stored position and is marked stale (BR-013) |
+| `Stale` | The collar is offline (AC-007.4); or it has been offline since it sent this position, although it has since uploaded older readings (BR-013); or this reading is an animal's stored position and is marked stale |
 | `Unknown` | Otherwise. The recording time is shown so that it can be judged |
 
 No position is reported as current: how recent that must be is undecided (Q3).
 
-### Limitation
+A newer recording replaces the position and so ends the marking. The silence is worked out from the receipt times of stored readings, with the farm's offline threshold; nothing extra is stored.
 
-BR-013 says that reconnecting removes a stale marking only once a current valid location arrives. A collar has no stored staleness of its own, and "current" is undefined. The only stored evidence is the mark on an animal's position, so a collar that nobody wore when it recorded has none: once it reconnects with an old reading, its location changes from `Stale` to `Unknown`, never to current. Meeting BR-013 in full for devices needs Q3 decided and probably a stored mark on the device.
+### Limitations
+
+- No position is ever shown as current, so what a newer one becomes is `Unknown` until Q3 is decided.
+- Silence is judged with the threshold in force now, and only from stored readings. Ingestion (PT-016) must store every accepted reading; if old readings were ever removed, a position could be marked stale or lose its mark wrongly.
 
 ## Pages
 
