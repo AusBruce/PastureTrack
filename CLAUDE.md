@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 2; application shell with placeholder pages in `frontend/`, domain model, SQLite database and simulated seed data in `backend/`; no business endpoints yet; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 2; application shell in `frontend/` with livestock and alert counts on the dashboard and placeholder pages elsewhere; domain model, SQLite database, simulated seed data and `GET /api/v1/dashboard` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -21,7 +21,7 @@ Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/si
 Run from `frontend/` with Node.js 24.15 or later (24 LTS). Use the project's CLI (`npx ng`), not a global one.
 
 - Install: `npm ci`
-- Serve: `npm start` (http://localhost:4200/)
+- Serve: `npm start` (http://localhost:4200/; forwards `/api` to the backend on port 5228)
 - Build: `npm run build`
 - Test: `npm test -- --watch=false`
 
@@ -64,6 +64,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - GitHub workflow: `docs/engineering/github-workflow.md`
 - Roadmap: `docs/planning/sprint-roadmap.md`
 - Database and seeding: `docs/engineering/database-and-seeding.md`
+- Dashboard API: `docs/engineering/dashboard-api.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`

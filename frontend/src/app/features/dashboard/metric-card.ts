@@ -1,20 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { MetricValue } from './metric-value';
 
-/** A headline figure. Until data is connected it shows that no value is available. */
+/** A headline figure. Without a value it shows that none is available. */
 @Component({
   selector: 'app-metric-card',
-  imports: [MatIconModule],
+  imports: [MatIconModule, MetricValue],
   template: `
     <section>
       <div class="header">
         <h2>{{ label() }}</h2>
         <mat-icon [svgIcon]="icon()" />
       </div>
-      <p>
-        <span aria-hidden="true">—</span>
-        <span class="pt-visually-hidden">No data available</span>
-      </p>
+      <p><app-metric-value [value]="value()" [loading]="loading()" /></p>
     </section>
   `,
   styles: `
@@ -70,4 +68,6 @@ import { MatIconModule } from '@angular/material/icon';
 export class MetricCard {
   readonly label = input.required<string>();
   readonly icon = input.required<string>();
+  readonly value = input<number>();
+  readonly loading = input(false);
 }
