@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 2 – data and dashboard.** The dashboard shows livestock and alert counts read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The other areas are placeholder pages; the remaining features below are planned.
+> **Status: Sprint 2 – data and dashboard.** The dashboard shows livestock, alert and collar health counts read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The other areas are placeholder pages; the remaining features below are planned.
 
 ## Project overview
 
@@ -75,7 +75,7 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
-The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock and alert counts from the API; collar health, the paddock overview and the other areas are placeholders. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
+The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock, alert and collar health counts from the API; the paddock overview and the other areas are placeholders. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
 
 ## Backend development
 
@@ -147,7 +147,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | --- | --- |
 | Current sprint | Sprint 2 – Data and dashboard |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock and alert counts (PT-009) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation

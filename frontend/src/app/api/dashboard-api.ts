@@ -11,6 +11,14 @@ export interface DashboardSummary {
     readonly lowBattery: number;
     readonly offline: number;
   };
+  /** Collar state now. Online, offline and awaiting first signal add up to the total. */
+  readonly deviceHealth: {
+    readonly totalDevices: number;
+    readonly online: number;
+    readonly offline: number;
+    readonly lowBattery: number;
+    readonly awaitingFirstSignal: number;
+  };
 }
 
 @Injectable({ providedIn: 'root' })

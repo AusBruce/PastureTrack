@@ -40,12 +40,14 @@ function setup({ mobile = false } = {}) {
       node.textContent.replace(/\s+/g, ' ').trim(),
     );
   const cards = () => text('app-metric-card app-metric-value');
-  const alerts = () =>
-    [...element.querySelectorAll('app-alert-summary dl div')].map((row) =>
+  const pairs = (list: string) =>
+    [...element.querySelectorAll(`${list} div`)].map((row) =>
       [row.querySelector('dt'), row.querySelector('dd')]
         .map((cell) => cell?.textContent.trim())
         .join(' '),
     );
+  const alerts = () => pairs('app-alert-summary dl');
+  const collars = () => pairs('dl.collars');
   const headings = () => text('h2');
   const retryButton = () => element.querySelector('button');
   return {
@@ -58,6 +60,7 @@ function setup({ mobile = false } = {}) {
     text,
     cards,
     alerts,
+    collars,
     headings,
     retryButton,
     settle,
@@ -77,7 +80,7 @@ describe('DashboardPage', () => {
     http.verify();
   });
 
-  it('shows the livestock total and leaves collar health unavailable', async () => {
+  it('shows livestock and collar health in the four cards', async () => {
     const { respond, cards, text } = setup();
 
     await respond();
@@ -88,7 +91,42 @@ describe('DashboardPage', () => {
       'Offline collars',
       'Low battery',
     ]);
-    expect(cards()).toEqual(['1,234', UNAVAILABLE, UNAVAILABLE, UNAVAILABLE]);
+    expect(cards()).toEqual(['1,234', '15', '3', '6']);
+  });
+
+  it('shows the collar total and those awaiting a first signal as labelled figures', async () => {
+    const { respond, collars, text } = setup();
+
+    await respond();
+
+    expect(collars()).toEqual(['Total collars 20', 'Awaiting first signal 2']);
+    expect(text('app-page-header p')).toEqual([
+      'Livestock, collar and alert figures use simulated data.',
+    ]);
+  });
+
+  it('colours a card only when its count calls for it', async () => {
+    const { respond, element } = setup();
+    const tones = () =>
+      [...element.querySelectorAll('app-metric-card section')].map((card) => card.className);
+
+    await respond({ ...SUMMARY, deviceHealth: { ...SUMMARY.deviceHealth, offline: 0 } });
+
+    expect(tones()).toEqual(['', 'positive', '', 'attention']);
+  });
+
+  it('does not call a farm with collars alone empty', async () => {
+    const { respond, element, collars } = setup();
+
+    await respond({
+      ...SUMMARY,
+      totalLivestock: 0,
+      activeAlerts: 0,
+      deviceHealth: { ...SUMMARY.deviceHealth, totalDevices: 2 },
+    });
+
+    expect(collars()[0]).toBe('Total collars 2');
+    expect(element.textContent).not.toContain('data yet');
   });
 
   it('shows active, unacknowledged and each type of alert', async () => {
@@ -110,7 +148,7 @@ describe('DashboardPage', () => {
 
     expect(cards()[0]).toBe('Loading');
     expect(alerts()[0]).toBe('Active Loading');
-    expect(element.querySelectorAll('.skeleton')).toHaveLength(6);
+    expect(element.querySelectorAll('.skeleton')).toHaveLength(11);
     expect(text('[role="status"]')).toEqual(['Loading dashboard figures.']);
     expect(element.textContent).not.toMatch(/\d/);
   });
@@ -123,9 +161,16 @@ describe('DashboardPage', () => {
       activeAlerts: 0,
       unacknowledgedAlerts: 0,
       alertsByType: { boundaryBreach: 0, lowBattery: 0, offline: 0 },
+      deviceHealth: {
+        totalDevices: 0,
+        online: 0,
+        offline: 0,
+        lowBattery: 0,
+        awaitingFirstSignal: 0,
+      },
     });
 
-    expect(cards()[0]).toBe('0');
+    expect(cards()).toEqual(['0', '0', '0', '0']);
     expect(alerts()).toEqual([
       'Active 0',
       'Unacknowledged 0',
@@ -133,7 +178,7 @@ describe('DashboardPage', () => {
       'Low battery 0',
       'Offline collar 0',
     ]);
-    expect(element.textContent).toContain('There is no livestock or alert data yet.');
+    expect(element.textContent).toContain('There is no livestock, collar or alert data yet.');
   });
 
   it('does not call a farm with livestock and no alerts empty', async () => {
@@ -141,7 +186,7 @@ describe('DashboardPage', () => {
 
     await respond({ ...SUMMARY, activeAlerts: 0 });
 
-    expect(element.textContent).not.toContain('There is no livestock or alert data yet.');
+    expect(element.textContent).not.toContain('There is no livestock, collar or alert data yet.');
   });
 
   it('reports a failure without showing zeros or internal detail', async () => {

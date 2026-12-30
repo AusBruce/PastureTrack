@@ -98,7 +98,7 @@ Quantities are fixed by a constant random seed; only times and `DataSetId` diffe
 | Telemetry | 5,555 readings, 5 minutes apart, ending at most 3 hours before seeding |
 | Alerts | 83: 71 unresolved (35 offline, 30 low battery, 6 breach; 24 acknowledged) and 12 resolved |
 
-At the seeding instant 470 collars are online, 35 offline and 30 low on battery. Five report exactly 15 minutes ago (online) and five exactly 20 percent (not low). Sixty collars changed hands 30 minutes before seeding, so their history belongs to two animals. Six animals are outside their paddock, each with a breach alert.
+At the seeding instant 470 collars are online, 35 offline, 5 awaiting their first signal and 30 low on battery. The dashboard calculates these at each request, so the five at exactly 15 minutes count as offline from the next moment (465 online, 40 offline), and the rest follow as they age. Five report exactly 15 minutes ago (online) and five exactly 20 percent (not low). Sixty collars changed hands 30 minutes before seeding, so their history belongs to two animals. Six animals are outside their paddock, each with a breach alert.
 
 ### Measurements
 

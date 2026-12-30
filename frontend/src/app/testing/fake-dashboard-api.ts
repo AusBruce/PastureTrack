@@ -12,6 +12,7 @@ export const SUMMARY: DashboardSummary = {
   activeAlerts: 9,
   unacknowledgedAlerts: 4,
   alertsByType: { boundaryBreach: 2, lowBattery: 3, offline: 4 },
+  deviceHealth: { totalDevices: 20, online: 15, offline: 3, lowBattery: 6, awaitingFirstSignal: 2 },
 };
 
 const answer: HttpInterceptorFn = () => of(new HttpResponse({ body: SUMMARY }));

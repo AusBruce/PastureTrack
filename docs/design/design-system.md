@@ -21,7 +21,8 @@ A calm operational tool for daily use: dark green navigation, off-white workspac
 | `--pt-text-primary` | `#172b24` | Text |
 | `--pt-text-secondary` | `#55657a` | Supporting text |
 | `--pt-border` | `#dce5df` | Decorative borders |
-| `--pt-success`, `--pt-warning`, `--pt-danger`, `--pt-offline` | `#16834b`, `#e99a16`, `#dc4545`, `#64748b` | Status; not yet used |
+| `--pt-success`, `--pt-warning`, `--pt-danger`, `--pt-offline` | `#16834b`, `#e99a16`, `#dc4545`, `#64748b` | Status; not yet used directly |
+| `--pt-success-strong`, `--pt-warning-strong` | `#16834b`, `#9a6200` | Status accents and icons on white (dashboard collar cards) |
 
 ### Contrast
 
@@ -35,7 +36,7 @@ A calm operational tool for daily use: dark green navigation, off-white workspac
 | Active navigation (primary on accent) | 10.05 |
 | Focus outline: secondary on background / accent on primary | 4.91 / 10.05 |
 
-**Status colours:** on white, warning is 2.31:1 and danger 4.22:1. Neither may carry text, and warning alone may not mark a control or icon. The first ticket that shows status adds darker text variants, and always pairs colour with a label or icon.
+**Status colours:** on white, warning is 2.31:1 and danger 4.22:1. Neither may carry text, and warning alone may not mark a control or icon. Use the `-strong` variants where status must be seen on white, and always pair colour with a label or icon. Danger has no darker variant yet.
 
 ## Typography
 

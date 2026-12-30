@@ -445,7 +445,7 @@ Read-only enforcement (DA-001) is not part of the MVP feature set, but is requir
 
 ## 11. Open questions
 
-Question IDs are stable. Q1 and Q7 are resolved (below) and their IDs are not reused.
+Question IDs are stable. Resolved questions are listed below and their IDs are not reused.
 
 | ID | Question | Current position | Needed by |
 | --- | --- | --- | --- |
@@ -462,7 +462,6 @@ Question IDs are stable. Q1 and Q7 are resolved (below) and their IDs are not re
 | Q13 | After a collar is removed, what location does the animal show? | Proposed: the last known location, marked stale with its time. | Sprint 3 |
 | Q14 | May public visitors export CSV (FR-016)? | Undecided. | When FR-016 is scheduled |
 | Q16 | Do unassigned collars raise low battery and offline alerts? | Undecided. BR-006 and BR-007 refer to any device. | PT-021 |
-| Q17 | Are collars that have never reported counted separately on the dashboard? | Undecided. | PT-010 |
 | Q18 | How should an offline device be produced on demand (AC-010.3), given the offline threshold? | Undecided. | PT-016 |
 | Q19 | Can a resolved alert still be acknowledged? | Undecided. | PT-022 |
 
@@ -473,6 +472,7 @@ Question IDs are stable. Q1 and Q7 are resolved (below) and their IDs are not re
 | Q1 | FR-019 to FR-023 added and scheduled for Sprint 3. |
 | Q7 | The public demonstration is read-only, enforced by the backend ([section 13](#13-deployment-and-access-requirements)). |
 | Q15 | Livestock types are a fixed list: Cattle and Sheep (PT-008). |
+| Q17 | The dashboard counts a collar that has never reported as awaiting first signal, neither online nor offline. An assigned one becomes offline once assigned for longer than the offline threshold (A7). Its battery is unknown (PT-010). |
 
 ## 12. Domain concepts
 

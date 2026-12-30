@@ -15,7 +15,7 @@ public static class DashboardEndpoints
                 GetDashboardHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
             .WithName("GetDashboard")
-            .WithSummary("Headline livestock and active alert counts")
+            .WithSummary("Headline livestock, active alert and collar health counts")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
         return routes;
     }
