@@ -30,7 +30,12 @@ public abstract class LivestockApiFixture : IAsyncLifetime
         return new PastureTrackDbContext(options.Options);
     }
 
+    internal string DatabaseFile => _factory.DatabasePath;
+
     internal IServiceProvider Services => _factory.Services;
+
+    /// <summary>A second client of the same application, whose traffic passes through the handler.</summary>
+    internal HttpClient ClientThrough(DelegatingHandler handler) => _host!.CreateDefaultClient(handler);
 
     public async ValueTask InitializeAsync()
     {

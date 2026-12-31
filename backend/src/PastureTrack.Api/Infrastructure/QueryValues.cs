@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace PastureTrack.Api.Infrastructure;
 
-/// <summary>Reads query string values sent as text, so that every error is reported per field.</summary>
+/// <summary>Reads request values sent as text, so that every error is reported per field.</summary>
 internal static class QueryValues
 {
     /// <summary>A blank value is treated as absent.</summary>
@@ -25,4 +25,28 @@ internal static class QueryValues
         errors[field] = [maximum == long.MaxValue ? "Use a positive whole number." : $"Use a whole number from 1 to {maximum}."];
         return null;
     }
+
+    /// <summary>Matches a name, ignoring case. Numeric values, which the enum parser accepts, are refused.</summary>
+    public static T? Choice<T>(string field, string? value, Dictionary<string, string[]> errors)
+        where T : struct, Enum
+    {
+        if (Blank(value) is not { } text)
+        {
+            return null;
+        }
+
+        foreach (var option in Enum.GetValues<T>())
+        {
+            if (string.Equals(option.ToString(), text, StringComparison.OrdinalIgnoreCase))
+            {
+                return option;
+            }
+        }
+
+        errors[field] = [Allowed<T>()];
+        return null;
+    }
+
+    public static string Allowed<T>()
+        where T : struct, Enum => $"Use one of: {string.Join(", ", Enum.GetNames<T>())}.";
 }

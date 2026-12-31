@@ -24,6 +24,62 @@ public sealed class IdentifierTests
         Assert.Throws<ArgumentException>(() => BusinessIdentifier.Parse(input));
 }
 
+public sealed class LivestockEditTests
+{
+    [Fact]
+    [Trait("Rule", "BR-001")]
+    public void An_update_changes_name_and_type_only_and_counts_one_version()
+    {
+        var animal = new Livestock(1, "LV-0001", LivestockType.Cattle, "Bella");
+
+        Assert.True(animal.Update("  Clover ", LivestockType.Sheep));
+
+        Assert.Equal(("LV-0001", "Clover", LivestockType.Sheep, 1),
+            (animal.Identifier, animal.Name, animal.Type, animal.Version));
+        Assert.Equal(0, animal.LiveRevision);
+    }
+
+    [Fact]
+    public void Saving_the_same_values_does_not_move_the_version()
+    {
+        var animal = new Livestock(1, "LV-0001", LivestockType.Cattle, "Bella");
+
+        Assert.False(animal.Update(" Bella ", LivestockType.Cattle));
+        Assert.Equal(0, animal.Version);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void A_blank_name_clears_it(string? name)
+    {
+        var animal = new Livestock(1, "LV-0001", LivestockType.Cattle, "Bella");
+
+        Assert.True(animal.Update(name, LivestockType.Cattle));
+        Assert.Null(animal.Name);
+    }
+
+    [Fact]
+    public void An_invalid_update_changes_nothing()
+    {
+        var animal = new Livestock(1, "LV-0001", LivestockType.Cattle, "Bella");
+
+        Assert.Throws<ArgumentException>(() => animal.Update(new string('n', 101), LivestockType.Sheep));
+        Assert.Throws<ArgumentOutOfRangeException>(() => animal.Update("Clover", (LivestockType)9));
+        Assert.Equal(("Bella", LivestockType.Cattle, 0), (animal.Name, animal.Type, animal.Version));
+    }
+
+    [Fact]
+    public void An_archived_animal_cannot_be_edited()
+    {
+        var animal = new Livestock(1, "LV-0001", LivestockType.Cattle, "Bella");
+        animal.Archive(new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Throws<InvalidOperationException>(() => animal.Update("Clover", LivestockType.Cattle));
+        Assert.Equal("Bella", animal.Name);
+    }
+}
+
 public sealed class AssignmentTests
 {
     private static readonly DateTime Start = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);

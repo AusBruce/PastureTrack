@@ -6,6 +6,7 @@ namespace PastureTrack.Api.Features.Livestock;
 /// <param name="Name">Null when the animal has none.</param>
 /// <param name="Type">Cattle or Sheep.</param>
 /// <param name="ArchivedAt">When the animal left the herd, or null while it is in it.</param>
+/// <param name="Version">Sent back with an update, so that a stale one is refused.</param>
 /// <param name="TimeZone">The farm's IANA timezone, for showing the times (BR-012).</param>
 /// <param name="Paddock">The current paddock, or null.</param>
 /// <param name="Collar">The collar worn now, or null.</param>
@@ -17,6 +18,7 @@ public sealed record LivestockDetailResponse(
     string? Name,
     string Type,
     DateTime? ArchivedAt,
+    int Version,
     string TimeZone,
     LivestockPaddock? Paddock,
     LivestockCollar? Collar,
