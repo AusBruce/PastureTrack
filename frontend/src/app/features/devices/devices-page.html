@@ -1,0 +1,50 @@
+<app-page-header
+  heading="Devices"
+  description="Monitor GPS collar connectivity, battery levels and assignments."
+/>
+
+<div #region class="results" tabindex="-1" role="region" aria-label="Results">
+  <p class="count" role="status">{{ summary() }}</p>
+
+  @switch (view()) {
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">The device list could not be loaded. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('empty') {
+      <div class="panel">
+        <p>There are no collars yet.</p>
+      </div>
+    }
+    @case ('list') {
+      <div [attr.aria-busy]="loading()" [class.stale]="loading()">
+        @if (compact()) {
+          <app-device-cards
+            [devices]="list()?.items ?? []"
+            [timeZone]="list()?.timeZone ?? 'UTC'"
+          />
+        } @else {
+          <div class="surface">
+            <app-device-table
+              [devices]="list()?.items ?? []"
+              [timeZone]="list()?.timeZone ?? 'UTC'"
+            />
+          </div>
+        }
+      </div>
+      <mat-paginator
+        aria-label="Device pages"
+        [length]="list()?.totalCount ?? 0"
+        [pageIndex]="query().page - 1"
+        [pageSize]="query().pageSize"
+        [pageSizeOptions]="pageSizes"
+        [showFirstLastButtons]="!compact()"
+        (page)="turnPage($event)"
+      />
+    }
+  }
+</div>

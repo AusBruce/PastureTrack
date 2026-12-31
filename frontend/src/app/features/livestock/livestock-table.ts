@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LivestockListItem, LivestockSort } from '../../api/livestock-api';
-import { CollarStatusBadge } from './collar-status-badge';
+import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { alertsOf, nameOf, paddockOf } from './livestock-labels';
 
 type SortColumn = 'identifier' | 'name' | 'paddock';

@@ -45,6 +45,13 @@ describe('routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Livestock detail · PastureTrack');
   });
 
+  it('opens one collar at its own address', async () => {
+    const { element } = await visit('/devices/1');
+
+    expect(element.querySelector('a')?.textContent).toContain('Back to devices');
+    expect(TestBed.inject(Title).getTitle()).toBe('Device detail · PastureTrack');
+  });
+
   it('loads every area lazily', () => {
     const pages = routes.filter((route) => !route.redirectTo);
 

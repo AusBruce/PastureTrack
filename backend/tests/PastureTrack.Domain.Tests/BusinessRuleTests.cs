@@ -80,6 +80,34 @@ public sealed class HealthPolicyTests
         Assert.Equal(expected,
             ConnectivityPolicy.IsOffline(now.AddSeconds(-silentSeconds), now, Farm.DefaultOfflineMinutes));
     }
+
+    [Theory]
+    [InlineData(899, Connectivity.Online)]
+    [InlineData(900, Connectivity.Online)]
+    [InlineData(901, Connectivity.Offline)]
+    [Trait("Rule", "BR-007")]
+    public void Connectivity_is_judged_by_the_time_of_receipt(int silentSeconds, Connectivity expected)
+    {
+        var now = new DateTime(2027, 1, 1, 1, 0, 0, DateTimeKind.Utc);
+        var cutoff = ConnectivityPolicy.Cutoff(now, Farm.DefaultOfflineMinutes);
+
+        Assert.Equal(expected, ConnectivityPolicy.StatusOf(now.AddSeconds(-silentSeconds), now.AddDays(-1), cutoff));
+        Assert.Equal(expected, ConnectivityPolicy.StatusOf(now.AddSeconds(-silentSeconds), null, cutoff));
+    }
+
+    [Theory]
+    [InlineData(null, Connectivity.AwaitingFirstSignal)]
+    [InlineData(900, Connectivity.AwaitingFirstSignal)]
+    [InlineData(901, Connectivity.Offline)]
+    [Trait("Rule", "BR-007")]
+    public void A_collar_that_never_reported_is_measured_from_its_assignment(int? assignedSeconds, Connectivity expected)
+    {
+        var now = new DateTime(2027, 1, 1, 1, 0, 0, DateTimeKind.Utc);
+        DateTime? assignedAt = assignedSeconds is { } seconds ? now.AddSeconds(-seconds) : null;
+
+        Assert.Equal(expected, ConnectivityPolicy.StatusOf(
+            null, assignedAt, ConnectivityPolicy.Cutoff(now, Farm.DefaultOfflineMinutes)));
+    }
 }
 
 public sealed class LatestStateTests

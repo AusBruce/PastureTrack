@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CollarStatus } from '../../api/livestock-api';
-import { COLLAR_STATUS_LABELS } from './livestock-labels';
+import { CollarStatus } from '../api/livestock-api';
+
+export const COLLAR_STATUS_LABELS: Record<CollarStatus, string> = {
+  Online: 'Online',
+  Offline: 'Offline',
+  AwaitingFirstSignal: 'Awaiting first signal',
+  Unassigned: 'No collar assigned',
+};
 
 /** The words carry the status; the dot's colour only supports them. */
 @Component({

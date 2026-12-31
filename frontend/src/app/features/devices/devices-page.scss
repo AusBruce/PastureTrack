@@ -1,0 +1,32 @@
+.count {
+  margin: 0 0 var(--pt-space-3);
+  font: var(--pt-font-section-title);
+}
+
+.panel,
+.surface {
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+  background: var(--pt-surface);
+}
+
+.panel {
+  padding: var(--pt-space-5);
+
+  p {
+    margin: 0 0 var(--pt-space-3);
+  }
+}
+
+.surface {
+  padding: 0 var(--pt-space-2);
+}
+
+.stale {
+  opacity: 0.6;
+}
+
+mat-paginator {
+  margin-top: var(--pt-space-3);
+  border-radius: var(--pt-radius-card);
+}

@@ -1,4 +1,4 @@
-using System.Globalization;
+using PastureTrack.Api.Infrastructure;
 using PastureTrack.Domain;
 
 namespace PastureTrack.Api.Features.Livestock;
@@ -51,20 +51,20 @@ public sealed record LivestockQuery(
         var found = new Dictionary<string, string[]>();
         errors = found;
 
-        var search = Blank(raw.Search);
+        var search = QueryValues.Blank(raw.Search);
         if (search?.Length > SearchMaxLength)
         {
             found["search"] = [$"Use at most {SearchMaxLength} characters."];
         }
 
-        var paddockId = Number("paddockId", raw.PaddockId, long.MaxValue, found);
+        var paddockId = QueryValues.Number("paddockId", raw.PaddockId, long.MaxValue, found);
         var type = Choice<LivestockType>("type", raw.Type, found);
         var collarStatus = Choice<CollarStatus>("collarStatus", raw.CollarStatus, found);
         var alertState = Choice<AlertState>("alertState", raw.AlertState, found);
-        var page = Number("page", raw.Page, MaxPage, found) ?? 1;
-        var pageSize = Number("pageSize", raw.PageSize, MaxPageSize, found) ?? DefaultPageSize;
+        var page = QueryValues.Number("page", raw.Page, MaxPage, found) ?? 1;
+        var pageSize = QueryValues.Number("pageSize", raw.PageSize, MaxPageSize, found) ?? DefaultPageSize;
 
-        var sortText = Blank(raw.Sort) ?? "identifier";
+        var sortText = QueryValues.Blank(raw.Sort) ?? "identifier";
         var descending = sortText.StartsWith('-');
         var sort = Choice<LivestockSort>("sort", descending ? sortText[1..] : sortText, found);
         if (sort is null && !found.ContainsKey("sort"))
@@ -78,30 +78,11 @@ public sealed record LivestockQuery(
                 search, paddockId, type, collarStatus, alertState, sort!.Value, descending, (int)page, (int)pageSize);
     }
 
-    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-    private static long? Number(string field, string? value, long maximum, Dictionary<string, string[]> errors)
-    {
-        if (Blank(value) is not { } text)
-        {
-            return null;
-        }
-
-        if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-            && number >= 1 && number <= maximum)
-        {
-            return number;
-        }
-
-        errors[field] = [maximum == long.MaxValue ? "Use a positive whole number." : $"Use a whole number from 1 to {maximum}."];
-        return null;
-    }
-
     /// <summary>Matches a name, ignoring case. Numeric values, which the enum parser accepts, are refused.</summary>
     private static T? Choice<T>(string field, string? value, Dictionary<string, string[]> errors)
         where T : struct, Enum
     {
-        if (Blank(value) is not { } text)
+        if (QueryValues.Blank(value) is not { } text)
         {
             return null;
         }

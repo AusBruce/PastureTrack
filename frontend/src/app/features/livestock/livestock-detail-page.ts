@@ -15,26 +15,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AlertType, LivestockApi } from '../../api/livestock-api';
 import { FarmTimePipe } from '../../shared/farm-time';
+import { Failure, failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
-import { CollarStatusBadge } from './collar-status-badge';
+import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { parseQuery, toParams } from './livestock-query';
-
-type Failure = 'not-found' | 'unreachable' | 'server';
 
 const ALERT_LABELS: Record<AlertType, string> = {
   BoundaryBreach: 'Boundary breach',
   LowBattery: 'Low battery',
   Offline: 'Collar offline',
 };
-
-/** No answer at all, or a gateway saying that it got none. */
-const UNREACHABLE = [0, 502, 503, 504];
-
-/** The key in the address, or null when it cannot be an animal's. */
-function toKey(text: string | null): number | null {
-  const key = /^\d+$/.test(text ?? '') ? Number(text) : 0;
-  return Number.isSafeInteger(key) && key > 0 ? key : null;
-}
 
 /** One animal. The address holds which one, and the list query to go back to. */
 @Component({
@@ -52,7 +42,7 @@ export class LivestockDetailPage {
 
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
-  private readonly id = computed(() => toKey(this.params().get('id')));
+  private readonly id = computed(() => recordKey(this.params().get('id')));
 
   /** Only what the list understands is carried back, so the link cannot lead anywhere else. */
   protected readonly listParams = computed(() => toParams(parseQuery(this.queryParams())));
@@ -73,11 +63,7 @@ export class LivestockDetailPage {
     source: () => ({ id: this.id(), status: this.resource.status() }),
     computation: ({ id, status }, previous) => {
       if (status === 'error') {
-        const code = this.resource.statusCode() ?? 0;
-        if (code === 404) {
-          return 'not-found';
-        }
-        return UNREACHABLE.includes(code) ? 'unreachable' : 'server';
+        return failureOf(this.resource.statusCode());
       }
       return this.resource.isLoading() && previous?.source.id === id ? previous.value : null;
     },

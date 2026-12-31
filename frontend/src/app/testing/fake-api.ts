@@ -22,6 +22,7 @@ const answer: HttpInterceptorFn = (request) => {
     '/api/v1/dashboard': SUMMARY,
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],
+    '/api/v1/devices': { ...EMPTY_LIST, timeZone: 'UTC' },
   };
   return of(new HttpResponse({ body: bodies[request.url] }));
 };
