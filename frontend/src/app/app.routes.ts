@@ -13,6 +13,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/livestock/livestock-page').then((m) => m.LivestockPage),
   },
   {
+    path: 'livestock/new',
+    title: 'Register animal',
+    loadComponent: () =>
+      import('./features/livestock/livestock-register-page').then((m) => m.LivestockRegisterPage),
+  },
+  {
+    path: 'livestock/:id/edit',
+    title: 'Edit animal',
+    loadComponent: () =>
+      import('./features/livestock/livestock-edit-page').then((m) => m.LivestockEditPage),
+  },
+  {
     path: 'livestock/:id',
     title: 'Livestock detail',
     loadComponent: () =>

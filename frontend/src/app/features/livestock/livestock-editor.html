@@ -1,0 +1,49 @@
+<form [formGroup]="form()" (ngSubmit)="submit()" novalidate>
+  <p class="hint">Fields marked * are required.</p>
+
+  <div class="fields">
+    @if (form().controls.identifier.disabled) {
+      <dl>
+        <dt>Animal ID</dt>
+        <dd>{{ form().controls.identifier.value }}</dd>
+        <dd class="hint">The animal ID cannot be changed.</dd>
+      </dl>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Animal ID</mat-label>
+        <input
+          matInput
+          formControlName="identifier"
+          required
+          autocomplete="off"
+          [readonly]="submitting()"
+        />
+        <mat-error>{{ messages().identifier }}</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Type</mat-label>
+      <mat-select formControlName="type" required>
+        @for (type of types; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>{{ messages().type }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="wide">
+      <mat-label>Name (optional)</mat-label>
+      <input matInput formControlName="name" autocomplete="off" [readonly]="submitting()" />
+      <mat-error>{{ messages().name }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <div class="actions">
+    <button matButton="filled" type="submit" [disabled]="submitting()" disabledInteractive>
+      {{ submitting() ? 'Saving…' : submitLabel() }}
+    </button>
+    <a matButton="outlined" [routerLink]="cancelLink()" [queryParams]="cancelParams()">Cancel</a>
+  </div>
+  <p class="pt-visually-hidden" role="status">{{ submitting() ? 'Saving.' : '' }}</p>
+</form>

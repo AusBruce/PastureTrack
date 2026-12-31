@@ -61,6 +61,8 @@ export interface LivestockDetail {
   readonly name: string | null;
   readonly type: LivestockType;
   readonly archivedAt: string | null;
+  /** Sent back with an update, so that a stale one is refused. */
+  readonly version: number;
   /** The farm's IANA timezone. */
   readonly timeZone: string;
   readonly paddock: { readonly id: number; readonly name: string } | null;
@@ -86,6 +88,29 @@ export interface LivestockDetail {
   }[];
 }
 
+/** The body of `POST /api/v1/livestock`. */
+export interface NewLivestock {
+  readonly identifier: string;
+  readonly type: LivestockType;
+  readonly name: string | null;
+}
+
+/** The body of `PUT /api/v1/livestock/{id}`. */
+export interface LivestockChange {
+  readonly type: LivestockType;
+  readonly name: string | null;
+  readonly version: number;
+}
+
+/** What a write answers with. */
+export interface LivestockRecord {
+  readonly id: number;
+  readonly identifier: string;
+  readonly name: string | null;
+  readonly type: LivestockType;
+  readonly version: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LivestockApi {
   private readonly http = inject(HttpClient);
@@ -96,6 +121,21 @@ export class LivestockApi {
       Object.entries(query).filter(([, value]) => value !== '' && value !== null),
     ) as Record<string, string | number>;
     return this.http.get<LivestockList>('/api/v1/livestock', { params });
+  }
+
+  /** Sent once: a write is never repeated without the user asking. */
+  register(animal: NewLivestock): Observable<LivestockRecord> {
+    return this.http.post<LivestockRecord>('/api/v1/livestock', animal);
+  }
+
+  /** Sent once, as for `register`. */
+  update(id: number, change: LivestockChange): Observable<LivestockRecord> {
+    return this.http.put<LivestockRecord>(`/api/v1/livestock/${id.toString()}`, change);
+  }
+
+  /** One animal, read once. */
+  detail(id: number): Observable<LivestockDetail> {
+    return this.http.get<LivestockDetail>(`/api/v1/livestock/${id.toString()}`);
   }
 
   /**

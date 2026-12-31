@@ -45,10 +45,25 @@
           </p>
         }
 
-        <p class="status">
-          Collar status:
-          <app-collar-status-badge [status]="animal.collar?.status ?? 'Unassigned'" />
-        </p>
+        @if (savedMessage(); as message) {
+          <p class="panel saved">{{ message }}</p>
+        }
+
+        <div class="summary">
+          <p class="status">
+            Collar status:
+            <app-collar-status-badge [status]="animal.collar?.status ?? 'Unassigned'" />
+          </p>
+          @if (editable()) {
+            <a
+              matButton="outlined"
+              [routerLink]="['/livestock', animal.id, 'edit']"
+              [queryParams]="listParams()"
+            >
+              Edit animal
+            </a>
+          }
+        </div>
 
         <div class="cards">
           <section aria-labelledby="animal-heading">
