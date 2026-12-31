@@ -57,7 +57,7 @@ type Command = 'save' | 'read-saved';
   selector: 'app-livestock-edit-page',
   imports: [LivestockEditor, MatButtonModule, PageHeader, RouterLink],
   templateUrl: './livestock-edit-page.html',
-  styleUrl: './livestock-form-page.scss',
+  styleUrl: '../../shared/form-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LivestockEditPage {

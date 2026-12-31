@@ -30,7 +30,7 @@ export interface Saved {
   selector: 'app-livestock-register-page',
   imports: [LivestockEditor, MatButtonModule, PageHeader, RouterLink],
   templateUrl: './livestock-register-page.html',
-  styleUrl: './livestock-form-page.scss',
+  styleUrl: '../../shared/form-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LivestockRegisterPage {
