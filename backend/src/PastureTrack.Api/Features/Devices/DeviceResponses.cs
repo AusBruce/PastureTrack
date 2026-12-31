@@ -11,6 +11,7 @@ public sealed record DeviceListResponse(
 
 /// <param name="Id">Key of the collar.</param>
 /// <param name="Identifier">The collar's identifier.</param>
+/// <param name="Label">The farm's own description, or null.</param>
 /// <param name="Livestock">The animal wearing it now, or null when unassigned.</param>
 /// <param name="BatteryPercent">Last known level, or null when none has been reported. Zero is a reading.</param>
 /// <param name="IsLowBattery">Below the farm's threshold (BR-006). False when the level is unknown.</param>
@@ -19,6 +20,7 @@ public sealed record DeviceListResponse(
 public sealed record DeviceListItem(
     long Id,
     string Identifier,
+    string? Label,
     DeviceWearer? Livestock,
     double? BatteryPercent,
     bool IsLowBattery,
@@ -31,6 +33,8 @@ public sealed record DeviceWearer(long Id, string Identifier, string? Name);
 /// <summary>One collar.</summary>
 /// <param name="Id">Key of the collar.</param>
 /// <param name="Identifier">The collar's identifier.</param>
+/// <param name="Label">As in the list.</param>
+/// <param name="Version">Sent back with an update, so that a stale one is refused.</param>
 /// <param name="Livestock">The animal wearing it now, or null when unassigned.</param>
 /// <param name="BatteryPercent">As in the list.</param>
 /// <param name="IsLowBattery">As in the list.</param>
@@ -41,6 +45,8 @@ public sealed record DeviceWearer(long Id, string Identifier, string? Name);
 public sealed record DeviceDetailResponse(
     long Id,
     string Identifier,
+    string? Label,
+    int Version,
     DeviceWearer? Livestock,
     double? BatteryPercent,
     bool IsLowBattery,

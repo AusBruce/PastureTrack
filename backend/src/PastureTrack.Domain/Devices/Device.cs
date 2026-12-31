@@ -40,6 +40,23 @@ public sealed class Device
 
     public int Version { get; private set; }
 
+    /// <summary>
+    /// Replaces the only thing a user may edit; the identifier never changes (AC-021.3) and health comes
+    /// from telemetry (AC-021.4). The version counts user edits only, and moves only when the label differs.
+    /// </summary>
+    public bool UpdateLabel(string? label)
+    {
+        var newLabel = Text.Optional(label, nameof(label), LabelMaxLength);
+        if (string.Equals(newLabel, Label, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        Label = newLabel;
+        Version++;
+        return true;
+    }
+
     /// <summary>Records receipt of a reading; battery and position advance only if it is newer.</summary>
     public void RecordReading(Telemetry reading)
     {

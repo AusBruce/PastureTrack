@@ -100,7 +100,7 @@ public sealed class LivestockCommandTests : LivestockApiFixture
     [InlineData(50, 100, HttpStatusCode.Created)]
     [InlineData(51, 10, HttpStatusCode.BadRequest)]
     [InlineData(10, 101, HttpStatusCode.BadRequest)]
-    [Trait("Rule", "BR-002")]
+    [Trait("Rule", "BR-001")]
     public async Task AC019_4_LengthLimitsApplyToTheTrimmedValue(int identifier, int name, HttpStatusCode expected)
     {
         var response = await PostAsync(
@@ -509,25 +509,5 @@ public sealed class LivestockCommandTests : LivestockApiFixture
                     x.LastLocationRecordedAt, x.LocationStale, x.LiveRevision,
                 }).ToListAsync(Token),
         });
-    }
-
-    /// <summary>Lets the server do the first request, then loses the answer.</summary>
-    private sealed class LoseFirstResponse : DelegatingHandler
-    {
-        private bool _lost;
-
-        protected override async Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var response = await base.SendAsync(request, cancellationToken);
-            if (_lost)
-            {
-                return response;
-            }
-
-            _lost = true;
-            response.Dispose();
-            throw new HttpRequestException("The connection was lost.");
-        }
     }
 }

@@ -27,6 +27,7 @@ public sealed class ListDevicesHandler(PastureTrackDbContext context, TimeProvid
         var items = rows.Select(row => new DeviceListItem(
             row.Id,
             row.Identifier,
+            row.Label,
             row.Wearer(),
             row.BatteryPercent,
             row.IsLow(farm.LowBatteryPercent),

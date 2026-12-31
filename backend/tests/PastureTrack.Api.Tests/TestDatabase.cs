@@ -82,3 +82,23 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
     }
 }
+
+/// <summary>Lets the server do the first request, then loses the answer.</summary>
+internal sealed class LoseFirstResponse : DelegatingHandler
+{
+    private bool _lost;
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await base.SendAsync(request, cancellationToken);
+        if (_lost)
+        {
+            return response;
+        }
+
+        _lost = true;
+        response.Dispose();
+        throw new HttpRequestException("The connection was lost.");
+    }
+}

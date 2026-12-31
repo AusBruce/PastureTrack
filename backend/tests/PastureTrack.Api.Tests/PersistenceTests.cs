@@ -285,6 +285,22 @@ public sealed class ConcurrencyTests : FarmDatabaseTest
     }
 
     [Fact]
+    public async Task A_failure_after_saving_rolls_the_whole_transaction_back()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Database.Runner().RunAsync<bool>(
+            async (context, token) =>
+            {
+                await Assign(Collars[0], Animals[0])(context, token);
+                Assert.Equal(1, await context.DeviceAssignments.CountAsync(token)); // written, not committed
+                throw new InvalidOperationException("After saving.");
+            },
+            Cancellation));
+
+        await using var context = Database.Context();
+        Assert.Equal(0, await context.DeviceAssignments.CountAsync(Cancellation));
+    }
+
+    [Fact]
     public async Task A_lock_held_too_long_is_reported_as_busy_and_nothing_is_written()
     {
         await using var holder = Database.Context();
