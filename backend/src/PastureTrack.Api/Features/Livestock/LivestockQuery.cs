@@ -58,18 +58,18 @@ public sealed record LivestockQuery(
         }
 
         var paddockId = QueryValues.Number("paddockId", raw.PaddockId, long.MaxValue, found);
-        var type = Choice<LivestockType>("type", raw.Type, found);
-        var collarStatus = Choice<CollarStatus>("collarStatus", raw.CollarStatus, found);
-        var alertState = Choice<AlertState>("alertState", raw.AlertState, found);
+        var type = QueryValues.Choice<LivestockType>("type", raw.Type, found);
+        var collarStatus = QueryValues.Choice<CollarStatus>("collarStatus", raw.CollarStatus, found);
+        var alertState = QueryValues.Choice<AlertState>("alertState", raw.AlertState, found);
         var page = QueryValues.Number("page", raw.Page, MaxPage, found) ?? 1;
         var pageSize = QueryValues.Number("pageSize", raw.PageSize, MaxPageSize, found) ?? DefaultPageSize;
 
         var sortText = QueryValues.Blank(raw.Sort) ?? "identifier";
         var descending = sortText.StartsWith('-');
-        var sort = Choice<LivestockSort>("sort", descending ? sortText[1..] : sortText, found);
+        var sort = QueryValues.Choice<LivestockSort>("sort", descending ? sortText[1..] : sortText, found);
         if (sort is null && !found.ContainsKey("sort"))
         {
-            found["sort"] = [Allowed<LivestockSort>()];
+            found["sort"] = [QueryValues.Allowed<LivestockSort>()];
         }
 
         return found.Count > 0
@@ -77,28 +77,4 @@ public sealed record LivestockQuery(
             : new LivestockQuery(
                 search, paddockId, type, collarStatus, alertState, sort!.Value, descending, (int)page, (int)pageSize);
     }
-
-    /// <summary>Matches a name, ignoring case. Numeric values, which the enum parser accepts, are refused.</summary>
-    private static T? Choice<T>(string field, string? value, Dictionary<string, string[]> errors)
-        where T : struct, Enum
-    {
-        if (QueryValues.Blank(value) is not { } text)
-        {
-            return null;
-        }
-
-        foreach (var option in Enum.GetValues<T>())
-        {
-            if (string.Equals(option.ToString(), text, StringComparison.OrdinalIgnoreCase))
-            {
-                return option;
-            }
-        }
-
-        errors[field] = [Allowed<T>()];
-        return null;
-    }
-
-    private static string Allowed<T>()
-        where T : struct, Enum => $"Use one of: {string.Join(", ", Enum.GetNames<T>())}.";
 }

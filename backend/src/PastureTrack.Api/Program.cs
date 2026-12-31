@@ -10,6 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.AddStructuredConsole();
 builder.Services.AddApiProblemDetails();
+builder.Services.AddExceptionHandler<DatabaseBusyHandler>();
+// A body that cannot be read is a 400 everywhere; by default Development throws instead.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddPersistence();
@@ -38,6 +41,7 @@ app.MapDashboard();
 app.MapLivestock();
 app.MapDevices();
 app.MapPaddocks();
+app.MapCapabilities();
 
 // Locally, pending migrations are applied at start-up. Seeding is always explicit.
 if (app.Environment.IsDevelopment())

@@ -17,8 +17,9 @@ import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-int
 import { FormBuilder } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, merge, skip, switchMap, takeUntil, timer } from 'rxjs';
+import { canWriteLivestock, CapabilitiesApi } from '../../api/capabilities-api';
 import {
   LivestockApi,
   LivestockList,
@@ -56,6 +57,7 @@ const COMPACT_QUERY = '(max-width: 767.98px)';
     MatButtonModule,
     MatPaginatorModule,
     PageHeader,
+    RouterLink,
   ],
   templateUrl: './livestock-page.html',
   styleUrl: './livestock-page.scss',
@@ -76,6 +78,11 @@ export class LivestockPage {
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly query = computed(() => parseQuery(this.params()), { equal: sameQuery });
   protected readonly filterCount = computed(() => activeFilterCount(this.query()));
+  /** The query to carry to the registration page and back. */
+  protected readonly listParams = computed(() => toParams(this.query()));
+
+  private readonly capabilities = inject(CapabilitiesApi).resource();
+  protected readonly canRegister = computed(() => canWriteLivestock(this.capabilities));
 
   /** A new query cancels the request for the old one, so a late answer cannot replace a newer one. */
   private readonly results = rxResource({

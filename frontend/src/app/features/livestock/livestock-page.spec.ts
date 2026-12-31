@@ -427,4 +427,30 @@ describe('LivestockPage', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Results');
     (harness.fixture.nativeElement as HTMLElement).remove();
   });
+
+  describe('registering', () => {
+    const link = (element: HTMLElement) =>
+      [...element.querySelectorAll('a')].find((a) => a.textContent.includes('Register animal'));
+
+    it('is offered, keeping the list query, once the server says it accepts changes', async () => {
+      const { http, element, settle } = await setup('/livestock?type=Sheep&sort=-name&page=2');
+      expect(link(element())).toBeUndefined();
+
+      http.expectOne('/api/v1/capabilities').flush({ livestockWrites: true });
+      await settle();
+
+      expect(link(element())?.getAttribute('href')).toBe(
+        '/livestock/new?type=Sheep&sort=-name&page=2',
+      );
+    });
+
+    it('is not offered where the server refuses changes', async () => {
+      const { http, element, settle } = await setup();
+
+      http.expectOne('/api/v1/capabilities').flush({ livestockWrites: false });
+      await settle();
+
+      expect(link(element())).toBeUndefined();
+    });
+  });
 });

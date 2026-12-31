@@ -51,6 +51,34 @@ public sealed class Livestock
 
     public int Version { get; private set; }
 
+    /// <summary>
+    /// Replaces what a user may edit; the identifier never changes (AC-019.3). The version counts
+    /// user edits only, and moves only when something is different.
+    /// </summary>
+    public bool Update(string? name, LivestockType type)
+    {
+        if (ArchivedAt is not null)
+        {
+            throw new InvalidOperationException("An archived animal cannot be edited.");
+        }
+
+        var newName = Text.Optional(name, nameof(name), NameMaxLength);
+        if (!Enum.IsDefined(type))
+        {
+            throw new ArgumentOutOfRangeException(nameof(type));
+        }
+
+        if (string.Equals(newName, Name, StringComparison.Ordinal) && type == Type)
+        {
+            return false;
+        }
+
+        Name = newName;
+        Type = type;
+        Version++;
+        return true;
+    }
+
     public void Archive(DateTime at) => ArchivedAt ??= Utc.Required(at, nameof(at));
 
     /// <summary>Applies a position only if it is newer than the one held (BR-013).</summary>

@@ -45,6 +45,16 @@ describe('routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Livestock detail · PastureTrack');
   });
 
+  it.each([
+    ['/livestock/new', 'Register animal'],
+    ['/livestock/1/edit', 'Edit animal'],
+  ])('opens the form at %s', async (url, title) => {
+    const { element } = await visit(url);
+
+    expect(element.querySelector('h1')?.textContent).toBe(title);
+    expect(TestBed.inject(Title).getTitle()).toBe(`${title} · PastureTrack`);
+  });
+
   it('opens one collar at its own address', async () => {
     const { element } = await visit('/devices/1');
 

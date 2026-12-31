@@ -36,6 +36,7 @@ public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvi
                 a.Name,
                 a.Type,
                 a.ArchivedAt,
+                a.Version,
                 a.LocationStale,
                 farm.TimeZoneId,
                 farm.OfflineMinutes,
@@ -94,6 +95,7 @@ public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvi
             animal.Name,
             animal.Type.ToString(),
             animal.ArchivedAt,
+            animal.Version,
             animal.TimeZoneId,
             animal.PaddockId is { } paddockId ? new LivestockPaddock(paddockId, animal.PaddockName!) : null,
             animal.DeviceId is { } deviceId

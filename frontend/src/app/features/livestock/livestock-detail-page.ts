@@ -12,13 +12,15 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { canWriteLivestock, CapabilitiesApi } from '../../api/capabilities-api';
 import { AlertType, LivestockApi } from '../../api/livestock-api';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { parseQuery, toParams } from './livestock-query';
+import type { Saved } from './livestock-register-page';
 
 const ALERT_LABELS: Record<AlertType, string> = {
   BoundaryBreach: 'Boundary breach',
@@ -48,6 +50,22 @@ export class LivestockDetailPage {
   protected readonly listParams = computed(() => toParams(parseQuery(this.queryParams())));
 
   private readonly resource = inject(LivestockApi).detailResource(this.id);
+  private readonly capabilities = inject(CapabilitiesApi).resource();
+
+  /** What a form has just saved. It travels with the navigation, so a refresh does not repeat it. */
+  private readonly arrival = inject(Router).currentNavigation()?.extras.info as Saved | undefined;
+  private readonly arrivalId = this.id();
+
+  protected readonly savedMessage = computed(() => {
+    if (!this.arrival?.saved || this.id() !== this.arrivalId) {
+      return '';
+    }
+    return this.arrival.saved === 'registered' ? 'Animal registered.' : 'Changes saved.';
+  });
+
+  protected readonly editable = computed(
+    () => canWriteLivestock(this.capabilities) && this.animal()?.archivedAt === null,
+  );
 
   protected readonly animal = computed(() =>
     this.resource.hasValue() ? this.resource.value() : undefined,
@@ -103,7 +121,7 @@ export class LivestockDetailPage {
     if (this.loading()) {
       return 'Loading animal details.';
     }
-    return this.view() === 'animal' ? 'Animal details loaded.' : '';
+    return this.view() === 'animal' ? `${this.savedMessage()} Animal details loaded.`.trim() : '';
   });
 
   protected readonly alertLabels = ALERT_LABELS;

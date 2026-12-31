@@ -1,0 +1,31 @@
+namespace PastureTrack.Api.Infrastructure;
+
+/// <summary>What this server lets a client change.</summary>
+/// <param name="LivestockWrites">Animals can be registered and edited.</param>
+public sealed record CapabilitiesResponse(bool LivestockWrites);
+
+/// <summary>
+/// There is no sign-in, so the server is read-only unless configuration explicitly says otherwise,
+/// and that is accepted only in Development (ADR 0008). PT-035 replaces this with the fail-closed
+/// guard over every write (DA-001).
+/// </summary>
+public static class WriteAccess
+{
+    public const string Setting = "ReadOnly:Enabled";
+
+    /// <summary>A missing or unreadable setting means read-only.</summary>
+    public static bool IsAllowed(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && bool.TryParse(configuration[Setting], out var readOnly) && !readOnly;
+
+    public static IEndpointRouteBuilder MapCapabilities(this IEndpointRouteBuilder routes)
+    {
+        var allowed = IsAllowed(
+            routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
+            routes.ServiceProvider.GetRequiredService<IConfiguration>());
+        routes.MapGet("/api/v1/capabilities", () => TypedResults.Ok(new CapabilitiesResponse(allowed)))
+            .WithTags("Capabilities")
+            .WithName("GetCapabilities")
+            .WithSummary("What this server lets a client change");
+        return routes;
+    }
+}

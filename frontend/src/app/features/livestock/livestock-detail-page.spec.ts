@@ -20,6 +20,7 @@ const animal = (changes: Partial<LivestockDetail> = {}): LivestockDetail => ({
   name: 'Willow 1',
   type: 'Cattle',
   archivedAt: null,
+  version: 0,
   timeZone: 'Australia/Melbourne',
   paddock: { id: 3, name: 'North Ridge' },
   collar: {
@@ -417,5 +418,45 @@ describe('LivestockDetailPage', () => {
       await settle();
       expect(router.url).toBe(`/livestock?${LIST_QUERY}`);
     }
+  });
+
+  describe('editing', () => {
+    const answerCapabilities = async (
+      { http, settle }: Awaited<ReturnType<typeof setup>>,
+      livestockWrites: boolean,
+    ) => {
+      http.expectOne('/api/v1/capabilities').flush({ livestockWrites });
+      await settle();
+    };
+
+    it('offers to edit, keeping the list query, once the server says it accepts changes', async () => {
+      const page = await setup(`/livestock/1?${LIST_QUERY}`);
+      await page.respond();
+      expect(page.link('Edit animal')).toBeUndefined();
+
+      await answerCapabilities(page, true);
+
+      expect(page.link('Edit animal')?.getAttribute('href')).toBe(
+        `/livestock/1/edit?${LIST_QUERY}`,
+      );
+    });
+
+    it('offers nothing where the server refuses changes', async () => {
+      const page = await setup();
+      await page.respond();
+
+      await answerCapabilities(page, false);
+
+      expect(page.link('Edit animal')).toBeUndefined();
+    });
+
+    it('offers nothing for an archived animal', async () => {
+      const page = await setup();
+      await page.respond(animal({ archivedAt: '2027-01-01T00:00:00Z' }));
+
+      await answerCapabilities(page, true);
+
+      expect(page.link('Edit animal')).toBeUndefined();
+    });
   });
 });

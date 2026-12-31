@@ -3,6 +3,14 @@
   description="Monitor and find livestock across Willow Creek Farm."
 />
 
+@if (canRegister()) {
+  <p class="register">
+    <a matButton="filled" routerLink="/livestock/new" [queryParams]="listParams()">
+      Register animal
+    </a>
+  </p>
+}
+
 <app-livestock-filters
   [form]="form"
   [paddocks]="paddockOptions()"
