@@ -44,7 +44,11 @@
         <div #conflictPanel class="panel problem" tabindex="-1" role="alert">
           <h2>Someone else changed this animal</h2>
           @if (conflict.saved; as saved) {
-            <p>Your changes have not been saved. This is what is saved now:</p>
+            @if (conflict.outdated) {
+              <p>This is what was saved before your last attempt, which may have changed it:</p>
+            } @else {
+              <p>Your changes have not been saved. This is what is saved now:</p>
+            }
             <dl>
               <dt>Name</dt>
               <dd>{{ saved.name ?? 'No name' }}</dd>
@@ -65,15 +69,31 @@
                 above with yours.
               </p>
             }
-            <button matButton="outlined" type="button" (click)="useSaved()">
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="submitting()"
+              disabledInteractive
+              (click)="useSaved()"
+            >
               Use the saved values
             </button>
           } @else {
             <p>
-              Your changes have not been saved, and what is saved now could not be read. Your
-              entries are kept.
+              @if (conflict.outdated) {
+                Your last attempt may have been saved, and what is saved could not be read.
+              } @else {
+                Your changes have not been saved, and what is saved now could not be read.
+              }
+              Your entries are kept.
             </p>
-            <button matButton="outlined" type="button" (click)="readSaved()">
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="submitting()"
+              disabledInteractive
+              (click)="readSaved()"
+            >
               Show the saved values
             </button>
           }

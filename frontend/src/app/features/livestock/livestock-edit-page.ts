@@ -90,8 +90,14 @@ export class LivestockEditPage {
   protected readonly reviewed = signal<Reviewed | null>(null);
   protected readonly submitting = signal(false);
   protected readonly problem = signal<SaveFailure['kind'] | null>(null);
-  /** Set from a refused save until the user decides; `saved` is null while it cannot be read. */
-  protected readonly conflict = signal<{ readonly saved: Reviewed | null } | null>(null);
+  /**
+   * Set from a refused save until the user decides; `saved` is null while it cannot be read.
+   * `outdated` means that a later attempt may have changed what was read.
+   */
+  protected readonly conflict = signal<{
+    readonly saved: Reviewed | null;
+    readonly outdated?: boolean;
+  } | null>(null);
   /** The animal turned out to be archived or gone while being edited. */
   private readonly ended = signal<'archived' | 'not-found' | null>(null);
 
@@ -196,12 +202,15 @@ export class LivestockEditPage {
   }
 
   protected readSaved(): void {
-    this.commands.next('read-saved');
+    if (!this.submitting()) {
+      this.commands.next('read-saved');
+    }
   }
 
   protected useSaved(): void {
+    // While a request is out the form holds what was sent, and must go on holding it.
     const saved = this.conflict()?.saved;
-    if (saved) {
+    if (saved && !this.submitting()) {
       this.use(saved);
       this.conflict.set(null);
       this.problem.set(null);
@@ -299,6 +308,9 @@ export class LivestockEditPage {
     }
     holdType(this.form, false);
     this.problem.set(failure.kind);
+    if (failure.kind === 'unknown') {
+      this.conflict.update((conflict) => conflict && { ...conflict, outdated: true });
+    }
     const errors = failure.kind === 'invalid' || failure.kind === 'duplicate' ? failure.errors : {};
     for (const [field, message] of Object.entries(errors)) {
       const control = this.form.controls[field as LivestockField] as

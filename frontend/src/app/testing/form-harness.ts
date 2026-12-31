@@ -63,6 +63,8 @@ export async function openForm(routes: Routes, url: string) {
     http,
     element,
     find,
+    /** The routed component, to call a handler without going through its button. */
+    component: (): unknown => harness.routeDebugElement?.componentInstance,
     settle,
     open,
     one,

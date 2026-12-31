@@ -144,6 +144,139 @@ describe('LivestockEditPage', () => {
     expect(page.sent()).toEqual({ type: 'Sheep', name: 'Theirs', version: 4 });
   });
 
+  describe('recovery actions while a request is out', () => {
+    const button = (label: string) => {
+      const found = [...page.element().querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === label,
+      );
+      if (!found) {
+        throw new Error(`No button: ${label}`);
+      }
+      return found;
+    };
+    const unavailable = (label: string) => button(label).getAttribute('aria-disabled') === 'true';
+    const type = () => page.text('mat-select');
+
+    /** A conflict, then "Save my changes instead" with its answer still to come. */
+    const resubmitting = async () => {
+      page = await setup();
+      await page.type('name', 'Mine');
+      await page.choose('Sheep');
+      await page.submit();
+      await page.conflictWith({ name: 'Theirs', type: 'Cattle', version: 1 });
+      await page.submit();
+    };
+
+    it('cannot reset the form to the saved values, by pointer or keyboard', async () => {
+      await resubmitting();
+      expect(unavailable('Use the saved values')).toBe(true);
+
+      // A pointer, then the focused button activated as Enter or Space would.
+      button('Use the saved values').click();
+      button('Use the saved values').focus();
+      button('Use the saved values').click();
+      await page.settle();
+
+      expect(page.name()).toBe('Mine');
+      expect(type()).toEqual(['Sheep']);
+      expect(page.text('dl dd')).toEqual(expect.arrayContaining(['Theirs']));
+    });
+
+    it('is refused by the handlers themselves, whatever the buttons look like', async () => {
+      await resubmitting();
+      const component = page.component() as { useSaved(): void; readSaved(): void };
+
+      component.useSaved();
+      component.readSaved();
+      await page.settle();
+
+      expect(page.name()).toBe('Mine');
+      expect(type()).toEqual(['Sheep']);
+      expect(page.open('GET', PATH)).toHaveLength(0);
+      expect(page.open('PUT', PATH)).toHaveLength(1);
+    });
+
+    it('keeps the submitted draft when the answer is lost, then offers the choice again', async () => {
+      await resubmitting();
+      button('Use the saved values').click();
+
+      await page.lose('PUT', PATH);
+
+      expect(page.name()).toBe('Mine');
+      expect(type()).toEqual(['Sheep']);
+      expect(page.page()).toContain('may already have been saved');
+      // The panel must not contradict that, or call what it read before the attempt "now".
+      expect(page.page()).not.toContain('Your changes have not been saved');
+      expect(page.page()).not.toContain('what is saved now');
+      expect(page.page()).toContain('before your last attempt');
+      expect(unavailable('Use the saved values')).toBe(false);
+      await page.submit();
+      expect(page.sent()).toEqual({ type: 'Sheep', name: 'Mine', version: 1 });
+    });
+
+    it('offers the choice again after the save is refused', async () => {
+      await resubmitting();
+
+      await page.answer('PUT', PATH, {}, 500);
+      await page.click('Use the saved values');
+
+      expect(page.name()).toBe('Theirs');
+      expect(type()).toEqual(['Cattle']);
+    });
+
+    it('offers the choice again after another conflict has been read', async () => {
+      await resubmitting();
+
+      await page.answer('PUT', PATH, CONFLICT, 409);
+      expect(unavailable('Use the saved values')).toBe(true);
+      await page.answer('GET', PATH, animal({ name: 'Third', version: 2 }));
+
+      expect(unavailable('Use the saved values')).toBe(false);
+    });
+
+    it('reads the saved values only once however often it is asked', async () => {
+      page = await setup();
+      await page.submit();
+      await page.answer('PUT', PATH, CONFLICT, 409);
+      await page.lose('GET', PATH);
+
+      await page.click('Show the saved values');
+      button('Show the saved values').click();
+      button('Show the saved values').click();
+      await page.submit();
+
+      expect(unavailable('Show the saved values')).toBe(true);
+      // Matching a request takes it off the list, so it is answered through what was found.
+      const reads = page.open('GET', PATH);
+      expect(reads).toHaveLength(1);
+      expect(page.open('PUT', PATH)).toHaveLength(0);
+      reads[0].error(new ProgressEvent('error'));
+      await page.settle();
+      expect(unavailable('Show the saved values')).toBe(false);
+    });
+
+    it('cannot read the saved values while a resubmission is out', async () => {
+      page = await setup();
+      await page.submit();
+      await page.answer('PUT', PATH, CONFLICT, 409);
+      await page.lose('GET', PATH);
+      await page.submit();
+
+      expect(unavailable('Show the saved values')).toBe(true);
+      button('Show the saved values').click();
+      await page.settle();
+
+      expect(page.open('GET', PATH)).toHaveLength(0);
+
+      // Lost: the next read is after that attempt, so what it shows is current again.
+      await page.lose('PUT', PATH);
+      expect(page.page()).toContain('Your last attempt may have been saved');
+      await page.click('Show the saved values');
+      await page.answer('GET', PATH, animal({ name: 'Theirs', version: 1 }));
+      expect(page.page()).toContain('This is what is saved now');
+    });
+  });
+
   it('keeps the old version while the saved values cannot be read', async () => {
     page = await setup();
     await page.type('name', 'Mine');
