@@ -142,7 +142,7 @@ Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.sp
 
 ### Availability
 
-There is no sign-in, so animals can be written **only when the API runs in `Development`**. Elsewhere the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true }` or `false`; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
+There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true }` or `false`; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
 
 ### Contract
 
@@ -202,6 +202,7 @@ Branch on `type`, not on titles.
 
 The list query stays in the address through both. A successful save opens the animal's page, replacing the form in history, and says so once.
 
+- The type selector is disabled, and the text fields are read-only, while a save is out.
 - A write is never repeated automatically, and further submits are ignored while one is out. Entries are kept after every failure.
 - **Unknown outcome.** With no answer, or a `500`, `502`, `504` or a `503` without the busy type, the write may have happened, and the page says so. Registering again then reports the identifier as in use and links to it in the list. Editing again reports a version conflict showing what was saved. There are no idempotency keys.
 - **Version conflict.** The page reads and shows the saved name, type and version beside the user's entries. The user takes the saved values, or saves their own over them using the version shown. Another change in between is another conflict.

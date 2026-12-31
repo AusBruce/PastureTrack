@@ -191,6 +191,20 @@ describe('LivestockRegisterPage', () => {
     expect(page.url()).toBe('/livestock/7');
   });
 
+  it('holds the type while saving, and releases it with any message about it', async () => {
+    page = await setup();
+    await page.fill();
+    await page.submit();
+    const select = () => page.find('mat-select');
+
+    expect(select().getAttribute('aria-disabled')).toBe('true');
+
+    await page.answer('POST', PATH, { errors: { type: ['Not that type.'] } }, 400);
+
+    expect(select().getAttribute('aria-disabled')).toBe('false');
+    expect(page.text('mat-error')).toEqual(['Not that type.']);
+  });
+
   it('goes back to the list as it was', async () => {
     page = await setup();
 

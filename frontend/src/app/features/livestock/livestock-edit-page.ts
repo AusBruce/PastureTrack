@@ -35,7 +35,7 @@ import { failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
 import { SaveFailure, saveFailureOf } from '../../shared/save-failure';
 import { LivestockEditor } from './livestock-editor';
-import { createLivestockForm, LivestockField } from './livestock-form';
+import { createLivestockForm, holdType, LivestockField } from './livestock-form';
 import { parseQuery, toParams } from './livestock-query';
 import { Saved } from './livestock-register-page';
 
@@ -227,9 +227,11 @@ export class LivestockEditPage {
 
   private busy(work: Observable<unknown>): Observable<unknown> {
     this.submitting.set(true);
+    holdType(this.form, true);
     return work.pipe(
       finalize(() => {
         this.submitting.set(false);
+        holdType(this.form, false);
       }),
     );
   }
@@ -295,6 +297,7 @@ export class LivestockEditPage {
       this.ended.set(failure.kind);
       return;
     }
+    holdType(this.form, false);
     this.problem.set(failure.kind);
     const errors = failure.kind === 'invalid' || failure.kind === 'duplicate' ? failure.errors : {};
     for (const [field, message] of Object.entries(errors)) {

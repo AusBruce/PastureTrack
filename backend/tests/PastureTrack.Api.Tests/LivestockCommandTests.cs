@@ -5,6 +5,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using PastureTrack.Api.Features.Dashboard;
 using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Infrastructure;
@@ -358,13 +360,17 @@ public sealed class LivestockCommandTests : LivestockApiFixture
     // Write access
 
     [Theory]
-    [InlineData("Production")]
-    [InlineData("Staging")]
-    [InlineData("development-like")]
-    public async Task OutsideDevelopmentNothingCanBeWritten(string environment)
+    [InlineData("Production", "false")] // the setting alone cannot make it writable
+    [InlineData("Staging", "false")]
+    [InlineData("development-like", "false")]
+    [InlineData("Development", "true")] // nor can the environment alone (ADR 0008)
+    [InlineData("Development", "")]
+    [InlineData("Development", "no")]
+    public async Task NothingCanBeWrittenWithoutBothDevelopmentAndAnExplicitOptIn(string environment, string readOnly)
     {
         await using var factory = new ApiFactory();
-        await using var host = factory.WithWebHostBuilder(builder => builder.UseEnvironment(environment));
+        await using var host = factory.WithWebHostBuilder(
+            builder => builder.UseEnvironment(environment).UseSetting("ReadOnly:Enabled", readOnly));
         using var client = host.CreateClient();
         await using var context = Open(factory.DatabasePath);
         await context.Database.MigrateAsync(Token);
@@ -388,8 +394,21 @@ public sealed class LivestockCommandTests : LivestockApiFixture
         Assert.Equal(("Bella", LivestockType.Cattle, 0), (row.Name, row.Type, row.Version));
     }
 
+    [Theory]
+    [InlineData("Development", null, false)]
+    [InlineData("Development", "false", true)]
+    [InlineData("Production", "false", false)]
+    public void AMissingSettingMeansReadOnly(string environment, string? readOnly, bool writable)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("ReadOnly:Enabled", readOnly)])
+            .Build();
+
+        Assert.Equal(writable, WriteAccess.IsAllowed(new HostingEnvironment { EnvironmentName = environment }, configuration));
+    }
+
     [Fact]
-    public async Task DevelopmentSaysThatAnimalsCanBeWritten() =>
+    public async Task TheLocalDevelopmentSettingsSayThatAnimalsCanBeWritten() =>
         Assert.True((await CapabilitiesAsync(Client)).LivestockWrites);
 
     private static PastureTrackDbContext Open(string path)

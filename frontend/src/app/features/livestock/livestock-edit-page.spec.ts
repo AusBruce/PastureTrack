@@ -114,6 +114,20 @@ describe('LivestockEditPage', () => {
     expect(page.sent()).toEqual({ type: 'Cattle', name: 'Mine', version: 2 });
   });
 
+  it('holds the type while saving, and releases it with any message about it', async () => {
+    page = await setup();
+    await page.type('name', 'Mine');
+    await page.submit();
+    const select = () => page.find('mat-select');
+
+    expect(select().getAttribute('aria-disabled')).toBe('true');
+
+    await page.answer('PUT', PATH, { errors: { type: ['Not that type.'] } }, 400);
+
+    expect(select().getAttribute('aria-disabled')).toBe('false');
+    expect(page.text('mat-error')).toEqual(['Not that type.']);
+  });
+
   it('can take the saved values instead', async () => {
     page = await setup();
     await page.type('name', 'Mine');

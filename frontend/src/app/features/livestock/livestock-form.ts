@@ -37,6 +37,21 @@ export function createLivestockForm(): LivestockRecordForm {
   });
 }
 
+/**
+ * A select cannot be made read-only, so it is disabled while a save is out, lest a late choice be
+ * dropped. Enabling re-runs the checks: release it before setting a message from the server.
+ */
+export function holdType(form: LivestockRecordForm, held: boolean): void {
+  const { type } = form.controls;
+  if (type.disabled !== held) {
+    if (held) {
+      type.disable();
+    } else {
+      type.enable();
+    }
+  }
+}
+
 const MESSAGES: Record<LivestockField, Record<string, string>> = {
   identifier: {
     required: 'Enter an animal ID.',

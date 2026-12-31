@@ -18,7 +18,7 @@ import { LivestockApi, NewLivestock } from '../../api/livestock-api';
 import { PageHeader } from '../../shared/page-header';
 import { SaveFailure, saveFailureOf } from '../../shared/save-failure';
 import { LivestockEditor } from './livestock-editor';
-import { createLivestockForm, LivestockField } from './livestock-form';
+import { createLivestockForm, holdType, LivestockField } from './livestock-form';
 import { parseQuery, toParams } from './livestock-query';
 
 /** Passed to the page a successful save opens, which says so once. */
@@ -68,6 +68,7 @@ export class LivestockRegisterPage {
           this.submitting.set(true);
           this.problem.set(null);
           this.sent.set(animal.identifier);
+          holdType(this.form, true);
           return this.api.register(animal).pipe(
             switchMap(({ id }) =>
               from(
@@ -85,6 +86,7 @@ export class LivestockRegisterPage {
             }),
             finalize(() => {
               this.submitting.set(false);
+              holdType(this.form, false);
             }),
           );
         }),
@@ -101,6 +103,7 @@ export class LivestockRegisterPage {
   }
 
   private show(failure: SaveFailure): void {
+    holdType(this.form, false);
     this.problem.set(failure.kind);
     const errors = failure.kind === 'invalid' || failure.kind === 'duplicate' ? failure.errors : {};
     for (const [field, message] of Object.entries(errors)) {
