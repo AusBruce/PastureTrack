@@ -293,12 +293,13 @@ Until FR-018 is delivered there is no sign-in, so the Farm Manager and Farm Oper
 
 - AC-019.1: An animal can be registered with a unique identifier, a type and an optional name.
 - AC-019.2: A duplicate identifier is rejected, ignoring case and surrounding spaces, including under concurrent requests.
-- AC-019.3: Name and type can be updated. The identifier cannot be changed after registration (proposed).
+- AC-019.3: Name and type can be updated. The identifier cannot be changed after registration.
 - AC-019.4: Invalid input is rejected by both client and server with field-level messages.
 
 **Edge cases**
 
 - The identifier of an archived animal cannot be registered again.
+- An archived animal cannot be edited (decided in PT-030).
 - A new animal has no collar, paddock or location, and is shown as such.
 
 ### FR-020: Archive livestock records while preserving historical information

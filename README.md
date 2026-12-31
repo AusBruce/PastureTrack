@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 3 – livestock and devices.** The dashboard shows livestock, alert and collar health counts, the livestock list can be searched, filtered, sorted and paged, each animal has a detail page, and GPS collars can be listed and opened to check battery, connectivity and last known location, all read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The map, paddocks and alerts are placeholder pages; the remaining features below are planned.
+> **Status: Sprint 3 – livestock and devices.** The dashboard shows livestock, alert and collar health counts, the livestock list can be searched, filtered, sorted and paged, each animal has a detail page, animals can be registered and edited when the API runs locally in Development, and GPS collars can be listed and opened to check battery, connectivity and last known location, all read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The map, paddocks and alerts are placeholder pages; the remaining features below are planned.
 
 ## Project overview
 
@@ -147,7 +147,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | --- | --- |
 | Current sprint | Sprint 3 – Livestock and devices |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); collar list and detail (PT-013) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); livestock registration and editing (PT-030); collar list and detail (PT-013) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation

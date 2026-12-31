@@ -1,6 +1,6 @@
-# Livestock list and detail
+# Livestock
 
-The list was introduced in PT-011 (FR-005, FR-006) and the detail view in PT-012 (AC-005.2 to AC-005.4).
+The list was introduced in PT-011 (FR-005, FR-006), the detail view in PT-012 (AC-005.2 to AC-005.4) and registration and editing in PT-030 (FR-019).
 
 ## Contract
 
@@ -82,6 +82,7 @@ Tests: `LivestockListTests.cs`, `livestock-query.spec.ts`, `livestock-page.spec.
   "name": "Willow 1",
   "type": "Cattle",
   "archivedAt": null,
+  "version": 0,
   "timeZone": "Australia/Melbourne",
   "paddock": { "id": 4, "name": "North Ridge" },
   "collar": {
@@ -136,3 +137,74 @@ The animal ID in the list links to `/livestock/{id}`. The list's query stays in 
 One run on the developer's Mac, Release build, seeded database, 50 sequential requests per case straight to the API: medians 1.3 to 1.6 ms, slowest single request 200 ms (the first after start-up). Not a benchmark.
 
 Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.spec.ts`. Run them with the [usual commands](code-quality.md#commands).
+
+## Registration and editing
+
+### Availability
+
+There is no sign-in, so animals can be written **only when the API runs in `Development`**. Elsewhere the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true }` or `false`; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
+
+### Contract
+
+`POST /api/v1/livestock` registers an animal.
+
+```json
+{ "identifier": " LV-0600 ", "type": "Cattle", "name": "Clover" }
+```
+
+`201` with `Location: /api/v1/livestock/533`:
+
+```json
+{ "id": 533, "identifier": "LV-0600", "name": "Clover", "type": "Cattle", "version": 0 }
+```
+
+`PUT /api/v1/livestock/{id}` replaces the name and type. A missing or blank `name` clears it. `version` is the one last read.
+
+```json
+{ "type": "Sheep", "name": null, "version": 0 }
+```
+
+`200` with the same shape as above.
+
+| Field | Rule |
+| --- | --- |
+| `identifier` | Registration only. Required, 1 to 50 characters without outer spaces, unique ignoring case, archived animals included (BR-001). Stored as typed, without outer spaces. Any value in a `PUT` is refused |
+| `type` | Required: `Cattle` or `Sheep`, ignoring case |
+| `name` | Optional, up to 100 characters without outer spaces |
+| `version` | Update only. Required, the number last read |
+
+| Status | When | Problem `type` |
+| --- | --- | --- |
+| `400` | A field is invalid, with `errors` per field. A body that cannot be read has no `errors` | default |
+| `404` | Unknown animal | default |
+| `409` | Identifier in use, with `errors.identifier` | `urn:pasturetrack:problem:duplicate-identifier` |
+| `409` | `version` is not the current one | `urn:pasturetrack:problem:version-conflict` |
+| `409` | The animal is archived | `urn:pasturetrack:problem:livestock-archived` |
+| `409` | Registration before a farm exists | `urn:pasturetrack:problem:farm-missing` |
+| `503` | The database stayed locked through every attempt; `Retry-After: 1`. Nothing was written | `urn:pasturetrack:problem:database-busy` |
+
+Branch on `type`, not on titles.
+
+### Uniqueness and concurrency
+
+- Each write is one `BEGIN IMMEDIATE` transaction run by `SqliteTransactionRunner`; only lock contention is retried.
+- **The unique index decides** whether an identifier is free. There is no check beforehand, so two simultaneous registrations give one `201` and one `409`.
+- An update loads the animal inside the write lock and compares `version` **before anything else is decided**: a stale version is refused even when the values sent match the saved ones.
+- `version` counts user edits. It moves only when the name or type differs, and telemetry never moves it, so a reading that arrives during an edit causes no conflict and is kept.
+- A write changes one `Livestock` row. Assignments, telemetry, paddocks, collars, alerts and `LiveRevision` are untouched. No migration was needed.
+
+### In the application
+
+| Route | Page |
+| --- | --- |
+| `/livestock/new` | Register, reached from the list |
+| `/livestock/{id}/edit` | Edit name and type, reached from the detail page |
+
+The list query stays in the address through both. A successful save opens the animal's page, replacing the form in history, and says so once.
+
+- A write is never repeated automatically, and further submits are ignored while one is out. Entries are kept after every failure.
+- **Unknown outcome.** With no answer, or a `500`, `502`, `504` or a `503` without the busy type, the write may have happened, and the page says so. Registering again then reports the identifier as in use and links to it in the list. Editing again reports a version conflict showing what was saved. There are no idempotency keys.
+- **Version conflict.** The page reads and shows the saved name, type and version beside the user's entries. The user takes the saved values, or saves their own over them using the version shown. Another change in between is another conflict.
+- There is no warning about leaving a form with unsaved changes, and no suggested identifier.
+
+Tests: `LivestockCommandTests.cs`, `livestock-register-page.spec.ts`, `livestock-edit-page.spec.ts`, `save-failure.spec.ts`.

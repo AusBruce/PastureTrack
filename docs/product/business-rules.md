@@ -2,7 +2,7 @@
 
 Related: [Product requirements](product-requirements.md) · [Glossary](glossary.md)
 
-These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain model and database (PT-008), without endpoints yet. BR-006 and BR-007 are applied to the dashboard's collar counts (PT-010), without alerts or scheduled detection; the others are not implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
+These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain model and database (PT-008); BR-001 also applies to registration (PT-030). BR-006 and BR-007 are applied to the dashboard's collar counts (PT-010), without alerts or scheduled detection; the others are not implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
 
 ## Summary
 
