@@ -48,6 +48,8 @@ describe('routes', () => {
   it.each([
     ['/livestock/new', 'Register animal'],
     ['/livestock/1/edit', 'Edit animal'],
+    ['/devices/new', 'Register device'],
+    ['/devices/1/edit', 'Edit device'],
   ])('opens the form at %s', async (url, title) => {
     const { element } = await visit(url);
 

@@ -37,17 +37,42 @@
     }
     @case ('device') {
       @if (device(); as device) {
-        <p class="status">
-          Connectivity: <app-collar-status-badge [status]="device.connectivity" />
-          @if (device.isLowBattery) {
-            <strong class="low">Low battery</strong>
+        @if (savedMessage(); as message) {
+          <p class="panel saved">{{ message }}</p>
+        }
+
+        <div class="summary">
+          <p class="status">
+            Connectivity: <app-collar-status-badge [status]="device.connectivity" />
+            @if (device.isLowBattery) {
+              <strong class="low">Low battery</strong>
+            }
+          </p>
+          @if (editable()) {
+            <a
+              matButton="outlined"
+              [routerLink]="['/devices', device.id, 'edit']"
+              [queryParams]="listParams()"
+            >
+              Edit device
+            </a>
           }
-        </p>
+        </div>
         @if (!device.lastReceivedAt) {
           <p class="panel">This collar has never sent a first signal.</p>
         }
 
         <div class="cards">
+          <section aria-labelledby="device-heading">
+            <h2 id="device-heading">Device information</h2>
+            <dl>
+              <dt>Device ID</dt>
+              <dd>{{ device.identifier }}</dd>
+              <dt>Label</dt>
+              <dd [class.missing]="!device.label">{{ device.label ?? 'No label' }}</dd>
+            </dl>
+          </section>
+
           <section aria-labelledby="health-heading">
             <h2 id="health-heading">Collar health</h2>
             <dl>

@@ -14,6 +14,8 @@ import { DeviceDetailPage } from './device-detail-page';
 const device = (changes: Partial<DeviceDetail> = {}): DeviceDetail => ({
   id: 1,
   identifier: 'COL-1001',
+  label: 'Red strap',
+  version: 0,
   livestock: { id: 4, identifier: 'LV-0001', name: 'Willow 1' },
   batteryPercent: 82,
   isLowBattery: false,
@@ -32,6 +34,7 @@ const device = (changes: Partial<DeviceDetail> = {}): DeviceDetail => ({
 const SILENT = device({
   id: 2,
   identifier: 'COL-1002',
+  label: null,
   livestock: null,
   batteryPercent: null,
   connectivity: 'AwaitingFirstSignal',
@@ -43,7 +46,10 @@ async function setup(url = '/devices/1') {
   TestBed.configureTestingModule({
     providers: [
       appConfig.providers,
-      provideRouter([{ path: 'devices/:id', component: DeviceDetailPage }]),
+      provideRouter([
+        { path: 'devices/:id', component: DeviceDetailPage },
+        { path: 'elsewhere', children: [] },
+      ]),
       provideHttpClient(),
       provideHttpClientTesting(),
     ],
@@ -99,6 +105,8 @@ async function setup(url = '/devices/1') {
 
   return {
     harness,
+    http,
+    router,
     element,
     settle,
     requests,
@@ -131,8 +139,15 @@ describe('DeviceDetailPage', () => {
     await respond();
 
     expect(text()).toEqual(['COL-1001']);
-    expect(text('h2')).toEqual(['Collar health', 'Assignment', 'Last known device location']);
+    expect(text('h2')).toEqual([
+      'Device information',
+      'Collar health',
+      'Assignment',
+      'Last known device location',
+    ]);
     expect(text('dd')).toEqual([
+      'COL-1001',
+      'Red strap',
       '82%',
       '15 January 2027 at 2:00 pm AEDT',
       'LV-0001',
@@ -178,6 +193,7 @@ describe('DeviceDetailPage', () => {
     await respond(SILENT);
 
     for (const missing of [
+      'No label',
       'Awaiting first signal',
       'This collar has never sent a first signal.',
       'Battery unknown',
@@ -273,5 +289,34 @@ describe('DeviceDetailPage', () => {
     await respond();
 
     expect(link('Back to devices')?.getAttribute('href')).toBe('/devices?page=2');
+  });
+
+  it.each([
+    [{ deviceWrites: true }, '/devices/1/edit?page=2'],
+    [{ deviceWrites: false }, undefined],
+    [{ livestockWrites: true }, undefined],
+  ])('on %o offers to edit at %s', async (capabilities, href) => {
+    const { http, respond, settle, link } = await setup('/devices/1?page=2');
+    await respond();
+    expect(link('Edit device')).toBeUndefined();
+
+    http.expectOne('/api/v1/capabilities').flush(capabilities);
+    await settle();
+
+    expect(link('Edit device')?.getAttribute('href')).toBe(href);
+  });
+
+  it('says that something was saved only on arriving from the form', async () => {
+    const { respond, go, router, settle, page, text } = await setup('/devices/3');
+    await router.navigateByUrl('/elsewhere');
+    await router.navigateByUrl('/devices/1', { info: { saved: 'updated' } });
+    await settle();
+    await respond();
+    expect(page()).toContain('Changes saved.');
+    expect(text('[role="status"]')).toEqual(['Changes saved. Device details loaded.']);
+
+    await go('/devices/2');
+    await respond(SILENT);
+    expect(page()).not.toContain('Changes saved.');
   });
 });

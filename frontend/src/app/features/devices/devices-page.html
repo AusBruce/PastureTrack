@@ -3,6 +3,12 @@
   description="Monitor GPS collar connectivity, battery levels and assignments."
 />
 
+@if (canRegister()) {
+  <p class="register">
+    <a matButton="filled" routerLink="/devices/new" [queryParams]="listParams()">Register device</a>
+  </p>
+}
+
 <div #region class="results" tabindex="-1" role="region" aria-label="Results">
   <p class="count" role="status">{{ summary() }}</p>
 

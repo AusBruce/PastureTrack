@@ -17,6 +17,8 @@ export interface DeviceQuery {
 export interface DeviceListItem {
   readonly id: number;
   readonly identifier: string;
+  /** The farm's own description, or null. */
+  readonly label: string | null;
   /** The animal wearing it now, or null when unassigned. */
   readonly livestock: {
     readonly id: number;
@@ -41,6 +43,8 @@ export interface DeviceList {
 
 /** `GET /api/v1/devices/{id}`. */
 export interface DeviceDetail extends DeviceListItem {
+  /** Sent back with an update, so that a stale one is refused. */
+  readonly version: number;
   /** Where the collar last reported from, whoever wore it. */
   readonly lastLocation: {
     readonly latitude: number;
@@ -52,6 +56,26 @@ export interface DeviceDetail extends DeviceListItem {
   readonly timeZone: string;
 }
 
+/** The body of `POST /api/v1/devices`. */
+export interface NewDevice {
+  readonly identifier: string;
+  readonly label: string | null;
+}
+
+/** The body of `PUT /api/v1/devices/{id}`. Health and location come only from telemetry. */
+export interface DeviceChange {
+  readonly label: string | null;
+  readonly version: number;
+}
+
+/** What a write answers with. */
+export interface DeviceRecord {
+  readonly id: number;
+  readonly identifier: string;
+  readonly label: string | null;
+  readonly version: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DevicesApi {
   private readonly http = inject(HttpClient);
@@ -59,6 +83,21 @@ export class DevicesApi {
   /** Unsubscribing cancels the request. */
   list(query: DeviceQuery): Observable<DeviceList> {
     return this.http.get<DeviceList>('/api/v1/devices', { params: { ...query } });
+  }
+
+  /** Sent once: a write is never repeated without the user asking. */
+  register(device: NewDevice): Observable<DeviceRecord> {
+    return this.http.post<DeviceRecord>('/api/v1/devices', device);
+  }
+
+  /** Sent once, as for `register`. */
+  update(id: number, change: DeviceChange): Observable<DeviceRecord> {
+    return this.http.put<DeviceRecord>(`/api/v1/devices/${id.toString()}`, change);
+  }
+
+  /** One collar, read once. */
+  detail(id: number): Observable<DeviceDetail> {
+    return this.http.get<DeviceDetail>(`/api/v1/devices/${id.toString()}`);
   }
 
   /**

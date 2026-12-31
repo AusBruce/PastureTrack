@@ -19,7 +19,7 @@ const EMPTY_LIST = { items: [], page: 1, pageSize: 25, totalCount: 0 };
 
 const answer: HttpInterceptorFn = (request) => {
   const bodies: Record<string, unknown> = {
-    '/api/v1/capabilities': { livestockWrites: true },
+    '/api/v1/capabilities': { livestockWrites: true, deviceWrites: true },
     '/api/v1/dashboard': SUMMARY,
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],

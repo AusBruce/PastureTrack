@@ -8,7 +8,13 @@ export type FieldErrors = Readonly<Record<string, string>>;
  * means that there is no way to tell from here.
  */
 export type SaveFailure =
-  | { readonly kind: 'invalid' | 'duplicate'; readonly errors: FieldErrors }
+  | { readonly kind: 'invalid'; readonly errors: FieldErrors }
+  | {
+      readonly kind: 'duplicate';
+      readonly errors: FieldErrors;
+      /** The collar that has the identifier, where the server says. */
+      readonly existingDeviceId?: number;
+    }
   | {
       readonly kind:
         | 'version-conflict'
@@ -26,6 +32,7 @@ const PROBLEM = 'urn:pasturetrack:problem:';
 interface Problem {
   readonly type?: string;
   readonly errors?: Record<string, readonly string[]>;
+  readonly existingDeviceId?: unknown;
 }
 
 export function saveFailureOf(error: unknown): SaveFailure {
@@ -48,7 +55,9 @@ export function saveFailureOf(error: unknown): SaveFailure {
     case 409:
       switch (problem.type) {
         case `${PROBLEM}duplicate-identifier`:
-          return { kind: 'duplicate', errors };
+          return typeof problem.existingDeviceId === 'number'
+            ? { kind: 'duplicate', errors, existingDeviceId: problem.existingDeviceId }
+            : { kind: 'duplicate', errors };
         case `${PROBLEM}version-conflict`:
           return { kind: 'version-conflict' };
         case `${PROBLEM}livestock-archived`:

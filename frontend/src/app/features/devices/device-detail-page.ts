@@ -12,13 +12,15 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
 import { DevicesApi } from '../../api/devices-api';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
 import { BatteryLevel } from './battery-level';
+import type { Saved } from './device-form';
 import { parseQuery, toParams } from './device-query';
 
 /** One collar. The address holds which one, and the list page to go back to. */
@@ -43,6 +45,19 @@ export class DeviceDetailPage {
   protected readonly listParams = computed(() => toParams(parseQuery(this.queryParams())));
 
   private readonly resource = inject(DevicesApi).detailResource(this.id);
+  private readonly capabilities = inject(CapabilitiesApi).resource();
+  protected readonly editable = computed(() => canWriteDevices(this.capabilities));
+
+  /** What a form has just saved. It travels with the navigation, so a refresh does not repeat it. */
+  private readonly arrival = inject(Router).currentNavigation()?.extras.info as Saved | undefined;
+  private readonly arrivalId = this.id();
+
+  protected readonly savedMessage = computed(() => {
+    if (!this.arrival?.saved || this.id() !== this.arrivalId) {
+      return '';
+    }
+    return this.arrival.saved === 'registered' ? 'Device registered.' : 'Changes saved.';
+  });
 
   protected readonly device = computed(() =>
     this.resource.hasValue() ? this.resource.value() : undefined,
@@ -92,7 +107,7 @@ export class DeviceDetailPage {
     if (this.loading()) {
       return 'Loading device details.';
     }
-    return this.view() === 'device' ? 'Device details loaded.' : '';
+    return this.view() === 'device' ? `${this.savedMessage()} Device details loaded.`.trim() : '';
   });
 
   constructor() {

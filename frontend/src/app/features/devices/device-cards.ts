@@ -18,6 +18,9 @@ import { BatteryLevel } from './battery-level';
               device.identifier
             }}</a>
           </h2>
+          @if (device.label) {
+            <p class="label">{{ device.label }}</p>
+          }
           <dl>
             <dt>Assigned animal</dt>
             <dd>
@@ -63,6 +66,11 @@ import { BatteryLevel } from './battery-level';
     h2 {
       margin: 0 0 var(--pt-space-2);
       font: var(--pt-font-section-title);
+    }
+    .label {
+      margin: 0 0 var(--pt-space-2);
+      color: var(--pt-text-secondary);
+      overflow-wrap: anywhere;
     }
     a {
       display: inline-block;
