@@ -163,7 +163,7 @@ One guard at the start of the API pipeline, before routing.
 9. The interface reads the mode from `GET /api/v1/config`, hides change actions and shows a banner. This is presentation, not protection.
 10. Backend tests [cover every external write surface](testing-strategy.md#read-only-mode-da-001).
 
-The guard is delivered in PT-035; rules 6 and 7 apply from PT-004 onwards. No authentication or middleware exists yet. Until then, the livestock write routes are registered only in `Development` with `ReadOnly:Enabled` set to `false`, and `GET /api/v1/capabilities` tells the interface whether they are ([PT-030](../engineering/livestock-api.md#registration-and-editing)); rule 9 may extend or replace it. See [ADR 0008](decisions/0008-read-only-demonstration.md).
+The guard is delivered in PT-035; rules 6 and 7 apply from PT-004 onwards. No authentication or middleware exists yet. Until then, the livestock and device write routes are registered only in `Development` with `ReadOnly:Enabled` set to `false`, and `GET /api/v1/capabilities` tells the interface whether they are ([PT-030](../engineering/livestock-api.md#registration-and-editing), [PT-032](../engineering/devices-api.md#registration-and-editing)); rule 9 may extend or replace it. See [ADR 0008](decisions/0008-read-only-demonstration.md).
 
 ### Other controls
 
