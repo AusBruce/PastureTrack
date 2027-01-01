@@ -1,0 +1,256 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type { MapPosition, MapPositions } from '../../api/map-api';
+import { openForm } from '../../testing/form-harness';
+import { MapPage } from './map-page';
+import { MapViewMemory } from './map-view-memory';
+
+const POSITIONS = '/api/v1/map/positions';
+const CONFIG = '/api/v1/config';
+
+const animal = (id: number, changes: Partial<MapPosition> = {}): MapPosition => ({
+  id,
+  identifier: `LV-${id.toString().padStart(4, '0')}`,
+  name: null,
+  type: 'Cattle',
+  latitude: -36.7 - id * 0.001,
+  longitude: 144.2 + id * 0.001,
+  recordedAt: '2027-01-15T03:00:00Z',
+  isStale: false,
+  collarStatus: 'Online',
+  collarIdentifier: `COL-${(1000 + id).toString()}`,
+  revision: 1,
+  ...changes,
+});
+
+const map = (items: MapPosition[], withoutLocation = 0): MapPositions => ({
+  dataSetId: 'demo',
+  asOfRevision: 1,
+  timeZone: 'Australia/Melbourne',
+  generatedAt: '2027-01-15T03:00:30Z',
+  freshnessMinutes: 5,
+  activeAnimals: items.length + withoutLocation,
+  withoutLocation,
+  items,
+});
+
+const HERD = [
+  animal(1, { name: 'Willow 1' }),
+  animal(2, { isStale: true, collarStatus: 'Offline' }),
+];
+
+@Component({ template: '<p>Animal record</p>' })
+class Record {}
+
+async function setup(url = '/map') {
+  const page = await openForm(
+    [
+      { path: 'map', component: MapPage },
+      { path: 'livestock/:id', component: Record },
+    ],
+    url,
+  );
+  const markers = () => [...page.element().querySelectorAll<HTMLElement>('.pt-map-marker')];
+  const positions = async (body: MapPositions = map(HERD), status = 200) => {
+    await page.answer('GET', POSITIONS, body, status);
+  };
+  const advance = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    TestBed.tick();
+  };
+  const inList = (id: number) =>
+    page.find(`app-animal-list button[data-animal="${id.toString()}"]`) as HTMLButtonElement;
+  return { ...page, markers, positions, advance, inList };
+}
+
+/** The page once its settings and first positions have arrived. */
+async function loaded(body?: MapPositions, url?: string) {
+  const page = await setup(url);
+  await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+  await page.positions(body);
+  return page;
+}
+
+describe('MapPage', () => {
+  let page: Awaited<ReturnType<typeof setup>>;
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    page.destroy();
+    vi.useRealTimers();
+  });
+
+  it('says it is loading, then plots each position and states how many have none', async () => {
+    page = await setup();
+    expect(page.page()).toContain('Loading the farm map');
+
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+    await page.positions(map(HERD, 3));
+
+    expect(page.markers()).toHaveLength(2);
+    expect(page.text('.counts')).toEqual([
+      '2 of 5 animals shown. 3 not shown: no known location. 1 with a stale location.',
+    ]);
+    // Stale is a different shape and says so, not only a different colour (AC-003.3).
+    expect(page.markers().map((m) => m.title)).toEqual([
+      'LV-0001, current location',
+      'LV-0002, stale location',
+    ]);
+    expect(page.markers().map((m) => !!m.querySelector('path.pt-map-stale'))).toEqual([
+      false,
+      true,
+    ]);
+    // Hundreds of markers are not tab stops; the list is the keyboard route.
+    expect(page.markers().every((m) => !m.hasAttribute('tabindex'))).toBe(true);
+  });
+
+  it('shows the identifier, the farm-local time and the link for a selected marker', async () => {
+    page = await loaded();
+
+    page.markers()[1].click();
+    await page.settle();
+
+    expect(page.url()).toBe('/map?animal=2');
+    expect(page.text('.panel h2')).toEqual(['LV-0002']);
+    expect(page.find('.panel').textContent).toContain('15 January 2027 at 2:00 pm AEDT');
+    expect(page.find('.panel').textContent).toContain('Stale location.');
+    expect(page.find('.panel a').getAttribute('href')).toBe('/livestock/2?via=map');
+    expect(page.markers()[1].classList).toContain('is-selected');
+    expect(page.markers()[0].classList).not.toContain('is-selected');
+  });
+
+  it('reaches the same details from the list, moving focus there and back', async () => {
+    page = await loaded();
+
+    page.inList(1).focus();
+    page.inList(1).click();
+    await page.settle();
+    expect(page.focused()).toBe(page.find('.panel h2'));
+    expect(page.find('.panel').textContent).toContain('Willow 1');
+    expect(page.inList(1).getAttribute('aria-pressed')).toBe('true');
+
+    page
+      .find('.panel h2')
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await page.settle();
+
+    expect(page.url()).toBe('/map');
+    expect(page.element().querySelector('.panel')).toBeNull();
+    expect(page.focused()).toBe(page.inList(1));
+  });
+
+  it('searches the list and narrows it to stale locations', async () => {
+    page = await loaded();
+
+    const search = page.find('app-animal-list input[type="search"]') as HTMLInputElement;
+    search.value = 'willow';
+    search.dispatchEvent(new Event('input'));
+    await page.advance(250);
+    expect(page.text('app-animal-list .who strong')).toEqual(['LV-0001']);
+
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    await page.advance(250);
+    page.find('app-animal-list input[type="checkbox"]').click();
+    await page.settle();
+    expect(page.text('app-animal-list .who strong')).toEqual(['LV-0002']);
+    expect(page.text('app-animal-list .count')).toEqual(['1 animal listed']);
+  });
+
+  it('asks again every interval, one request at a time, and moves only what changed', async () => {
+    page = await loaded(map(HERD), '/map?animal=1');
+    const [first, second] = page.markers();
+
+    await page.advance(9_000);
+    expect(page.open('GET', POSITIONS)).toHaveLength(0);
+    await page.advance(1_000);
+    const request = page.one('GET', POSITIONS);
+    // Still out when the next tick comes: nothing is sent behind it.
+    await page.advance(30_000);
+    await page.click('Refresh');
+    expect(page.open('GET', POSITIONS)).toHaveLength(0);
+
+    request.flush(map([animal(1, { latitude: -36.9, isStale: true }), animal(3)]));
+    await page.settle();
+
+    // LV-0002 has gone, LV-0003 is new, and LV-0001 changed its look, not its selection.
+    expect(page.markers().map((m) => m.title)).toEqual([
+      'LV-0001, stale location',
+      'LV-0003, current location',
+    ]);
+    expect(first.isConnected).toBe(true);
+    expect(second.isConnected).toBe(false);
+    expect(page.url()).toBe('/map?animal=1');
+    expect(page.find('.panel').textContent).toContain('-36.900000');
+  });
+
+  it('keeps what it had when a refresh fails, says it may be out of date, and recovers', async () => {
+    page = await loaded();
+
+    await page.click('Refresh');
+    await page.positions(map([]), 500);
+
+    expect(page.markers()).toHaveLength(2);
+    expect(page.page()).toContain('may be out of date');
+
+    await page.advance(10_000);
+    await page.positions();
+    expect(page.page()).not.toContain('may be out of date');
+  });
+
+  it('offers a retry when the first request fails', async () => {
+    page = await setup();
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+    await page.positions(map([]), 503);
+
+    expect(page.page()).toContain('The farm map could not be loaded');
+    await page.click('Retry');
+    await page.positions();
+
+    expect(page.markers()).toHaveLength(2);
+  });
+
+  it('still shows positions when the settings cannot be read', async () => {
+    page = await setup();
+    await page.answer('GET', CONFIG, {}, 500);
+    await page.positions();
+
+    expect(page.markers()).toHaveLength(2);
+  });
+
+  it('stops asking while the tab is hidden and once it is left', async () => {
+    page = await loaded();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    await page.advance(60_000);
+    expect(page.open('GET', POSITIONS)).toHaveLength(0);
+
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await page.settle();
+    await page.positions();
+    visibility.mockRestore();
+
+    await page.go('/livestock/1');
+    await page.advance(60_000);
+    expect(page.open('GET', POSITIONS)).toHaveLength(0);
+    expect(document.querySelectorAll('.pt-map-marker')).toHaveLength(0);
+  });
+
+  it('says so when a selected animal is no longer plotted', async () => {
+    page = await loaded(map(HERD), '/map?animal=99');
+
+    expect(page.text('.panel h2')).toEqual(['Animal not on the map']);
+    expect(page.find('.panel a').getAttribute('href')).toBe('/livestock/99?via=map');
+  });
+
+  it('remembers whether animals are shown and where the map was', async () => {
+    page = await loaded();
+
+    page.find('.controls input[type="checkbox"]').click();
+    await page.settle();
+
+    expect(page.markers()).toHaveLength(0);
+    expect(TestBed.inject(MapViewMemory).showAnimals).toBe(false);
+  });
+});

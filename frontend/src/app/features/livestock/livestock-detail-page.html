@@ -1,6 +1,12 @@
-<a class="back" routerLink="/livestock" [queryParams]="listParams()">
-  <span aria-hidden="true">←</span> Back to livestock
-</a>
+@if (fromMap()) {
+  <a class="back" routerLink="/map" [queryParams]="mapParams()">
+    <span aria-hidden="true">←</span> Back to the farm map
+  </a>
+} @else {
+  <a class="back" routerLink="/livestock" [queryParams]="listParams()">
+    <span aria-hidden="true">←</span> Back to livestock
+  </a>
+}
 
 <app-page-header [heading]="heading()" [description]="description()" />
 

@@ -1,0 +1,47 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Infrastructure.Monitoring;
+
+namespace PastureTrack.Api.Features.Map;
+
+/// <summary>Reads for the farm map. Nothing here changes data.</summary>
+public static class MapEndpoints
+{
+    public static IServiceCollection AddMap(this IServiceCollection services)
+    {
+        services.AddOptions<MapSettings>()
+            .BindConfiguration(MapSettings.Section)
+            .Validate(
+                settings => settings.IsValid(),
+                "Map settings are invalid: use https addresses, give attribution for a tile address, "
+                + "and a maximum zoom from 1 to 22.")
+            .ValidateOnStart();
+        return services.AddScoped<GetMapPositionsHandler>();
+    }
+
+    public static IEndpointRouteBuilder MapFarmMap(this IEndpointRouteBuilder routes)
+    {
+        routes.MapGet("/api/v1/map/positions", async Task<Ok<MapPositionsResponse>> (
+                GetMapPositionsHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithTags("Map")
+            .WithName("GetMapPositions")
+            .WithSummary("The current position of every animal in the herd that has one")
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        routes.MapGet("/api/v1/config", Ok<ConfigResponse> (
+                IOptions<MapSettings> map, IOptions<MonitoringSettings> monitoring) =>
+            {
+                var tiles = map.Value;
+                return TypedResults.Ok(new ConfigResponse(
+                    tiles.TileUrl.Length == 0
+                        ? null
+                        : new MapTiles(tiles.TileUrl, tiles.Attribution, tiles.AttributionUrl, tiles.MaxZoom),
+                    monitoring.Value.MapRefreshSeconds));
+            })
+            .WithTags("Configuration")
+            .WithName("GetConfig")
+            .WithSummary("The background map and how often to refresh it");
+        return routes;
+    }
+}

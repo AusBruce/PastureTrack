@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Infrastructure.Persistence;
@@ -25,6 +27,11 @@ public sealed class LivestockDetailTests : LivestockApiFixture
     private Paddock _south = null!;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    // These are about silence, ownership and the stored stale mark, over hours. Freshness by age has
+    // its own tests (FreshnessTests), so the window is held wide open here.
+    protected override void Configure(IWebHostBuilder builder) =>
+        builder.UseSetting("Monitoring:LocationFreshnessMinutes", "1440");
 
     protected override async Task ArrangeAsync()
     {
@@ -425,7 +432,7 @@ public sealed class LivestockDetailTests : LivestockApiFixture
 
         await using var context = new PastureTrackDbContext(options.Options);
 
-        var during = await new GetLivestockHandler(context, new FixedTimeProvider(Now)).HandleAsync(animal.Id, Token);
+        var during = await new GetLivestockHandler(context, new FixedTimeProvider(Now), Options.Create(new MonitoringSettings())).HandleAsync(animal.Id, Token);
 
         Assert.True(writer.Wrote);
         Assert.NotNull(during);

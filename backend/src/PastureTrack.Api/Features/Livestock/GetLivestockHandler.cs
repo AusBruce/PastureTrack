@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Domain;
 
 namespace PastureTrack.Api.Features.Livestock;
 
 /// <summary>Reads one animal, archived or not, with its current assignments, location and alerts.</summary>
-public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvider clock)
+public sealed class GetLivestockHandler(
+    PastureTrackDbContext context, TimeProvider clock, IOptions<MonitoringSettings> settings)
 {
     /// <summary>Null when there is no such animal.</summary>
     public async Task<LivestockDetailResponse?> HandleAsync(long id, CancellationToken cancellationToken)
@@ -73,23 +76,23 @@ public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvi
             .Select(a => new { a.Id, a.Type, a.RaisedAt, a.AcknowledgedAt })
             .ToListAsync(cancellationToken);
 
+        var cutoff = ConnectivityPolicy.Cutoff(now, animal.OfflineMinutes);
         var status = CollarConnectivity.StatusOf(
-            animal.DeviceId is not null,
-            animal.LastReceivedAt,
-            animal.AssignedAt,
-            ConnectivityPolicy.Cutoff(now, animal.OfflineMinutes));
+            animal.DeviceId is not null, animal.LastReceivedAt, animal.AssignedAt, cutoff);
+        Connectivity? connectivity = animal.DeviceId is null
+            ? null
+            : ConnectivityPolicy.StatusOf(animal.LastReceivedAt, animal.AssignedAt, cutoff);
 
-        // BR-013: current only if the collar worn now recorded it and is still being heard from.
+        // BR-013: current only if the collar worn now recorded it, recently, and is still heard from.
         var location = reading is null
             ? null
             : new LivestockLocation(
                 reading.Latitude,
                 reading.Longitude,
                 reading.RecordedAt,
-                IsStale: animal.LocationStale
-                    || status != CollarStatus.Online
-                    || reading.DeviceId != animal.DeviceId
-                    || reading.RecordedAt < animal.AssignedAt);
+                IsStale: reading.DeviceId != animal.DeviceId
+                    || LocationPolicy.IsStale(animal.LocationStale, connectivity, reading.RecordedAt,
+                        animal.AssignedAt, now, settings.Value.LocationFreshness));
 
         return new LivestockDetailResponse(
             animal.Id,

@@ -21,6 +21,17 @@ const answer: HttpInterceptorFn = (request) => {
   const bodies: Record<string, unknown> = {
     '/api/v1/capabilities': { livestockWrites: true, deviceWrites: true, assignmentWrites: true },
     '/api/v1/dashboard': SUMMARY,
+    '/api/v1/config': { tiles: null, refreshSeconds: 10 },
+    '/api/v1/map/positions': {
+      dataSetId: 'test',
+      asOfRevision: 0,
+      timeZone: 'UTC',
+      generatedAt: '2027-01-15T03:00:00Z',
+      freshnessMinutes: 5,
+      activeAnimals: 0,
+      withoutLocation: 0,
+      items: [],
+    },
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],
     '/api/v1/devices': { ...EMPTY_LIST, timeZone: 'UTC' },

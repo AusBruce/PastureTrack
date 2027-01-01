@@ -60,5 +60,5 @@ public sealed record DeviceDetailResponse(
 /// <param name="Latitude">WGS 84.</param>
 /// <param name="Longitude">WGS 84.</param>
 /// <param name="RecordedAt">When the collar recorded the position.</param>
-/// <param name="Freshness">Stale, or Unknown. No position is reported as current while Q3 is open.</param>
+/// <param name="Freshness">Current or Stale (proposed, Q3).</param>
 public sealed record DeviceLocation(double Latitude, double Longitude, DateTime RecordedAt, string Freshness);

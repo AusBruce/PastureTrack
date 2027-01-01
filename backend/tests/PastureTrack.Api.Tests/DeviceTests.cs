@@ -26,6 +26,11 @@ public sealed class DeviceTests : LivestockApiFixture
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    // These are about silence, ownership and the stored stale mark, over hours. Freshness by age has
+    // its own tests (FreshnessTests), so the window is held wide open here.
+    protected override void Configure(IWebHostBuilder builder) =>
+        builder.UseSetting("Monitoring:LocationFreshnessMinutes", "1440");
+
     protected override async Task ArrangeAsync()
     {
         await using var context = Context();
@@ -196,7 +201,7 @@ public sealed class DeviceTests : LivestockApiFixture
     }
 
     [Theory]
-    [InlineData(15 * 60, "Online", "Unknown")]
+    [InlineData(15 * 60, "Online", "Current")]
     [InlineData((15 * 60) + 1, "Offline", "Stale")]
     [Trait("Rule", "BR-007")]
     [Trait("Rule", "BR-013")]
@@ -245,11 +250,11 @@ public sealed class DeviceTests : LivestockApiFixture
         var detail = await GetAsync(collar);
 
         Assert.Equal("Online", detail.Connectivity);
-        Assert.Equal(new DeviceLocation(-37.002, 145.005, Now.AddHours(-2), "Unknown"), detail.LastLocation);
+        Assert.Equal(new DeviceLocation(-37.002, 145.005, Now.AddHours(-2), "Current"), detail.LastLocation);
     }
 
     [Theory]
-    [InlineData(15 * 60, "Unknown")]
+    [InlineData(15 * 60, "Current")]
     [InlineData((15 * 60) + 1, "Stale")]
     [Trait("Rule", "BR-013")]
     public async Task AnUnwornCollarThatWentSilentStaysStaleAfterUploadingOlderReadings(
@@ -287,7 +292,7 @@ public sealed class DeviceTests : LivestockApiFixture
         await ReportAsync(collar, null, TimeSpan.FromMinutes(1), latitude: -37.002);
         var detail = await GetAsync(collar);
 
-        Assert.Equal((-37.002, "Unknown"), (detail.LastLocation?.Latitude, detail.LastLocation?.Freshness));
+        Assert.Equal((-37.002, "Current"), (detail.LastLocation?.Latitude, detail.LastLocation?.Freshness));
     }
 
     [Fact]
@@ -306,7 +311,7 @@ public sealed class DeviceTests : LivestockApiFixture
 
         Assert.Equal("LV-2", detail.Livestock?.Identifier);
         Assert.Equal(-37.001, detail.LastLocation?.Latitude);
-        Assert.Equal("Unknown", detail.LastLocation?.Freshness);
+        Assert.Equal("Current", detail.LastLocation?.Freshness);
 
         // The mark belongs to the reading, so it still applies although the collar has moved on.
         await MarkStaleAsync(first);

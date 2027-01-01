@@ -76,6 +76,10 @@ export class LivestockDetailPage {
   private readonly resource = inject(LivestockApi).detailResource(this.id);
   private readonly capabilities = inject(CapabilitiesApi).resource();
 
+  /** Where the visit began, so that the way back leads there. */
+  protected readonly fromMap = computed(() => this.queryParams().get('via') === 'map');
+  protected readonly mapParams = computed(() => ({ animal: this.id() }));
+
   /** What a form has just saved. It travels with the navigation, so a refresh does not repeat it. */
   private readonly arrival = inject(Router).currentNavigation()?.extras.info as
     Partial<Saved & ReturnFocus> | undefined;

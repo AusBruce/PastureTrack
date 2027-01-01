@@ -1,0 +1,150 @@
+<app-page-header
+  heading="Farm map"
+  description="Where the herd was last seen. All positions are simulated."
+/>
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (positions(); as positions) {
+  @if (failed()) {
+    <p class="notice warning">
+      Positions could not be refreshed. Those shown were read at
+      {{ positions.generatedAt | farmTime: positions.timeZone }} and may be out of date.
+    </p>
+  }
+  @if (tilesFailed()) {
+    <p class="notice">
+      The background map could not be loaded. Positions and the lists below still work.
+    </p>
+  }
+
+  <div class="bar">
+    <p class="counts">
+      <strong>{{ positions.items.length }}</strong> of {{ positions.activeAnimals }} animals shown.
+      <strong>{{ positions.withoutLocation }}</strong> not shown: no known location.
+      <strong>{{ staleCount() }}</strong> with a stale location.
+    </p>
+    <div class="controls">
+      <label class="check">
+        <input type="checkbox" [checked]="showAnimals()" (change)="toggleAnimals()" />
+        Animals
+      </label>
+      <button matButton="outlined" type="button" (click)="resetView()">Reset view</button>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="refreshing()"
+        disabledInteractive
+        (click)="refresh()"
+      >
+        {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  @if (positions.activeAnimals === 0) {
+    <p class="notice">There are no animals in the herd yet.</p>
+  }
+
+  <div class="layout" [class.with-panel]="selectedId() !== null">
+    <div #mapRegion class="map" tabindex="-1">
+      <app-map-canvas
+        label="Farm map. Arrow keys pan and plus or minus zoom. The same animals are listed below."
+        [tiles]="tiles()"
+        [points]="points()"
+        [selectedId]="selectedId()"
+        [showPoints]="showAnimals()"
+        [initialView]="initialView"
+        (picked)="selectFromMap($event)"
+        (viewChanged)="rememberView($event)"
+        (tilesFailed)="tilesFailed.set($event)"
+      />
+    </div>
+
+    @if (selectedId() !== null) {
+      <section
+        class="panel"
+        aria-labelledby="panel-heading"
+        tabindex="-1"
+        (keydown.escape)="closePanel()"
+      >
+        <div class="panel-top">
+          <h2 #panelHeading id="panel-heading" tabindex="-1">
+            {{ selected()?.identifier ?? 'Animal not on the map' }}
+          </h2>
+          <button matButton="text" type="button" (click)="closePanel()">Close</button>
+        </div>
+        @if (selected(); as animal) {
+          <p class="sub">{{ animal.name ?? 'Name unavailable' }} · {{ animal.type }}</p>
+          <p class="state" [class.stale]="animal.isStale">
+            <app-location-shape [stale]="animal.isStale" />
+            <strong>{{ animal.isStale ? 'Stale location.' : 'Current location.' }}</strong>
+            @if (animal.isStale) {
+              The animal may no longer be here.
+            }
+          </p>
+          <dl>
+            <dt>Last reading</dt>
+            <dd>
+              <time [attr.datetime]="animal.recordedAt">{{
+                animal.recordedAt | farmTime: positions.timeZone
+              }}</time>
+            </dd>
+            <dt>Position</dt>
+            <dd>{{ animal.latitude.toFixed(6) }}, {{ animal.longitude.toFixed(6) }}</dd>
+            <dt>Collar</dt>
+            <dd>{{ animal.collarIdentifier ?? 'None' }}</dd>
+            <dt>Connectivity</dt>
+            <dd><app-collar-status-badge [status]="animal.collarStatus" /></dd>
+          </dl>
+          <div class="links">
+            <a
+              matButton="filled"
+              [routerLink]="['/livestock', animal.id]"
+              [queryParams]="{ via: 'map' }"
+            >
+              View details
+            </a>
+          </div>
+        } @else {
+          <p>
+            It has no known location, or is no longer in the herd.
+            <a [routerLink]="['/livestock', selectedId()]" [queryParams]="{ via: 'map' }">
+              Open its record
+            </a>
+          </p>
+        }
+      </section>
+    }
+  </div>
+
+  <ul class="legend" aria-label="Map legend">
+    <li><app-location-shape [stale]="false" /> Current location</li>
+    <li>
+      <app-location-shape [stale]="true" /> Stale location: older than
+      {{ positions.freshnessMinutes }} minutes, or not confirmed by a collar being heard from
+    </li>
+  </ul>
+
+  <app-animal-list
+    [animals]="positions.items"
+    [selectedId]="selectedId()"
+    [timeZone]="positions.timeZone"
+    (picked)="selectFromList($event)"
+  />
+} @else if (failed()) {
+  <div class="notice error">
+    <p role="alert">The farm map could not be loaded. Check the connection and retry.</p>
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="refreshing()"
+      disabledInteractive
+      (click)="refresh()"
+    >
+      {{ refreshing() ? 'Retrying…' : 'Retry' }}
+    </button>
+  </div>
+} @else {
+  <p class="notice" aria-hidden="true">Loading the farm map…</p>
+}
