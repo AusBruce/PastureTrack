@@ -98,6 +98,16 @@ public sealed class Livestock
         return true;
     }
 
+    /// <summary>
+    /// A collar was put on or taken off. A held location no longer says where the animal is now
+    /// (BR-013), and what is shown about the animal has changed either way.
+    /// </summary>
+    public void RecordCollarChange(long liveRevision)
+    {
+        LocationStale = LastLocationRecordedAt is not null;
+        LiveRevision = liveRevision;
+    }
+
     /// <summary>Keeps the last location and marks it as out of date (BR-013).</summary>
     public void MarkLocationStale(long liveRevision)
     {

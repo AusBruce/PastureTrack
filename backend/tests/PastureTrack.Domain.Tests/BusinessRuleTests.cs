@@ -179,6 +179,19 @@ public sealed class AssignmentTests
     }
 
     [Fact]
+    [Trait("Rule", "BR-004")]
+    public void A_reading_between_two_wearers_belongs_to_neither()
+    {
+        var first = new DeviceAssignment(1, 42, Start.AddHours(8));
+        first.End(Start.AddHours(12));
+        DeviceAssignment[] history = [first, new(1, 77, Start.AddHours(13))];
+
+        long? At(int hour, int minute) => DeviceAssignment.WearerAt(history, Start.AddHours(hour).AddMinutes(minute));
+
+        Assert.Equal(new long?[] { 42, null, 77, 77 }, new[] { At(11, 55), At(12, 30), At(13, 0), At(13, 5) });
+    }
+
+    [Fact]
     public void An_assignment_ends_once_and_after_it_starts()
     {
         var assignment = new PaddockAssignment(1, 1, Start);
@@ -263,6 +276,28 @@ public sealed class LatestStateTests
         Assert.False(applied);
         Assert.Equal(-36.7, animal.LastLatitude);
         Assert.True(animal.LocationStale);
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-013")]
+    public void A_collar_change_makes_a_held_location_stale_without_counting_as_a_user_edit()
+    {
+        var animal = new Livestock(1, "LV-1", LivestockType.Sheep);
+        animal.ApplyLocation(new GeoCoordinate(-36.7, 144.2), Noon, 1);
+
+        animal.RecordCollarChange(2);
+
+        Assert.Equal((true, 2L, -36.7, 0), (animal.LocationStale, animal.LiveRevision, animal.LastLatitude, animal.Version));
+    }
+
+    [Fact]
+    public void A_collar_change_stamps_an_animal_that_has_no_location()
+    {
+        var animal = new Livestock(1, "LV-1", LivestockType.Sheep);
+
+        animal.RecordCollarChange(3);
+
+        Assert.Equal((false, 3L), (animal.LocationStale, animal.LiveRevision));
     }
 
     [Fact]
