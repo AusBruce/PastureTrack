@@ -123,6 +123,7 @@ const failureKindOf = (error: unknown): AssignmentFailure['kind'] =>
     </mat-dialog-actions>
   `,
   styles: `
+    h2,
     mat-dialog-content {
       overflow-wrap: anywhere;
     }
