@@ -159,7 +159,7 @@ One guard at the start of the API pipeline, before routing.
 **Other rules**
 
 7. `GET` endpoints never change data, and HTTP method override is not enabled.
-8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In public mode the simulator starts from configuration; its control endpoints are refused.
+8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In public mode the simulator is to start from configuration (PT-035; today it only starts on command); its control endpoints are refused.
 9. The interface reads the mode from `GET /api/v1/config`, hides change actions and shows a banner. This is presentation, not protection.
 10. Backend tests [cover every external write surface](testing-strategy.md#read-only-mode-da-001).
 

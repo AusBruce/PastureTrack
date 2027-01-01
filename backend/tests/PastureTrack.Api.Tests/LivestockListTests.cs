@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -37,10 +38,19 @@ public abstract class LivestockApiFixture : IAsyncLifetime
     /// <summary>A second client of the same application, whose traffic passes through the handler.</summary>
     internal HttpClient ClientThrough(DelegatingHandler handler) => _host!.CreateDefaultClient(handler);
 
+    /// <summary>Settings a test class needs the application to start with.</summary>
+    protected virtual void Configure(IWebHostBuilder builder)
+    {
+    }
+
     public async ValueTask InitializeAsync()
     {
-        var host = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-            services => services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now))));
+        var host = _factory.WithWebHostBuilder(builder =>
+        {
+            Configure(builder);
+            builder.ConfigureTestServices(
+                services => services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now)));
+        });
         _host = host;
         Client = host.CreateClient();
         await using (var context = Context())

@@ -99,8 +99,12 @@ public sealed class Livestock
         LiveRevision = liveRevision;
     }
 
-    /// <summary>Applies a position only if it is newer than the one held (BR-013).</summary>
-    public bool ApplyLocation(GeoCoordinate position, DateTime recordedAt, long liveRevision)
+    /// <summary>
+    /// Applies a position only if it is newer than the one held. The stale mark clears only when the
+    /// position is also recent enough to be current (BR-013): a late upload moves the marker, not the mark.
+    /// </summary>
+    public bool ApplyLocation(
+        GeoCoordinate position, DateTime recordedAt, long liveRevision, bool isCurrent = true)
     {
         Utc.Required(recordedAt, nameof(recordedAt));
         if (LastLocationRecordedAt >= recordedAt)
@@ -111,7 +115,7 @@ public sealed class Livestock
         LastLatitude = position.Latitude;
         LastLongitude = position.Longitude;
         LastLocationRecordedAt = recordedAt;
-        LocationStale = false;
+        LocationStale = !isCurrent;
         LiveRevision = liveRevision;
         return true;
     }

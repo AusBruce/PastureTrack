@@ -1,0 +1,200 @@
+@if (id(); as animalId) {
+  <a
+    class="back"
+    [routerLink]="['/livestock', animalId]"
+    [queryParams]="fromMap() ? { via: 'map' } : {}"
+  >
+    <span aria-hidden="true">←</span> Back to the animal
+  </a>
+}
+@if (fromMap()) {
+  <a class="back" routerLink="/map" [queryParams]="{ animal: id() }">Back to the farm map</a>
+}
+
+<app-page-header
+  [heading]="history() ? 'Movement history: ' + history()!.subject.identifier : 'Movement history'"
+  description="Where its collars reported it, in farm time. All positions are simulated."
+/>
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (failure() === 'not-found') {
+  <div class="panel">
+    <p role="alert">This animal could not be found. The address may be wrong or out of date.</p>
+    <a matButton="filled" routerLink="/livestock">Return to the livestock list</a>
+  </div>
+} @else {
+  @if (history()?.subject?.archivedAt; as archivedAt) {
+    <p class="panel">
+      Archived on {{ archivedAt | farmTime: history()!.timeZone }}. Its history is kept.
+    </p>
+  }
+
+  <section class="panel" aria-labelledby="range-heading">
+    <h2 id="range-heading">Range</h2>
+    <form [formGroup]="form" (ngSubmit)="show()">
+      <label>
+        From
+        <input type="datetime-local" formControlName="from" />
+      </label>
+      <label>
+        To
+        <input type="datetime-local" formControlName="to" />
+      </label>
+      <button matButton="filled" type="submit">Show</button>
+      <button matButton="outlined" type="button" (click)="lastDay()">Last 24 hours</button>
+    </form>
+    @if (form.errors?.['backwards']) {
+      <p class="problem" role="alert">The end of the range must not be before its start.</p>
+    } @else if (form.errors?.['tooLong']) {
+      <p class="problem" role="alert">Choose at most 31 days at a time.</p>
+    }
+
+    <button
+      matButton="text"
+      type="button"
+      [attr.aria-expanded]="choosing()"
+      (click)="choosing.set(!choosing())"
+    >
+      {{ choosing() ? 'Keep this animal' : 'Choose another animal' }}
+    </button>
+    @if (choosing()) {
+      <app-record-picker
+        searchLabel="Search animals by ID or name"
+        legend="Animals"
+        emptyMessage="No animals in the herd match."
+        [search]="picker.search()"
+        [items]="picker.items()"
+        [selectedId]="picker.selectedId()"
+        [page]="picker.page()"
+        [total]="picker.total()"
+        [loading]="picker.loading()"
+        [failed]="picker.failed()"
+        (searched)="picker.find($event)"
+        (chosen)="choose($event)"
+        (paged)="picker.page.set($event)"
+        (retry)="picker.reload()"
+      />
+    }
+  </section>
+
+  @if (failure() === 'invalid') {
+    <div class="panel">
+      <p role="alert">That range could not be read. Choose the dates again.</p>
+    </div>
+  } @else if (failure()) {
+    <div class="panel">
+      <p role="alert">
+        {{
+          failure() === 'unreachable'
+            ? 'The server could not be reached. Check the connection and retry.'
+            : 'The server could not load the history. Retry in a moment.'
+        }}
+      </p>
+      <button matButton="filled" type="button" (click)="retry()">Retry</button>
+    </div>
+  } @else if (history(); as history) {
+    @if (history.totalCount === 0) {
+      <p class="panel">
+        No readings were recorded for this animal in this range. Try a wider range.
+      </p>
+    } @else {
+      @if (pageSpan(); as span) {
+        <div class="panel window">
+          <p>
+            Readings {{ span.first }}–{{ span.last }} of {{ span.total }}. The map and lists show
+            these only.
+          </p>
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="history.page <= 1"
+            disabledInteractive
+            (click)="turn(-1)"
+          >
+            Earlier readings
+          </button>
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="history.page >= span.pages"
+            disabledInteractive
+            (click)="turn(1)"
+          >
+            Later readings
+          </button>
+        </div>
+      }
+
+      <app-map-canvas
+        class="map"
+        label="Map of the movement. The same stretches and readings are listed below."
+        [tiles]="tiles()"
+        [areas]="areas()"
+        [tracks]="tracks()"
+      />
+
+      <section class="panel" aria-labelledby="stretches-heading">
+        <h2 id="stretches-heading">Stretches</h2>
+        <p class="sub">
+          A line breaks where nothing was heard for more than {{ history.gapMinutes }} minutes, and
+          where the collar or its assignment changed.
+        </p>
+        <ol>
+          @for (segment of segments(); track segment.start.recordedAt) {
+            <li>
+              @if (segment.after) {
+                <p class="break">
+                  {{ segment.after === 'Gap' ? 'Gap in readings' : 'Collar assignment changed' }}
+                </p>
+              }
+              <strong>{{ segment.start.recordedAt | farmTime: history.timeZone }}</strong>
+              to {{ segment.end.recordedAt | farmTime: history.timeZone }}
+              <span class="sub">
+                {{ segment.points.length }}
+                {{ segment.points.length === 1 ? 'reading' : 'readings' }} from
+                {{ segment.start.deviceIdentifier }}
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="panel" aria-labelledby="readings-heading">
+        <h2 id="readings-heading">Readings</h2>
+        <div class="scroll" tabindex="0" role="group" aria-label="Readings table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Recorded</th>
+                <th scope="col">Latitude</th>
+                <th scope="col">Longitude</th>
+                <th scope="col">Collar</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (point of readings(); track point.recordedAt) {
+                <tr>
+                  <td>{{ point.recordedAt | farmTime: history.timeZone }}</td>
+                  <td>{{ point.latitude.toFixed(6) }}</td>
+                  <td>{{ point.longitude.toFixed(6) }}</td>
+                  <td>{{ point.deviceIdentifier }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <mat-paginator
+          [length]="history.points.length"
+          [pageIndex]="tablePage()"
+          [pageSize]="readingsPageSize"
+          [hidePageSize]="true"
+          aria-label="Pages of readings"
+          (page)="pageReadings($event)"
+        />
+      </section>
+    }
+  } @else {
+    <p class="panel" aria-hidden="true">Loading movement history…</p>
+  }
+}

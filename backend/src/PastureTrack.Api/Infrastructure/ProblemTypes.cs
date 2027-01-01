@@ -15,5 +15,6 @@ public static class ProblemTypes
     public const string AssignmentChanged = "urn:pasturetrack:problem:assignment-changed";
     public const string AssignmentEnded = "urn:pasturetrack:problem:assignment-ended";
     public const string AssignmentTimeConflict = "urn:pasturetrack:problem:assignment-time-conflict";
+    public const string ScenarioNotApplicable = "urn:pasturetrack:problem:scenario-not-applicable";
     public const string DatabaseBusy = "urn:pasturetrack:problem:database-busy";
 }

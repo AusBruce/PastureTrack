@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Domain;
 
 namespace PastureTrack.Api.Features.Devices;
 
 /// <summary>Reads one collar, with its current wearer and where it last reported from.</summary>
-public sealed class GetDeviceHandler(PastureTrackDbContext context, TimeProvider clock)
+public sealed class GetDeviceHandler(
+    PastureTrackDbContext context, TimeProvider clock, IOptions<MonitoringSettings> settings)
 {
     /// <summary>Null when there is no such collar.</summary>
     public async Task<DeviceDetailResponse?> HandleAsync(long id, CancellationToken cancellationToken)
@@ -27,12 +30,13 @@ public sealed class GetDeviceHandler(PastureTrackDbContext context, TimeProvider
         DeviceLocation? location = null;
         if (row is { Latitude: { } latitude, Longitude: { } longitude, RecordedAt: { } recordedAt })
         {
-            // BR-013. Offline is stale, and stays so until a newer position arrives: hearing from the
-            // collar again is not enough. Nothing can show a position to be current while Q3 is open.
+            // BR-013. Offline is stale, and stays so until a recent position arrives: hearing from the
+            // collar again is not enough, and nor is an old position uploaded late.
             var stale = connectivity == Connectivity.Offline
+                || !LocationPolicy.IsCurrent(recordedAt, now, settings.Value.LocationFreshness)
                 || await WentSilentSinceAsync(id, recordedAt, farm.OfflineMinutes, cancellationToken)
                 || await MarkedStaleAsync(id, recordedAt, cancellationToken);
-            location = new DeviceLocation(latitude, longitude, recordedAt, stale ? "Stale" : "Unknown");
+            location = new DeviceLocation(latitude, longitude, recordedAt, stale ? "Stale" : "Current");
         }
 
         return new DeviceDetailResponse(

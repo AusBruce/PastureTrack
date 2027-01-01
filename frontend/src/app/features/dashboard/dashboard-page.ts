@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { DashboardApi } from '../../api/dashboard-api';
 import { EmptyState } from '../../shared/empty-state';
@@ -27,7 +28,15 @@ type CollarTones = Readonly<Record<'online' | 'offline' | 'lowBattery', MetricTo
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [AlertSummary, EmptyState, MatButtonModule, MetricCard, MetricValue, PageHeader],
+  imports: [
+    AlertSummary,
+    EmptyState,
+    MatButtonModule,
+    MetricCard,
+    MetricValue,
+    PageHeader,
+    RouterLink,
+  ],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

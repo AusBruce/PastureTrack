@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
       <div class="body">
         <mat-icon [svgIcon]="icon()" />
         <p>{{ message() }}</p>
+        <ng-content />
       </div>
     </section>
   `,

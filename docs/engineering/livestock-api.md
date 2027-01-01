@@ -122,13 +122,13 @@ The values are illustrative.
 - **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current. `collar.assignmentId` identifies the one shown, for [replacing or removing it](assignments-api.md).
 - **Collar status** is the list's rule (BR-007, A7, Q17).
 - **Location ownership** (BR-004). The position is the newest reading by GPS time among those attributed to this animal when they were stored, from any collar it has worn; ties go to the later receipt, then the later row. The collar's own last position is never used, because it may be a previous wearer's.
-- **Stale** (BR-013, Q13). `isStale` is `false` only if the collar worn now recorded the reading during the current assignment, that collar is online and the animal's stored stale mark is not set. No freshness limit is applied while Q3 is open.
+- **Stale** (BR-013, Q13). `isStale` is `false` only if the collar worn now recorded the reading during the current assignment, that collar is online and the animal's stored stale mark is not set. The reading must also be within the [freshness limit](map-api.md#freshness) (proposed, Q3).
 - **Alerts** are unresolved alerts about the animal, newest first, acknowledged or not (BR-014). Battery and offline alerts belong to collars and are not listed.
 - **Time** is UTC; `timeZone` is the farm's, for display (BR-012).
 
 The handler reads the clock once and makes its queries in one deferred transaction. They use the existing indexes; there is no migration.
 
-The future map (PT-014) is designed around the position stored on the animal, which a late upload from an earlier collar does not move. In that case this view can show a newer, stale reading than the map.
+The [farm map](map-api.md) uses the position stored on the animal, which a late upload from an earlier collar does not move. In that case this view can show a newer, stale reading than the map.
 
 ### In the application
 
@@ -269,9 +269,9 @@ Afterwards the animal is left out of the list, the dashboard total and the colla
 
 ### Limitations
 
-- **Past alerts and movement history** are kept but have no page yet, so that part of AC-020.3 waits for the alert views and PT-017.
-- **The map** (PT-014) does not exist yet; it must leave archived animals out (AC-020.2).
+- **Past alerts** are kept but have no page yet, so that part of AC-020.3 waits for the alert views. [Movement history](map-api.md#get-apiv1livestockidmovements) is shown for archived animals (PT-017).
+- The [map](map-api.md) leaves archived animals out (AC-020.2).
 - **Paddock assignment** has no write yet. PT-019 must refuse an archived animal (AC-020.5).
-- **Telemetry ingestion** (PT-016) must not attribute new readings to an archived animal; ending its assignment means there is no wearer to attribute them to.
+- [Ingestion](telemetry.md#ingestion) gives a new reading no wearer once archiving has ended the assignment, and never moves an archived animal.
 
 Tests: `ArchiveTests.cs`, `livestock-archive.spec.ts`.

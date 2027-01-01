@@ -1,0 +1,254 @@
+<app-page-header
+  heading="Farm map"
+  description="Where the herd was last seen. All positions are simulated."
+/>
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (positions(); as positions) {
+  @if (failed()) {
+    <p class="notice warning">
+      Positions could not be refreshed. Those shown were read at
+      {{ positions.generatedAt | farmTime: positions.timeZone }} and may be out of date.
+    </p>
+  }
+  @if (tilesFailed()) {
+    <p class="notice">
+      The background map could not be loaded. Positions and the lists below still work.
+    </p>
+  }
+
+  <div class="bar">
+    <p class="counts">
+      <strong>{{ positions.items.length }}</strong> of {{ positions.activeAnimals }} animals shown.
+      <strong>{{ positions.withoutLocation }}</strong> not shown: no known location.
+      <strong>{{ staleCount() }}</strong> with a stale location.
+    </p>
+    <div class="controls">
+      <label class="check">
+        <input type="checkbox" [checked]="showAnimals()" (change)="toggleAnimals()" />
+        Animals
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="showPaddocks()" (change)="togglePaddocks()" />
+        Paddocks
+      </label>
+      <button matButton="outlined" type="button" (click)="resetView()">Reset view</button>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="refreshing()"
+        disabledInteractive
+        (click)="refresh()"
+      >
+        {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  @if (paddocksFailed()) {
+    <div class="notice warning">
+      <p>Paddock boundaries could not be loaded.</p>
+      <button matButton="outlined" type="button" (click)="reloadPaddocks()">Retry paddocks</button>
+    </div>
+  } @else if (paddocks()?.length === 0) {
+    <p class="notice">No paddocks are defined, so no boundaries are drawn.</p>
+  }
+
+  @if (positions.activeAnimals === 0) {
+    <p class="notice">There are no animals in the herd yet.</p>
+  }
+
+  <div class="layout" [class.with-panel]="panelOpen()">
+    <div #mapRegion class="map" tabindex="-1">
+      <app-map-canvas
+        label="Farm map. Arrow keys pan and plus or minus zoom. The same animals and paddocks are listed below."
+        [tiles]="tiles()"
+        [points]="points()"
+        [selectedId]="selectedId()"
+        [showPoints]="showAnimals()"
+        [areas]="areas()"
+        [selectedAreaId]="selectedPaddockId()"
+        [showAreas]="showPaddocks()"
+        [ready]="paddocks() !== undefined || paddocksFailed()"
+        [initialView]="initialView"
+        [initialSelection]="initialSelection"
+        (picked)="selectFromMap($event)"
+        (areaPicked)="selectPaddockFromMap($event)"
+        (viewChanged)="rememberView($event)"
+        (tilesFailed)="tilesFailed.set($event)"
+      />
+    </div>
+
+    @if (selectedId() !== null) {
+      <section
+        class="panel"
+        aria-labelledby="panel-heading"
+        tabindex="-1"
+        (keydown.escape)="closePanel()"
+      >
+        <div class="panel-top">
+          <h2 #panelHeading id="panel-heading" tabindex="-1">
+            {{ selected()?.identifier ?? 'Animal not on the map' }}
+          </h2>
+          <button matButton="text" type="button" (click)="closePanel()">Close</button>
+        </div>
+        @if (selected(); as animal) {
+          <p class="sub">{{ animal.name ?? 'Name unavailable' }} · {{ animal.type }}</p>
+          <p class="state" [class.stale]="animal.isStale">
+            <app-location-shape [stale]="animal.isStale" />
+            <strong>{{ animal.isStale ? 'Stale location.' : 'Current location.' }}</strong>
+            @if (animal.isStale) {
+              The animal may no longer be here.
+            }
+          </p>
+          <dl>
+            <dt>Last reading</dt>
+            <dd>
+              <time [attr.datetime]="animal.recordedAt">{{
+                animal.recordedAt | farmTime: positions.timeZone
+              }}</time>
+            </dd>
+            <dt>Position</dt>
+            <dd>{{ animal.latitude.toFixed(6) }}, {{ animal.longitude.toFixed(6) }}</dd>
+            <dt>Collar</dt>
+            <dd>{{ animal.collarIdentifier ?? 'None' }}</dd>
+            <dt>Connectivity</dt>
+            <dd><app-collar-status-badge [status]="animal.collarStatus" /></dd>
+          </dl>
+          <div class="links">
+            <a
+              matButton="filled"
+              [routerLink]="['/livestock', animal.id]"
+              [queryParams]="{ via: 'map' }"
+            >
+              View details
+            </a>
+            <a
+              matButton="outlined"
+              [routerLink]="['/livestock', animal.id, 'movements']"
+              [queryParams]="{ via: 'map' }"
+            >
+              Movement history
+            </a>
+          </div>
+        } @else {
+          <p>
+            It has no known location, or is no longer in the herd.
+            <a [routerLink]="['/livestock', selectedId()]" [queryParams]="{ via: 'map' }">
+              Open its record
+            </a>
+          </p>
+        }
+      </section>
+    }
+
+    @if (selectedPaddockId() !== null) {
+      <section
+        class="panel"
+        aria-labelledby="panel-heading"
+        tabindex="-1"
+        (keydown.escape)="closePanel()"
+      >
+        <div class="panel-top">
+          <h2 #panelHeading id="panel-heading" tabindex="-1">
+            {{ selectedPaddock()?.name ?? 'Paddock not found' }}
+          </h2>
+          <button matButton="text" type="button" (click)="closePanel()">Close</button>
+        </div>
+        @if (selectedPaddock(); as paddock) {
+          <dl>
+            <dt>Assigned animals</dt>
+            <dd>{{ paddock.assignedAnimals }}</dd>
+            <dt>Boundary</dt>
+            <dd>
+              {{ paddock.boundary ? paddock.boundary.length + ' stored vertices' : 'Unavailable' }}
+            </dd>
+          </dl>
+          <p class="sub">
+            Assignment says where an animal is expected to be, not where its collar last placed it.
+          </p>
+          <div class="links">
+            <a matButton="filled" routerLink="/livestock" [queryParams]="{ paddockId: paddock.id }">
+              List these animals
+            </a>
+          </div>
+        } @else if (paddocks()) {
+          <p>No paddock matches this address.</p>
+        }
+      </section>
+    }
+  </div>
+
+  <ul class="legend" aria-label="Map legend">
+    <li><app-location-shape [stale]="false" /> Current location</li>
+    <li>
+      <app-location-shape [stale]="true" /> Stale location: older than
+      {{ positions.freshnessMinutes }} minutes, or not confirmed by a collar being heard from
+    </li>
+  </ul>
+
+  @if (simulatorControl()) {
+    <app-simulator-panel
+      [at]="positions.generatedAt"
+      [collar]="selected()?.collarIdentifier ?? null"
+      (changed)="reloadPositions()"
+    />
+  }
+
+  @if (paddocks(); as paddocks) {
+    @if (paddocks.length) {
+      <section class="paddocks" aria-labelledby="paddock-list-heading">
+        <h2 id="paddock-list-heading">Paddocks</h2>
+        <ul>
+          @for (paddock of paddocks; track paddock.id) {
+            <li>
+              <button
+                type="button"
+                [attr.data-paddock]="paddock.id"
+                [attr.aria-pressed]="paddock.id === selectedPaddockId()"
+                (click)="selectPaddockFromList(paddock.id)"
+              >
+                <span
+                  class="swatch"
+                  aria-hidden="true"
+                  [style.border-color]="areaColours[$index % areaColours.length]"
+                ></span>
+                <span class="name">{{ paddock.name }}</span>
+                <span class="sub-count">
+                  {{ paddock.assignedAnimals }}
+                  {{ paddock.assignedAnimals === 1 ? 'animal' : 'animals' }} assigned
+                  @if (!paddock.boundary) {
+                    · boundary unavailable
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
+  <app-animal-list
+    [animals]="positions.items"
+    [selectedId]="selectedId()"
+    [timeZone]="positions.timeZone"
+    (picked)="selectFromList($event)"
+  />
+} @else if (failed()) {
+  <div class="notice error">
+    <p role="alert">The farm map could not be loaded. Check the connection and retry.</p>
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="refreshing()"
+      disabledInteractive
+      (click)="refresh()"
+    >
+      {{ refreshing() ? 'Retrying…' : 'Retry' }}
+    </button>
+  </div>
+} @else {
+  <p class="notice" aria-hidden="true">Loading the farm map…</p>
+}

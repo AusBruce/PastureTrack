@@ -25,7 +25,7 @@ const device = (changes: Partial<DeviceDetail> = {}): DeviceDetail => ({
     latitude: -37.1234564,
     longitude: 145.5,
     recordedAt: '2027-01-15T01:00:00Z',
-    freshness: 'Unknown',
+    freshness: 'Current',
   },
   timeZone: 'Australia/Melbourne',
   assignmentId: 31,
@@ -161,14 +161,14 @@ describe('DeviceDetailPage', () => {
     expect(page()).toContain('possibly while another animal wore it');
   });
 
-  it('does not call an old position current although the collar is online', async () => {
+  it('says a position is current when the server does', async () => {
     const { respond, page } = await setup();
 
     await respond();
 
-    expect(page()).toContain('Connectivity: Online');
-    expect(page()).toContain('Freshness unknown.');
+    expect(page()).toContain('Current location.');
     expect(page()).not.toContain('Stale location');
+    expect(page()).not.toContain('Freshness unknown');
   });
 
   it('AC-007.4: marks a stale location in words', async () => {
@@ -185,7 +185,7 @@ describe('DeviceDetailPage', () => {
 
     expect(page()).toContain('Stale location.');
     expect(page()).toContain('Low battery');
-    expect(page()).not.toContain('Freshness unknown');
+    expect(page()).not.toContain('Current location');
   });
 
   it('says what an unassigned, silent collar does not have', async () => {

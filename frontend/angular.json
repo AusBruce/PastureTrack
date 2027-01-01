@@ -27,8 +27,14 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "leaflet.css",
+                "input": "node_modules/leaflet/dist",
+                "output": "leaflet"
               }
             ],
+            "allowedCommonJsDependencies": ["leaflet"],
             "styles": ["node_modules/@fontsource-variable/inter/wght.css", "src/styles.scss"]
           },
           "configurations": {
