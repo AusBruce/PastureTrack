@@ -79,7 +79,25 @@ public sealed class Livestock
         return true;
     }
 
+    /// <summary>
+    /// Takes the animal out of the herd. The first time is kept and nothing is restored (Q11).
+    /// A held location no longer says where the animal is (BR-013).
+    /// </summary>
     public void Archive(DateTime at) => ArchivedAt ??= Utc.Required(at, nameof(at));
+
+    /// <summary>As above, as a change that live views must see.</summary>
+    public void Archive(DateTime at, long liveRevision)
+    {
+        Utc.Required(at, nameof(at));
+        if (ArchivedAt is not null)
+        {
+            return;
+        }
+
+        ArchivedAt = at;
+        LocationStale = LastLocationRecordedAt is not null;
+        LiveRevision = liveRevision;
+    }
 
     /// <summary>Applies a position only if it is newer than the one held (BR-013).</summary>
     public bool ApplyLocation(GeoCoordinate position, DateTime recordedAt, long liveRevision)
@@ -96,6 +114,16 @@ public sealed class Livestock
         LocationStale = false;
         LiveRevision = liveRevision;
         return true;
+    }
+
+    /// <summary>
+    /// A collar was put on or taken off. A held location no longer says where the animal is now
+    /// (BR-013), and what is shown about the animal has changed either way.
+    /// </summary>
+    public void RecordCollarChange(long liveRevision)
+    {
+        LocationStale = LastLocationRecordedAt is not null;
+        LiveRevision = liveRevision;
     }
 
     /// <summary>Keeps the last location and marks it as out of date (BR-013).</summary>

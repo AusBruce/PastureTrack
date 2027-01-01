@@ -9,12 +9,12 @@ import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from './fake-breakpoints';
 
 /** A routed page with a form, and the requests it makes. Needs fake timers. */
-export async function openForm(routes: Routes, url: string) {
+export async function openForm(routes: Routes, url: string, compact = false) {
   TestBed.configureTestingModule({
     providers: [
       appConfig.providers,
       provideRouter(routes),
-      provideFakeBreakpoints(false).provider,
+      provideFakeBreakpoints(compact).provider,
       provideHttpClient(),
       provideHttpClientTesting(),
     ],

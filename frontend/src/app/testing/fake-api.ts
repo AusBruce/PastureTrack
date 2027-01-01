@@ -19,11 +19,16 @@ const EMPTY_LIST = { items: [], page: 1, pageSize: 25, totalCount: 0 };
 
 const answer: HttpInterceptorFn = (request) => {
   const bodies: Record<string, unknown> = {
-    '/api/v1/capabilities': { livestockWrites: true, deviceWrites: true },
+    '/api/v1/capabilities': { livestockWrites: true, deviceWrites: true, assignmentWrites: true },
     '/api/v1/dashboard': SUMMARY,
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],
     '/api/v1/devices': { ...EMPTY_LIST, timeZone: 'UTC' },
+    '/api/v1/device-assignments': {
+      ...EMPTY_LIST,
+      subject: { id: 1, identifier: 'LV-0001', name: null, archivedAt: null },
+      timeZone: 'UTC',
+    },
   };
   return of(new HttpResponse({ body: bodies[request.url] }));
 };

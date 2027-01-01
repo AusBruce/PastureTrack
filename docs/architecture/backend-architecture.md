@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Testing](testing-strategy.md) · [Business rules](../product/business-rules.md)
 
-Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list and detail](../engineering/livestock-api.md) (PT-011, PT-012) with registration and update (PT-030) and the [device list and detail](../engineering/devices-api.md) (PT-013) with registration and label update (PT-032). Everything else is planned.
+Design. Implemented so far: the API skeleton (PT-004) and the domain model, schema, transaction handling and seed data (PT-008, see [database and seeding](../engineering/database-and-seeding.md)) and the [dashboard counts endpoint](../engineering/dashboard-api.md) (PT-009, PT-010) and the [livestock list and detail](../engineering/livestock-api.md) (PT-011, PT-012) with registration and update (PT-030) and the [device list and detail](../engineering/devices-api.md) (PT-013) with registration and label update (PT-032), and [collar assignment](../engineering/assignments-api.md) (PT-033) with [assignment history](../engineering/assignments-api.md#history) (PT-034) and [livestock archiving](../engineering/livestock-api.md#archiving) (PT-031). Everything else is planned.
 
 ## Application structure
 
@@ -263,7 +263,7 @@ With one transaction per batch the write rate is manageable. Growth is the real 
 | Dashboard | `GET /dashboard` (all counts from one read transaction) |
 | Livestock | `GET /livestock`, `GET /livestock/{id}`, `POST /livestock`, `PUT /livestock/{id}`, `POST /livestock/{id}/archive`, `GET /livestock/{id}/movements?from&to` |
 | Devices | `GET /devices`, `GET /devices/{id}`, `POST /devices`, `PUT /devices/{id}` |
-| Device assignments | `GET /device-assignments?livestockId` or `?deviceId`, `POST /device-assignments` (explicit `replaceExisting`), `POST /device-assignments/{id}/end` |
+| Device assignments | `GET /device-assignments?livestockId` or `?deviceId`, `POST /device-assignments` (explicit `replaceExisting` with `expectedAssignmentId`), `POST /device-assignments/{id}/end` |
 | Paddocks | `GET /paddocks`, `POST /paddocks`, `PUT /paddocks/{id}`, `DELETE /paddocks/{id}` |
 | Paddock assignments | `POST /paddock-assignments` (one or many animals), `POST /paddock-assignments/{id}/end` |
 | Map | `GET /map/positions` |

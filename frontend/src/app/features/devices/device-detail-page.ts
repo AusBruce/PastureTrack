@@ -13,8 +13,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
+import { canManageAssignments, canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
 import { DevicesApi } from '../../api/devices-api';
+import type { ReturnFocus } from '../../shared/assignment-command';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
@@ -22,6 +23,13 @@ import { PageHeader } from '../../shared/page-header';
 import { BatteryLevel } from './battery-level';
 import type { Saved } from './device-form';
 import { parseQuery, toParams } from './device-query';
+
+const SAVED_MESSAGES: Record<Saved['saved'], string> = {
+  registered: 'Device registered.',
+  updated: 'Changes saved.',
+  'collar-assigned': 'Collar assigned.',
+  'collar-removed': 'Collar removed.',
+};
 
 /** One collar. The address holds which one, and the list page to go back to. */
 @Component({
@@ -35,6 +43,7 @@ export class DeviceDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+  private readonly collarAction = viewChild('collarAction', { read: ElementRef<HTMLElement> });
   private retryRequested = false;
 
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
@@ -48,15 +57,20 @@ export class DeviceDetailPage {
   private readonly capabilities = inject(CapabilitiesApi).resource();
   protected readonly editable = computed(() => canWriteDevices(this.capabilities));
 
+  protected readonly assignable = computed(() => canManageAssignments(this.capabilities));
+
   /** What a form has just saved. It travels with the navigation, so a refresh does not repeat it. */
-  private readonly arrival = inject(Router).currentNavigation()?.extras.info as Saved | undefined;
+  private readonly arrival = inject(Router).currentNavigation()?.extras.info as
+    Partial<Saved & ReturnFocus> | undefined;
+  /** Set until focus has gone back to the assignment actions after a cancelled change. */
+  private returnFocus = this.arrival?.focus === 'assignment';
   private readonly arrivalId = this.id();
 
   protected readonly savedMessage = computed(() => {
     if (!this.arrival?.saved || this.id() !== this.arrivalId) {
       return '';
     }
-    return this.arrival.saved === 'registered' ? 'Device registered.' : 'Changes saved.';
+    return SAVED_MESSAGES[this.arrival.saved];
   });
 
   protected readonly device = computed(() =>
@@ -111,6 +125,14 @@ export class DeviceDetailPage {
   });
 
   constructor() {
+    afterRenderEffect(() => {
+      const action = this.collarAction()?.nativeElement as HTMLElement | undefined;
+      if (this.returnFocus && action) {
+        this.returnFocus = false;
+        action.focus();
+      }
+    });
+
     // A retry that succeeds, or finds no collar, removes the focused button.
     afterRenderEffect(() => {
       const view = this.view();

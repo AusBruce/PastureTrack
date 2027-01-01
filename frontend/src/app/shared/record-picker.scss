@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  margin-bottom: var(--pt-space-4);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.summary {
+  margin: 0 0 var(--pt-space-2);
+  color: var(--pt-text-secondary);
+}
+
+fieldset {
+  display: grid;
+  gap: var(--pt-space-2);
+  min-width: 0;
+  margin: 0 0 var(--pt-space-3);
+  padding: 0;
+  border: 0;
+}
+
+label {
+  display: flex;
+  gap: var(--pt-space-3);
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: var(--pt-space-3);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-control);
+  cursor: pointer;
+}
+
+// The checked radio button says which is chosen; the border only supports it.
+.selected {
+  border-color: var(--pt-secondary);
+}
+
+input[type='radio'] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.125rem 0 0;
+  accent-color: var(--pt-secondary);
+}
+
+.detail {
+  display: block;
+  color: var(--pt-text-secondary);
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pt-space-3);
+}

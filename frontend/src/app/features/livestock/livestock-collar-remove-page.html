@@ -1,0 +1,94 @@
+<a class="back" [routerLink]="detailLink()" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> {{ id() === null ? 'Back to livestock' : 'Back to the animal' }}
+</a>
+
+<app-page-header
+  heading="Remove collar"
+  [description]="
+    animal()
+      ? animal()!.identifier + ' · ' + (animal()!.name ?? 'Name unavailable')
+      : 'Take the collar off one animal.'
+  "
+/>
+
+<div #content class="content" tabindex="-1" role="region" aria-label="Collar assignment">
+  @switch (view()) {
+    @case ('loading') {
+      <p class="panel" role="status">Loading the animal…</p>
+    }
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This animal could not be found. The address may be wrong or out of date.</p>
+        <a matButton="filled" routerLink="/livestock" [queryParams]="listParams()">
+          Return to the livestock list
+        </a>
+      </div>
+    }
+    @case ('unavailable') {
+      <p class="panel" role="status">
+        Changing collar assignments is not available on this server.
+      </p>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">This page could not be loaded. Check the connection.</p>
+        <button matButton="filled" (click)="retry()">Retry</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (animal(); as animal) {
+        @if (command.failure(); as failure) {
+          <app-assignment-problem
+            [failure]="failure"
+            [saved]="appearsSaved()"
+            [checking]="record.isLoading()"
+            (review)="reviewAgain()"
+          />
+        }
+
+        <div class="panel">
+          @if (animal.collar; as collar) {
+            <dl>
+              <dt>Animal</dt>
+              <dd>{{ animal.identifier }} · {{ animal.name ?? 'Name unavailable' }}</dd>
+              <dt>Collar</dt>
+              <dd>{{ collar.identifier }} · {{ collar.label ?? 'No label' }}</dd>
+            </dl>
+            <ul>
+              <li>Monitoring of this animal stops.</li>
+              <li>Its last location is marked stale.</li>
+              <li>Assignment history is kept. Alerts are not changed.</li>
+            </ul>
+          } @else {
+            <p>This animal has no collar.</p>
+          }
+          <div class="actions">
+            @if (animal.collar && !command.failure()) {
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="command.submitting() || record.isLoading()"
+                disabledInteractive
+                (click)="confirm()"
+              >
+                {{ command.submitting() ? 'Removing…' : 'Remove collar' }}
+              </button>
+            }
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="command.submitting()"
+              disabledInteractive
+              (click)="cancel()"
+            >
+              {{ animal.collar ? 'Cancel' : 'Return to the animal' }}
+            </button>
+          </div>
+          <p class="pt-visually-hidden" role="status">
+            {{ command.submitting() ? 'Removing.' : '' }}
+          </p>
+        </div>
+      }
+    }
+  }
+</div>

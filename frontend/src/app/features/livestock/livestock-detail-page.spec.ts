@@ -29,6 +29,8 @@ const animal = (changes: Partial<LivestockDetail> = {}): LivestockDetail => ({
     status: 'Online',
     batteryPercent: 78,
     lastReceivedAt: '2027-01-15T03:00:00Z',
+    assignmentId: 31,
+    label: null,
   },
   lastLocation: {
     latitude: -37.1234564,
@@ -219,6 +221,8 @@ describe('LivestockDetailPage', () => {
           status: 'AwaitingFirstSignal',
           batteryPercent: null,
           lastReceivedAt: null,
+          assignmentId: 31,
+          label: null,
         },
       }),
     );
@@ -241,6 +245,8 @@ describe('LivestockDetailPage', () => {
           status: 'Offline',
           batteryPercent: 0,
           lastReceivedAt: '2027-01-15T01:00:00Z',
+          assignmentId: 31,
+          label: null,
         },
         lastLocation: full.lastLocation && { ...full.lastLocation, isStale: true },
       }),

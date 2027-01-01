@@ -2,7 +2,7 @@
 
 Related: [Product requirements](product-requirements.md) · [Glossary](glossary.md)
 
-These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain model and database (PT-008); BR-001 and BR-002 also apply to registration (PT-030, PT-032). BR-006 and BR-007 are applied to the dashboard's collar counts (PT-010), without alerts or scheduled detection; the others are not implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
+These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain model and database (PT-008); BR-001 and BR-002 also apply to registration (PT-030, PT-032), and BR-003, BR-004 and BR-012 to collar assignment and history (PT-033, PT-034); archiving (PT-031) applies BR-001, BR-003, BR-005 and BR-012; BR-004 attribution of new readings comes with ingestion. BR-006 and BR-007 are applied to the dashboard's collar counts (PT-010), without alerts or scheduled detection; the others are not implemented. Edge-case decisions that go beyond a rule's wording are proposals for review; see the assumptions and open questions in the product requirements.
 
 ## Summary
 

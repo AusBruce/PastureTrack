@@ -31,6 +31,7 @@ internal static class DeviceRows
             Longitude = device.LastLongitude,
             RecordedAt = device.LastRecordedAt,
             AssignedAt = (DateTime?)worn.StartedAt,
+            AssignmentId = (long?)worn.Id,
             AnimalId = (long?)animal.Id,
             AnimalIdentifier = animal.Identifier,
             AnimalName = animal.Name,
@@ -74,6 +75,8 @@ internal sealed class DeviceRow
     public DateTime? RecordedAt { get; init; }
 
     public DateTime? AssignedAt { get; init; }
+
+    public long? AssignmentId { get; init; }
 
     public long? AnimalId { get; init; }
 

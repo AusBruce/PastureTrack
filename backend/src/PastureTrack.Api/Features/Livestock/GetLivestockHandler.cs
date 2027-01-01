@@ -44,9 +44,11 @@ public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvi
                 PaddockName = paddock.Name,
                 DeviceId = (long?)device.Id,
                 device.DeviceIdentifier,
+                device.Label,
                 device.LastBatteryPercent,
                 device.LastReceivedAt,
                 AssignedAt = (DateTime?)worn.StartedAt,
+                AssignmentId = (long?)worn.Id,
             }).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
 
         if (animal is null)
@@ -100,7 +102,13 @@ public sealed class GetLivestockHandler(PastureTrackDbContext context, TimeProvi
             animal.PaddockId is { } paddockId ? new LivestockPaddock(paddockId, animal.PaddockName!) : null,
             animal.DeviceId is { } deviceId
                 ? new LivestockCollar(
-                    deviceId, animal.DeviceIdentifier!, status, animal.LastBatteryPercent, animal.LastReceivedAt)
+                    deviceId,
+                    animal.DeviceIdentifier!,
+                    status,
+                    animal.LastBatteryPercent,
+                    animal.LastReceivedAt,
+                    animal.AssignmentId!.Value,
+                    animal.Label)
                 : null,
             location,
             [.. alerts.Select(a => new LivestockAlert(a.Id, a.Type.ToString(), a.RaisedAt, a.AcknowledgedAt))]);

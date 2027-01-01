@@ -24,6 +24,27 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/livestock/livestock-edit-page').then((m) => m.LivestockEditPage),
   },
+  ...(['assign', 'replace'] as const).map((mode) => ({
+    path: `livestock/:id/collar/${mode}`,
+    title: mode === 'assign' ? 'Assign collar' : 'Replace collar',
+    data: { mode },
+    loadComponent: () =>
+      import('./features/livestock/livestock-collar-page').then((m) => m.LivestockCollarPage),
+  })),
+  {
+    path: 'livestock/:id/collar/remove',
+    title: 'Remove collar',
+    loadComponent: () =>
+      import('./features/livestock/livestock-collar-remove-page').then(
+        (m) => m.LivestockCollarRemovePage,
+      ),
+  },
+  {
+    path: 'livestock/:id/history',
+    title: 'Collar history',
+    loadComponent: () =>
+      import('./features/livestock/livestock-history-page').then((m) => m.LivestockHistoryPage),
+  },
   {
     path: 'livestock/:id',
     title: 'Livestock detail',
@@ -46,6 +67,24 @@ export const routes: Routes = [
     title: 'Edit device',
     loadComponent: () =>
       import('./features/devices/device-edit-page').then((m) => m.DeviceEditPage),
+  },
+  {
+    path: 'devices/:id/assign',
+    title: 'Assign to an animal',
+    loadComponent: () =>
+      import('./features/devices/device-assign-page').then((m) => m.DeviceAssignPage),
+  },
+  {
+    path: 'devices/:id/unassign',
+    title: 'Remove from animal',
+    loadComponent: () =>
+      import('./features/devices/device-unassign-page').then((m) => m.DeviceUnassignPage),
+  },
+  {
+    path: 'devices/:id/history',
+    title: 'Assignment history',
+    loadComponent: () =>
+      import('./features/devices/device-history-page').then((m) => m.DeviceHistoryPage),
   },
   {
     path: 'devices/:id',

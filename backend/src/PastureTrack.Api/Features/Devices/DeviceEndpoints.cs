@@ -3,15 +3,23 @@ using PastureTrack.Api.Infrastructure;
 
 namespace PastureTrack.Api.Features.Devices;
 
+/// <summary>Whether a collar is on an animal now.</summary>
+public enum AssignmentState
+{
+    Unassigned,
+    Assigned,
+}
+
 /// <summary>The query string as sent. Everything is text, so that every error is reported per field.</summary>
-public sealed record DeviceQueryParameters(string? Page, string? PageSize);
+public sealed record DeviceQueryParameters(string? Page, string? PageSize, string? Search, string? Assignment);
 
 /// <summary>A validated list request.</summary>
-public sealed record DeviceQuery(int Page, int PageSize)
+public sealed record DeviceQuery(int Page, int PageSize, string? Search = null, AssignmentState? Assignment = null)
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
     public const int MaxPage = 1_000_000;
+    public const int SearchMaxLength = 100;
 
     public static DeviceQuery? Parse(DeviceQueryParameters raw, out Dictionary<string, string[]> errors)
     {
@@ -19,7 +27,14 @@ public sealed record DeviceQuery(int Page, int PageSize)
         errors = [];
         var page = QueryValues.Number("page", raw.Page, MaxPage, errors) ?? 1;
         var pageSize = QueryValues.Number("pageSize", raw.PageSize, MaxPageSize, errors) ?? DefaultPageSize;
-        return errors.Count > 0 ? null : new DeviceQuery((int)page, (int)pageSize);
+        var search = QueryValues.Blank(raw.Search);
+        if (search?.Length > SearchMaxLength)
+        {
+            errors["search"] = [$"Use at most {SearchMaxLength} characters."];
+        }
+
+        var assignment = QueryValues.Choice<AssignmentState>("assignment", raw.Assignment, errors);
+        return errors.Count > 0 ? null : new DeviceQuery((int)page, (int)pageSize, search, assignment);
     }
 }
 
@@ -46,7 +61,7 @@ public static class DeviceEndpoints
                     : TypedResults.Ok(await handler.HandleAsync(query, cancellationToken));
             })
             .WithName("ListDevices")
-            .WithSummary("Page every collar with its wearer, battery and connectivity")
+            .WithSummary("Search, filter and page the collars with their wearer, battery and connectivity")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         devices.MapGet("/{id:long}", async Task<Results<Ok<DeviceDetailResponse>, ProblemHttpResult>> (

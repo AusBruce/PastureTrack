@@ -9,7 +9,8 @@ public static class LivestockEndpoints
         services.AddScoped<ListLivestockHandler>()
             .AddScoped<GetLivestockHandler>()
             .AddScoped<RegisterLivestockHandler>()
-            .AddScoped<UpdateLivestockHandler>();
+            .AddScoped<UpdateLivestockHandler>()
+            .AddScoped<ArchiveLivestockHandler>();
 
     public static IEndpointRouteBuilder MapLivestock(this IEndpointRouteBuilder routes)
     {
@@ -46,6 +47,7 @@ public static class LivestockEndpoints
             routes.ServiceProvider.GetRequiredService<IConfiguration>()))
         {
             MapWrites(livestock);
+            MapArchive(livestock);
         }
 
         return routes;
@@ -106,6 +108,43 @@ public static class LivestockEndpoints
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
+
+    /// <summary>A JSON body is required, so another web page cannot send this without a preflight.</summary>
+    private static void MapArchive(RouteGroupBuilder livestock) =>
+        livestock.MapPost("/{id:long}/archive", async Task<Results<Ok<ArchivedLivestockResponse>, ValidationProblem, ProblemHttpResult>> (
+                long id,
+                ArchiveLivestockRequest request,
+                ArchiveLivestockHandler handler,
+                CancellationToken cancellationToken) =>
+            {
+                if (request.Version is not >= 0)
+                {
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["version"] = ["Send the version you read."],
+                    });
+                }
+
+                var (outcome, animal) = await handler.HandleAsync(id, request, cancellationToken);
+                return outcome switch
+                {
+                    ArchiveOutcome.Archived => TypedResults.Ok(animal),
+                    ArchiveOutcome.NotFound => NotFound(),
+                    ArchiveOutcome.VersionConflict =>
+                        Conflict(ProblemTypes.VersionConflict, "The animal was changed by someone else"),
+                    ArchiveOutcome.AssignmentChanged => Conflict(
+                        ProblemTypes.AssignmentChanged, "The animal's collar or paddock was changed by someone else"),
+                    _ => Conflict(
+                        ProblemTypes.AssignmentTimeConflict,
+                        "The assignment history is ahead of the server's clock. Try again shortly"),
+                };
+            })
+            .WithName("ArchiveLivestock")
+            .WithSummary("Retire an animal, ending its assignments and resolving its own alerts")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
     private static ProblemHttpResult NotFound() =>
         TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Animal not found");

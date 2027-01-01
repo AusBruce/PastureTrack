@@ -85,7 +85,7 @@ public sealed class DeviceCommandTests : LivestockApiFixture
 
         Assert.Equal(
             new DeviceDetailResponse(created.Id, "col-2001", "Red strap", 0, null, null, false,
-                "AwaitingFirstSignal", null, null, "Australia/Melbourne"),
+                "AwaitingFirstSignal", null, null, "Australia/Melbourne", null),
             await DetailAsync(created.Id));
         var listed = Assert.Single((await ListAsync()).Items, i => i.Id == created.Id);
         Assert.Equal(
@@ -320,7 +320,7 @@ public sealed class DeviceCommandTests : LivestockApiFixture
         Assert.Equal(before, await EverythingElseAsync());
         Assert.Equal(
             new DeviceDetailResponse(id, "COL-2001", "X", 0, null, null, false, "AwaitingFirstSignal", null, null,
-                "Australia/Melbourne"),
+                "Australia/Melbourne", null),
             await DetailAsync(id));
     }
 

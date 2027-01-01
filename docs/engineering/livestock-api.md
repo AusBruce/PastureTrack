@@ -1,6 +1,6 @@
 # Livestock
 
-The list was introduced in PT-011 (FR-005, FR-006), the detail view in PT-012 (AC-005.2 to AC-005.4) and registration and editing in PT-030 (FR-019).
+The list was introduced in PT-011 (FR-005, FR-006), the detail view in PT-012 (AC-005.2 to AC-005.4) registration and editing in PT-030 (FR-019) and archiving in PT-031 (FR-020).
 
 ## Contract
 
@@ -88,6 +88,8 @@ Tests: `LivestockListTests.cs`, `livestock-query.spec.ts`, `livestock-page.spec.
   "collar": {
     "id": 1,
     "identifier": "COL-1001",
+    "label": "Red strap",
+    "assignmentId": 1,
     "status": "Online",
     "batteryPercent": 82,
     "lastReceivedAt": "2026-12-30T12:03:00Z"
@@ -117,7 +119,7 @@ The values are illustrative.
 
 ### Rules
 
-- **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current.
+- **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current. `collar.assignmentId` identifies the one shown, for [replacing or removing it](assignments-api.md).
 - **Collar status** is the list's rule (BR-007, A7, Q17).
 - **Location ownership** (BR-004). The position is the newest reading by GPS time among those attributed to this animal when they were stored, from any collar it has worn; ties go to the later receipt, then the later row. The collar's own last position is never used, because it may be a previous wearer's.
 - **Stale** (BR-013, Q13). `isStale` is `false` only if the collar worn now recorded the reading during the current assignment, that collar is online and the animal's stored stale mark is not set. No freshness limit is applied while Q3 is open.
@@ -142,7 +144,7 @@ Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.sp
 
 ### Availability
 
-There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true }`, or `false` for both; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
+There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`, and the archive route answers `404`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true, "assignmentWrites": true }`, or `false` for all; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
 
 ### Contract
 
@@ -209,3 +211,67 @@ The list query stays in the address through both. A successful save opens the an
 - There is no warning about leaving a form with unsaved changes, and no suggested identifier.
 
 Tests: `LivestockCommandTests.cs`, `livestock-register-page.spec.ts`, `livestock-edit-page.spec.ts`, `save-failure.spec.ts`.
+
+## Archiving
+
+Retires an animal that has left the herd (PT-031, FR-020, AC-020.1 to AC-020.5). Writes are allowed as for [registration](#availability).
+
+### Decision for review (Q10)
+
+This implements the **proposed** answer to Q10: archiving ends the animal's current assignments and resolves its own alerts in one operation, rather than refusing until the assignments are removed. Restoring an animal is not offered (Q11). Nothing is deleted.
+
+### Contract
+
+`POST /api/v1/livestock/{id}/archive` with what the user was shown:
+
+```json
+{ "version": 3, "expectedAssignmentId": 31, "expectedPaddockId": 4 }
+```
+
+A missing or `null` expectation says that the animal had no collar, or no paddock, so leaving one out can never end it unseen. `200`:
+
+```json
+{ "id": 7, "archivedAt": "2027-01-01T02:00:00Z" }
+```
+
+| Status | When | Problem `type` (after `urn:pasturetrack:problem:`) |
+| --- | --- | --- |
+| `400` | `version` is missing or negative, or the body cannot be read | default |
+| `415` | The body is not declared as JSON | default |
+| `404` | Unknown animal | default |
+| `409` | `version` is not the current one | `version-conflict` |
+| `409` | The collar assignment or paddock is not the expected one | `assignment-changed` |
+| `409` | The server's clock is not past the start of an assignment to end | `assignment-time-conflict` |
+| `503` | The database stayed locked through every attempt; `Retry-After: 1`. Nothing was written | `database-busy` |
+
+**Repeating it changes nothing.** An animal that is already archived answers `200` with the original `archivedAt`, whatever the request expects, so a lost answer is safe to resolve.
+
+### What one archive does
+
+All in one `BEGIN IMMEDIATE` transaction, at one server instant in UTC. A failure at any step leaves everything as it was.
+
+| Record | Effect |
+| --- | --- |
+| Animal | `archivedAt` set once; a stored position is marked stale (BR-013); stamped with the new `LiveRevision` |
+| Collar assignment | Ended. The collar is then unassigned and can be used again |
+| Paddock assignment | Ended |
+| Active alerts about the animal | Resolved, because it is no longer monitored. Acknowledgement is not changed (BR-014) |
+| Low battery and offline alerts | Unchanged: they are about the collar |
+| Telemetry, ended assignments, resolved alerts, identifier | Unchanged. The identifier stays reserved (BR-001) |
+
+`Farm.LiveRevision` rises once. `Livestock.Version` does not move, because it counts edits by a user.
+
+Afterwards the animal is left out of the list, the dashboard total and the collar picker's animals. Its detail page stays readable, and it cannot be edited or given a collar.
+
+### In the application
+
+**Archive animal** on the detail page opens a dialog that names the animal, its collar and its paddock and says what will happen. Cancel and Escape close it without sending anything, and focus returns to the button. While the request is out it cannot be dismissed or sent again. After any failure the record is read again and the dialog offers only Close, so another attempt needs a new review.
+
+### Limitations
+
+- **Past alerts and movement history** are kept but have no page yet, so that part of AC-020.3 waits for the alert views and PT-017.
+- **The map** (PT-014) does not exist yet; it must leave archived animals out (AC-020.2).
+- **Paddock assignment** has no write yet. PT-019 must refuse an archived animal (AC-020.5).
+- **Telemetry ingestion** (PT-016) must not attribute new readings to an archived animal; ending its assignment means there is no wearer to attribute them to.
+
+Tests: `ArchiveTests.cs`, `livestock-archive.spec.ts`.
