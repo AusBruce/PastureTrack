@@ -186,6 +186,9 @@ describe('Archiving an animal', () => {
       expect(flat(dialog()?.querySelector('[role="alert"]') ?? null)).toContain(words);
       expect(document.activeElement).toBe(dialog()?.querySelector('[role="alert"]'));
       expect(dialogButtons().map(flat)).toEqual(['Checking…']);
+      // It looks disabled, so it must not act, although it can still be clicked.
+      await press(page, 'Checking…');
+      expect(dialog()).not.toBeNull();
 
       await page.answer('GET', PATH, animal({ version: 4 }));
       await press(page, 'Close');

@@ -134,6 +134,42 @@ describe('LivestockCollarPage', () => {
     expect(page.button('Review')?.getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('sends no page beyond the ends, or while one is loading, from buttons that look disabled', async () => {
+    page = await setup();
+    await page.take('GET', LIST).answer(listOf([collar(1491)], 12));
+
+    // The buttons stay focusable, so they are still clicked.
+    await page.click('Previous');
+    expect(page.open('GET', LIST)).toHaveLength(0);
+
+    page.button('Next')?.focus();
+    await page.click('Next');
+    const second = page.take('GET', LIST);
+    expect(second.params['page']).toBe('2');
+    // The pager stays while the page loads, and the focus stays on it.
+    expect(page.focused()).toBe(page.button('Next'));
+    await page.click('Next');
+    await page.click('Previous');
+    expect(page.open('GET', LIST)).toHaveLength(0);
+
+    await second.answer(listOf([collar(1501)], 12));
+    await page.click('Next');
+    expect(page.open('GET', LIST)).toHaveLength(0);
+    expect(page.text('label strong')).toEqual(['COL-1501']);
+  });
+
+  it('keeps the failure on screen while the records are still being read again', async () => {
+    page = await setup();
+    await page.offer();
+    await page.review();
+    await page.click('Assign collar');
+    await page.answer('POST', COMMAND, problem('device-already-assigned'), 409);
+
+    await page.click('Checking…');
+
+    expect(page.page()).toContain('That collar is now on an animal.');
+  });
+
   it('searches once typing stops, and abandons the search it supersedes', async () => {
     page = await setup();
     await page.offer();

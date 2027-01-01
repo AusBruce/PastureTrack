@@ -4,8 +4,10 @@ import {
   computed,
   effect,
   input,
+  linkedSignal,
   OnInit,
   output,
+  ResourceStatus,
   signal,
   untracked,
 } from '@angular/core';
@@ -43,7 +45,16 @@ export function pickerState<T extends PickerItem>(
     stream: ({ params }) => load(params.search, params.page),
   });
   const items = computed(() => (results.hasValue() ? results.value().items : []));
-  const total = computed(() => (results.hasValue() ? results.value().totalCount : 0));
+  /** Kept while another page loads, so that the pager, and the focus on it, stay. */
+  const total = linkedSignal<ResourceStatus, number>({
+    source: results.status,
+    computation: (status, previous) => {
+      if (results.hasValue()) {
+        return results.value().totalCount;
+      }
+      return status === 'error' ? 0 : (previous?.value ?? 0);
+    },
+  });
 
   // A page that has emptied, as others take its records, moves to the last one.
   effect(() => {
@@ -117,6 +128,14 @@ export class RecordPicker implements OnInit {
 
   ngOnInit(): void {
     this.term.setValue(this.search(), { emitEvent: false });
+  }
+
+  /** A button that looks disabled stays focusable, so it still receives clicks and Enter. */
+  protected turn(step: -1 | 1): void {
+    const page = this.page() + step;
+    if (!this.disabled() && !this.loading() && page >= 1 && page <= this.pages()) {
+      this.paged.emit(page);
+    }
   }
 
   protected readonly pages = computed(() => Math.ceil(this.total() / PICKER_PAGE_SIZE));

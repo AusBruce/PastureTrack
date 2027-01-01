@@ -75,7 +75,7 @@ import { AssignmentFailure } from './assignment-failure';
         type="button"
         [disabled]="checking()"
         disabledInteractive
-        (click)="review.emit()"
+        (click)="reviewAgain()"
       >
         {{ checking() ? 'Checking…' : 'Review again' }}
       </button>
@@ -99,6 +99,13 @@ export class AssignmentProblem {
       this.failure();
       this.panel().nativeElement.focus();
     });
+  }
+
+  /** The button stays focusable while it looks disabled, so a click has to be refused here. */
+  protected reviewAgain(): void {
+    if (!this.checking()) {
+      this.review.emit();
+    }
   }
 
   protected wearer() {

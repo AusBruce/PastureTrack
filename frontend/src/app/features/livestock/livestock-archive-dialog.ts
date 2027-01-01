@@ -197,7 +197,8 @@ export class LivestockArchiveDialog {
   }
 
   protected close(): void {
-    if (!this.submitting()) {
+    // As the button shows: not while sending, nor while "Checking…". Escape still leaves then.
+    if (!this.submitting() && !(this.failure() && this.data.checking())) {
       this.dialog.close();
     }
   }
