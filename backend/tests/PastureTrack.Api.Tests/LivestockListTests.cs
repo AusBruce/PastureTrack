@@ -175,11 +175,18 @@ public sealed class LivestockListTests(SmallHerd herd) : IClassFixture<SmallHerd
             list.Items.Select(i => i.Identifier));
         var first = list.Items[0];
         Assert.Equal(
-            new LivestockListItem(first.Id, "CT-01", "Bella", "Cattle", herd.North, "north", "COL-1", CollarStatus.Online, 1),
+            new LivestockListItem(first.Id, "CT-01", "Bella", "Cattle", herd.North, "north", "COL-1", CollarStatus.Online, 1, first.PaddockAssignmentId),
             first);
+        await using (var context = herd.Context())
+        {
+            var open = await context.PaddockAssignments.SingleAsync(
+                a => a.LivestockId == first.Id && a.EndedAt == null, Token);
+            Assert.Equal(open.Id, first.PaddockAssignmentId);
+        }
+
         var bare = list.Items[5];
         Assert.Equal(
-            new LivestockListItem(bare.Id, "SH-06", null, "Sheep", null, null, null, CollarStatus.Unassigned, 0),
+            new LivestockListItem(bare.Id, "SH-06", null, "Sheep", null, null, null, CollarStatus.Unassigned, 0, null),
             bare);
     }
 
@@ -308,7 +315,9 @@ public sealed class LivestockListTests(SmallHerd herd) : IClassFixture<SmallHerd
         var paddocks = await herd.Client.GetFromJsonAsync<PaddockOption[]>(
             new Uri("/api/v1/paddocks", UriKind.Relative), Token);
 
-        Assert.Equal([new PaddockOption(herd.North, "north"), new PaddockOption(herd.South, "South")], Assert.IsType<PaddockOption[]>(paddocks));
+        // CT-99 is archived, so its row does not count.
+        Assert.Equal(
+            [new PaddockOption(herd.North, "north", 3), new PaddockOption(herd.South, "South", 2)], Assert.IsType<PaddockOption[]>(paddocks));
     }
 }
 

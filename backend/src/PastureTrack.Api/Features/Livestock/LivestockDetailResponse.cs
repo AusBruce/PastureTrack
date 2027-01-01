@@ -25,7 +25,7 @@ public sealed record LivestockDetailResponse(
     LivestockLocation? LastLocation,
     IReadOnlyList<LivestockAlert> ActiveAlerts);
 
-public sealed record LivestockPaddock(long Id, string Name);
+public sealed record LivestockPaddock(long Id, string Name, long AssignmentId);
 
 /// <param name="Id">Key of the collar.</param>
 /// <param name="Identifier">The collar's identifier.</param>
