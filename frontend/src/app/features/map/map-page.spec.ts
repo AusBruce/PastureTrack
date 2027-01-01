@@ -396,7 +396,7 @@ describe('MapPage', () => {
       page = await panel();
       const input = page.find('#simulator-interval') as HTMLInputElement;
 
-      for (const value of ['4', '601', '']) {
+      for (const value of ['4', '5.5', '601', '']) {
         input.value = value;
         input.dispatchEvent(new Event('input'));
         await page.click('Start');
@@ -458,6 +458,24 @@ describe('MapPage', () => {
 
       expect(page.find('app-simulator-panel .status').textContent).toContain('Running');
     });
+  });
+
+  it('comes back to the view it was left at, without moving to the selection again', async () => {
+    page = await loaded();
+    page.inList(1).click();
+    await page.settle();
+    const memory = TestBed.inject(MapViewMemory);
+    const left = { latitude: -30, longitude: 140, zoom: 6 };
+    memory.view = left;
+
+    await page.go('/livestock/1');
+    await page.go('/map?animal=1');
+    await page.paddocks();
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+    await page.positions();
+
+    // A pan would have reported a different view.
+    expect(memory.view).toEqual(left);
   });
 
   it('remembers whether animals are shown and where the map was', async () => {

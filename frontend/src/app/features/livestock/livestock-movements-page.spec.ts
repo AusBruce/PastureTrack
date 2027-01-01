@@ -190,6 +190,26 @@ describe('LivestockMovementsPage', () => {
     await page.answer();
   });
 
+  it('can move to another animal, keeping the range', async () => {
+    page = await setup('/livestock/7/movements?from=2027-01-01T00:00&to=2027-01-02T00:00');
+    await page.answer();
+
+    await page.click('Choose another animal');
+    const search = page.one('GET', '/api/v1/livestock');
+    search.flush({
+      items: [{ id: 8, identifier: 'LV-0008', name: 'Clover', type: 'Sheep' }],
+      page: 1,
+      pageSize: 10,
+      totalCount: 1,
+    });
+    await page.settle();
+    (page.find('app-record-picker input[type="radio"]') as HTMLInputElement).click();
+    await page.settle();
+
+    expect(page.url()).toBe('/livestock/8/movements?from=2027-01-01T00:00&to=2027-01-02T00:00');
+    await page.answer(history([]), 200, 8);
+  });
+
   it('links back to the animal, and to the map when that is where it was opened', async () => {
     page = await setup('/livestock/7/movements?via=map');
     await page.answer();

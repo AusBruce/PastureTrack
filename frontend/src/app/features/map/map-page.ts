@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -134,6 +135,7 @@ export class MapPage {
   protected readonly showPaddocks = signal(this.memory.showPaddocks);
   protected readonly showAnimals = signal(this.memory.showAnimals);
   protected readonly initialView = this.memory.view;
+  protected readonly initialSelection = this.memory.selectedId;
 
   protected readonly points = computed<readonly MapPoint[]>(() =>
     (this.positions()?.items ?? []).map((animal) => ({
@@ -169,6 +171,9 @@ export class MapPage {
   });
 
   constructor() {
+    effect(() => {
+      this.memory.selectedId = this.selectedId();
+    });
     const seconds = computed(() => {
       if (this.config.hasValue()) {
         return this.config.value().refreshSeconds;

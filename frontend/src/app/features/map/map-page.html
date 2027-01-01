@@ -72,6 +72,7 @@
         [showAreas]="showPaddocks()"
         [ready]="paddocks() !== undefined || paddocksFailed()"
         [initialView]="initialView"
+        [initialSelection]="initialSelection"
         (picked)="selectFromMap($event)"
         (areaPicked)="selectPaddockFromMap($event)"
         (viewChanged)="rememberView($event)"

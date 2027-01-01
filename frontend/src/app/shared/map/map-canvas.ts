@@ -105,6 +105,8 @@ export class MapCanvas {
   readonly ready = input(true);
   /** Where to look first. Without one the map fits what it is given. */
   readonly initialView = input<MapView | null>(null);
+  /** The selection that was already in that view, which must not move it again. */
+  readonly initialSelection = input<number | null>(null);
 
   readonly picked = output<number>();
   readonly areaPicked = output<number>();
@@ -124,6 +126,8 @@ export class MapCanvas {
   private readonly trackLayer: LayerGroup = layerGroup();
   private background: TileLayer | null = null;
   private fitted = false;
+  /** The selection the view has already answered to. */
+  private settled: number | null = null;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -234,16 +238,26 @@ export class MapCanvas {
       });
     });
 
-    // A selection made outside the map is brought into view.
+    // A newly selected marker is brought into view, once. Refreshes and returning to the map leave
+    // the view where its reader put it.
     effect(() => {
       const map = this.map();
       const selected = this.selectedId();
-      if (!map || selected === null) {
+      this.points();
+      if (!map) {
         return;
       }
       untracked(() => {
+        if (selected === null) {
+          this.settled = null;
+          return;
+        }
         const found = this.markers.get(selected);
-        if (found && this.fitted && !map.getBounds().contains(found.marker.getLatLng())) {
+        if (selected === this.settled || !found || !this.fitted) {
+          return;
+        }
+        this.settled = selected;
+        if (!map.getBounds().contains(found.marker.getLatLng())) {
           map.panTo(found.marker.getLatLng());
         }
       });
@@ -349,6 +363,7 @@ export class MapCanvas {
     });
     map.attributionControl.setPrefix(false);
     this.loadStylesheet(() => map.invalidateSize());
+    this.settled = this.initialView() ? this.initialSelection() : null;
     map.on('moveend', () => {
       if (this.fitted) {
         const { lat, lng } = map.getCenter();

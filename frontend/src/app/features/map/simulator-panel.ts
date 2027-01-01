@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   output,
@@ -34,6 +35,7 @@ const SCENARIO_NAMES = {
 })
 export class SimulatorPanel {
   private readonly api = inject(SimulatorApi);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Changes whenever the page reads positions again; the state is read with them. */
   readonly at = input.required<string>();
@@ -48,7 +50,12 @@ export class SimulatorPanel {
   protected readonly problem = signal<string | null>(null);
   protected readonly names = SCENARIO_NAMES;
   protected readonly interval = new FormControl<number | null>(30, {
-    validators: [(control) => Validators.required(control), Validators.min(5), Validators.max(600)],
+    validators: [
+      (control) => Validators.required(control),
+      Validators.min(5),
+      Validators.max(600),
+      Validators.pattern(/^\d+$/),
+    ],
   });
   /** Set once the field has been filled from the server, so that typing is never overwritten. */
   private filled = false;
@@ -102,7 +109,7 @@ export class SimulatorPanel {
     if (this.busy() || this.interval.invalid || seconds === null) {
       return;
     }
-    this.commands.next(() => this.api.start(Math.round(seconds)));
+    this.commands.next(() => this.api.start(seconds));
   }
 
   protected stop(): void {
@@ -118,7 +125,7 @@ export class SimulatorPanel {
   }
 
   protected read(): void {
-    this.latest().subscribe();
+    this.latest().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   /** The state as read, unless a command was sent while it was on the way. */

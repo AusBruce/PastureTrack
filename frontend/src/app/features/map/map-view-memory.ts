@@ -10,4 +10,6 @@ export class MapViewMemory {
   view: MapView | null = null;
   showAnimals = true;
   showPaddocks = true;
+  /** What was selected when the view was left. */
+  selectedId: number | null = null;
 }

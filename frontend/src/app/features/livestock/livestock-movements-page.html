@@ -99,11 +99,11 @@
         No readings were recorded for this animal in this range. Try a wider range.
       </p>
     } @else {
-      @if (window(); as window) {
+      @if (pageSpan(); as span) {
         <div class="panel window">
           <p>
-            Readings {{ window.first }}–{{ window.last }} of {{ window.total }}. The map and lists
-            show these only.
+            Readings {{ span.first }}–{{ span.last }} of {{ span.total }}. The map and lists show
+            these only.
           </p>
           <button
             matButton="outlined"
@@ -117,7 +117,7 @@
           <button
             matButton="outlined"
             type="button"
-            [disabled]="history.page >= window.pages"
+            [disabled]="history.page >= span.pages"
             disabledInteractive
             (click)="turn(1)"
           >

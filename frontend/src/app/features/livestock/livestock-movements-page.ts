@@ -145,7 +145,7 @@ export class LivestockMovementsPage {
   protected readonly tracks = computed<readonly MapTrack[]>(() => this.segments());
 
   /** The server page: which readings of the range these are. */
-  protected readonly window = computed(() => {
+  protected readonly pageSpan = computed(() => {
     const history = this.history();
     if (!history || history.totalCount <= history.pageSize) {
       return null;
@@ -175,10 +175,11 @@ export class LivestockMovementsPage {
     { validators: checkRange },
   );
 
+  private readonly livestock = inject(LivestockApi);
   protected readonly choosing = signal(false);
   protected readonly picker = pickerState(
     (search, page) =>
-      inject(LivestockApi)
+      this.livestock
         .list({
           search,
           paddockId: null,
@@ -259,12 +260,12 @@ export class LivestockMovementsPage {
 
   protected turn(step: -1 | 1): void {
     const history = this.history();
-    const window = this.window();
-    if (!history || !window || this.loading()) {
+    const span = this.pageSpan();
+    if (!history || !span || this.loading()) {
       return;
     }
     const page = history.page + step;
-    if (page >= 1 && page <= window.pages) {
+    if (page >= 1 && page <= span.pages) {
       // The range the server resolved, so that a default of "the last day" does not drift.
       void this.navigate({ from: history.fromLocal, to: history.toLocal, page });
     }
