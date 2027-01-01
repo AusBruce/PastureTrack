@@ -23,6 +23,8 @@ internal static class DeviceRows
             Id = device.Id,
             Identifier = device.DeviceIdentifier,
             NormalisedIdentifier = device.NormalisedIdentifier,
+            Label = device.Label,
+            Version = device.Version,
             BatteryPercent = device.LastBatteryPercent,
             LastReceivedAt = device.LastReceivedAt,
             Latitude = device.LastLatitude,
@@ -56,6 +58,10 @@ internal sealed class DeviceRow
     public required string Identifier { get; init; }
 
     public required string NormalisedIdentifier { get; init; }
+
+    public string? Label { get; init; }
+
+    public int Version { get; init; }
 
     public double? BatteryPercent { get; init; }
 

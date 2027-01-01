@@ -1,0 +1,81 @@
+<a class="back" routerLink="/devices" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> Back to devices
+</a>
+
+<app-page-header heading="Register device" description="Add a GPS collar to the inventory." />
+
+@switch (view()) {
+  @case ('loading') {
+    <p class="panel" role="status">Checking whether devices can be registered…</p>
+  }
+  @case ('unavailable') {
+    <p class="panel" role="status">
+      Registering devices is not available on this server. Devices can be viewed but not changed.
+    </p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p role="alert">The server could not be asked whether devices can be registered.</p>
+      <button matButton="filled" (click)="capabilities.reload()">Retry</button>
+    </div>
+  }
+  @case ('form') {
+    @if (problem(); as problem) {
+      <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+        @switch (problem) {
+          @case ('invalid') {
+            <p>Nothing was saved. Correct the fields marked below.</p>
+          }
+          @case ('duplicate') {
+            <p>
+              This device ID is already in use. If you have just tried to register this device, it
+              may already be saved: check its record before using a different ID.
+            </p>
+            <p>
+              <a [routerLink]="existingLink()" [queryParams]="listParams()">
+                {{
+                  existingLink().length > 1
+                    ? 'View the device that has this ID'
+                    : 'Look for it in the device list'
+                }}
+              </a>
+            </p>
+          }
+          @case ('busy') {
+            <p>The system is busy. Nothing was saved. Try again.</p>
+          }
+          @case ('unavailable') {
+            <p>Registering devices is not available on this server. Nothing was saved.</p>
+          }
+          @case ('no-farm') {
+            <p>There is no farm to register devices on yet. Nothing was saved.</p>
+          }
+          @case ('unknown') {
+            <p>
+              The server did not confirm the registration, so this device may already have been
+              saved. Your entries are kept.
+            </p>
+            <p>
+              You can try again. If the device was saved, you will be told that its ID is in use and
+              given a link to it.
+            </p>
+          }
+          @default {
+            <p>The server could not accept this registration. Nothing was saved.</p>
+          }
+        }
+      </div>
+    }
+
+    <div class="panel">
+      <app-device-editor
+        [form]="form"
+        submitLabel="Register device"
+        [submitting]="submitting()"
+        [cancelLink]="['/devices']"
+        [cancelParams]="listParams()"
+        (submitted)="submit()"
+      />
+    </div>
+  }
+}

@@ -140,7 +140,7 @@ ORDER BY d.DeviceIdentifier LIMIT 5;
 
 ## Known limitations
 
-- No endpoint reads or changes this data yet.
+- Endpoints change only livestock (PT-030) and collar (PT-032) records, and only in `Development`. Nothing changes paddocks, assignments, telemetry or alerts after seeding.
 - Nothing raises, resolves or re-evaluates alerts; seeded alerts are fixed examples.
 - Boundaries are not checked for self-intersection; that arrives with paddock editing.
 - One farm is assumed. The schema does not stop an assignment joining records of different farms.

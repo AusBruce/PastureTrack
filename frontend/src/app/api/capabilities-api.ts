@@ -4,12 +4,18 @@ import { Injectable } from '@angular/core';
 /** `GET /api/v1/capabilities`: what this server lets a client change. */
 export interface Capabilities {
   readonly livestockWrites: boolean;
+  readonly deviceWrites: boolean;
 }
 
 /** Only a clear "yes" from the server counts; how this application was built says nothing. */
 export const canWriteLivestock = (
   capabilities: HttpResourceRef<Capabilities | undefined>,
 ): boolean => capabilities.hasValue() && capabilities.value().livestockWrites;
+
+/** As for livestock. A server that does not mention collars does not accept them. */
+export const canWriteDevices = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().deviceWrites === true;
 
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesApi {

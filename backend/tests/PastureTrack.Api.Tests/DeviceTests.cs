@@ -114,7 +114,7 @@ public sealed class DeviceTests : LivestockApiFixture
 
         Assert.Equal((1, 25, 1, "Australia/Perth"), (list.Page, list.PageSize, list.TotalCount, list.TimeZone));
         Assert.Equal(
-            new DeviceListItem(collar.Id, "COL-1001", new DeviceWearer(animal.Id, "LV-0001", "Willow 1"), 78,
+            new DeviceListItem(collar.Id, "COL-1001", null, new DeviceWearer(animal.Id, "LV-0001", "Willow 1"), 78,
                 IsLowBattery: false, "Online", Now.AddMinutes(-1)),
             Assert.Single(list.Items));
     }

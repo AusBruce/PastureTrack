@@ -36,6 +36,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/devices/devices-page').then((m) => m.DevicesPage),
   },
   {
+    path: 'devices/new',
+    title: 'Register device',
+    loadComponent: () =>
+      import('./features/devices/device-register-page').then((m) => m.DeviceRegisterPage),
+  },
+  {
+    path: 'devices/:id/edit',
+    title: 'Edit device',
+    loadComponent: () =>
+      import('./features/devices/device-edit-page').then((m) => m.DeviceEditPage),
+  },
+  {
     path: 'devices/:id',
     title: 'Device detail',
     loadComponent: () =>

@@ -16,8 +16,9 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
 import { DEVICE_PAGE_SIZES, DeviceList, DeviceQuery, DevicesApi } from '../../api/devices-api';
 import { PageHeader } from '../../shared/page-header';
 import { DeviceCards } from './device-cards';
@@ -29,7 +30,7 @@ const COMPACT_QUERY = '(max-width: 767.98px)';
 /** The address holds the page, so refresh, Back, Forward and shared links all behave alike. */
 @Component({
   selector: 'app-devices-page',
-  imports: [DeviceCards, DeviceTable, MatButtonModule, MatPaginatorModule, PageHeader],
+  imports: [DeviceCards, DeviceTable, MatButtonModule, MatPaginatorModule, PageHeader, RouterLink],
   templateUrl: './devices-page.html',
   styleUrl: './devices-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +47,10 @@ export class DevicesPage {
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly query = computed(() => parseQuery(this.params()), { equal: sameQuery });
+  protected readonly listParams = computed(() => toParams(this.query()));
+
+  private readonly capabilities = inject(CapabilitiesApi).resource();
+  protected readonly canRegister = computed(() => canWriteDevices(this.capabilities));
 
   /** A new query cancels the request for the old one, so a late answer cannot replace a newer one. */
   private readonly results = rxResource({

@@ -29,13 +29,26 @@ section {
   }
 }
 
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pt-space-3);
+  margin-bottom: var(--pt-space-4);
+}
+
 .status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pt-space-2);
-  margin: 0 0 var(--pt-space-4);
+  margin: 0;
   font: var(--pt-font-section-title);
+}
+
+.saved {
+  border-left: 4px solid var(--pt-secondary);
 }
 
 .cards {

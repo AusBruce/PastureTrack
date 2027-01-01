@@ -41,6 +41,16 @@ describe('saveFailureOf', () => {
     ).toEqual({ kind: 'duplicate', errors: { identifier: 'In use.' } });
   });
 
+  it.each([
+    [17, 17],
+    [null, undefined],
+    ['17', undefined],
+  ])('takes %s as the device that has the identifier only if it is a key', (sent, kept) => {
+    const read = failure(409, { type: `${PROBLEM}duplicate-identifier`, existingDeviceId: sent });
+
+    expect(read).toEqual({ kind: 'duplicate', errors: {}, existingDeviceId: kept });
+  });
+
   it('cannot say whether anything was saved when the failure is not an answer', () => {
     expect(saveFailureOf(new Error('navigation'))).toEqual({ kind: 'unknown' });
   });

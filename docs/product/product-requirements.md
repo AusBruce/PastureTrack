@@ -334,7 +334,7 @@ Until FR-018 is delivered there is no sign-in, so the Farm Manager and Farm Oper
 
 - AC-021.1: A collar can be registered with a unique device identifier and an optional label.
 - AC-021.2: A duplicate device identifier is rejected, ignoring case and surrounding spaces, including under concurrent requests.
-- AC-021.3: The label can be updated. The device identifier cannot be changed after registration (proposed).
+- AC-021.3: The label can be updated. The device identifier cannot be changed after registration.
 - AC-021.4: Battery level, connectivity and location come only from telemetry and cannot be edited.
 - AC-021.5: Invalid input is rejected by both client and server.
 

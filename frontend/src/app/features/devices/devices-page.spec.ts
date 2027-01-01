@@ -16,6 +16,7 @@ import { DevicesPage } from './devices-page';
 const device = (changes: Partial<DeviceListItem> = {}): DeviceListItem => ({
   id: 1,
   identifier: 'COL-1001',
+  label: null,
   livestock: { id: 4, identifier: 'LV-0001', name: 'Willow 1' },
   batteryPercent: 82,
   isLowBattery: false,
@@ -113,6 +114,7 @@ async function setup(url = '/devices', { mobile = false } = {}) {
   return {
     harness,
     router,
+    http,
     element,
     settle,
     requests,
@@ -157,6 +159,55 @@ describe('DevicesPage', () => {
       ['COL-1003', 'LV-0001', 'Battery unknown', 'Awaiting first signal', 'Never received'],
       ['COL-1004', 'LV-0001', 'Battery unknown', 'Offline', 'Never received'],
     ]);
+  });
+
+  it.each([false, true])(
+    'shows a label under the ID only where there is one (cards: %s)',
+    async (mobile) => {
+      const { respond, text } = await setup('/devices', { mobile });
+
+      await respond(answer([device({ label: 'Red strap' }), device({ id: 2 })]));
+
+      expect(text('.label')).toEqual(['Red strap']);
+    },
+  );
+
+  describe('registering', () => {
+    const link = (element: HTMLElement) =>
+      [...element.querySelectorAll('a')].find((a) => a.textContent.includes('Register device'));
+
+    it('is offered, keeping the list page, once the server says it accepts changes', async () => {
+      const { http, element, settle } = await setup('/devices?page=2&pageSize=10');
+      expect(link(element())).toBeUndefined();
+
+      http.expectOne('/api/v1/capabilities').flush({ deviceWrites: true });
+      await settle();
+
+      expect(link(element())?.getAttribute('href')).toBe('/devices/new?page=2&pageSize=10');
+    });
+
+    it.each([{ deviceWrites: false }, { livestockWrites: true }])(
+      'is not offered on %o',
+      async (capabilities) => {
+        const { http, element, settle } = await setup();
+
+        http.expectOne('/api/v1/capabilities').flush(capabilities);
+        await settle();
+
+        expect(link(element())).toBeUndefined();
+      },
+    );
+
+    it('is not offered, and the list still shows, when that cannot be asked', async () => {
+      const { http, element, settle, respond, rows } = await setup();
+
+      http.expectOne('/api/v1/capabilities').error(new ProgressEvent('error'));
+      await settle();
+      await respond();
+
+      expect(link(element())).toBeUndefined();
+      expect(rows()).toHaveLength(4);
+    });
   });
 
   it('keeps the battery bar out of the accessible text', async () => {

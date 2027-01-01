@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 3; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock registration and editing, and placeholder pages elsewhere; domain model, SQLite database, simulated seed data and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/devices`, `/devices/{id}`, `/paddocks` and `/capabilities`, and `POST`/`PUT` for livestock (Development only) in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 3; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, and placeholder pages elsewhere; domain model, SQLite database, simulated seed data and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/devices`, `/devices/{id}`, `/paddocks` and `/capabilities`, and `POST`/`PUT` for livestock and devices (Development only) in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -66,7 +66,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - Database and seeding: `docs/engineering/database-and-seeding.md`
 - Dashboard API: `docs/engineering/dashboard-api.md`
 - Livestock list, detail and writes: `docs/engineering/livestock-api.md`
-- Device list and detail: `docs/engineering/devices-api.md`
+- Device list, detail and writes: `docs/engineering/devices-api.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`

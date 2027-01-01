@@ -26,7 +26,10 @@ public sealed record DeviceQuery(int Page, int PageSize)
 public static class DeviceEndpoints
 {
     public static IServiceCollection AddDevices(this IServiceCollection services) =>
-        services.AddScoped<ListDevicesHandler>().AddScoped<GetDeviceHandler>();
+        services.AddScoped<ListDevicesHandler>()
+            .AddScoped<GetDeviceHandler>()
+            .AddScoped<RegisterDeviceHandler>()
+            .AddScoped<UpdateDeviceHandler>();
 
     public static IEndpointRouteBuilder MapDevices(this IEndpointRouteBuilder routes)
     {
@@ -50,11 +53,94 @@ public static class DeviceEndpoints
                 long id, GetDeviceHandler handler, CancellationToken cancellationToken) =>
                 await handler.HandleAsync(id, cancellationToken) is { } device
                     ? TypedResults.Ok(device)
-                    : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Device not found"))
+                    : NotFound())
             .WithName("GetDevice")
             .WithSummary("One collar with its wearer, health and last known location")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        // As for livestock: elsewhere the routes do not exist, so a write is a 405 (PT-035 will guard).
+        if (WriteAccess.IsAllowed(
+            routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
+            routes.ServiceProvider.GetRequiredService<IConfiguration>()))
+        {
+            MapWrites(devices);
+        }
+
         return routes;
+    }
+
+    private static void MapWrites(RouteGroupBuilder devices)
+    {
+        devices.MapPost("/", async Task<Results<Created<DeviceRecordResponse>, ValidationProblem, ProblemHttpResult>> (
+                RegisterDeviceRequest request,
+                RegisterDeviceHandler handler,
+                CancellationToken cancellationToken) =>
+            {
+                if (NewDevice.Parse(request, out var errors) is not { } valid)
+                {
+                    return TypedResults.ValidationProblem(errors);
+                }
+
+                var result = await handler.HandleAsync(valid, cancellationToken);
+                return result.Outcome switch
+                {
+                    RegisterDeviceOutcome.Registered =>
+                        TypedResults.Created($"/api/v1/devices/{result.Device!.Id}", result.Device),
+                    RegisterDeviceOutcome.DuplicateIdentifier => DuplicateIdentifier(result.ExistingId),
+                    _ => Conflict(ProblemTypes.FarmMissing, "There is no farm to register devices on"),
+                };
+            })
+            .WithName("RegisterDevice")
+            .WithSummary("Register a collar")
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        devices.MapPut("/{id:long}", async Task<Results<Ok<DeviceRecordResponse>, ValidationProblem, ProblemHttpResult>> (
+                long id,
+                UpdateDeviceRequest request,
+                UpdateDeviceHandler handler,
+                CancellationToken cancellationToken) =>
+            {
+                if (DeviceChange.Parse(request, out var errors) is not { } change)
+                {
+                    return TypedResults.ValidationProblem(errors);
+                }
+
+                var (outcome, device) = await handler.HandleAsync(id, change, cancellationToken);
+                return outcome switch
+                {
+                    UpdateDeviceOutcome.Updated => TypedResults.Ok(device),
+                    UpdateDeviceOutcome.NotFound => NotFound(),
+                    _ => Conflict(ProblemTypes.VersionConflict, "The device was changed by someone else"),
+                };
+            })
+            .WithName("UpdateDevice")
+            .WithSummary("Change the label of a collar")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    private static ProblemHttpResult NotFound() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Device not found");
+
+    private static ProblemHttpResult Conflict(string type, string title) =>
+        TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, type: type, title: title);
+
+    private static ProblemHttpResult DuplicateIdentifier(long? existingId)
+    {
+        const string message = "This device ID is already in use.";
+        return TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            type: ProblemTypes.DuplicateIdentifier,
+            title: "Device ID already in use",
+            extensions: new Dictionary<string, object?>
+            {
+                ["errors"] = new Dictionary<string, string[]> { ["identifier"] = [message] },
+                ["existingDeviceId"] = existingId,
+            });
     }
 }

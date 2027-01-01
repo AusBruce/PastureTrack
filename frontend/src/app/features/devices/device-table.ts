@@ -30,6 +30,9 @@ import { BatteryLevel } from './battery-level';
               <a [routerLink]="['/devices', device.id]" queryParamsHandling="preserve">{{
                 device.identifier
               }}</a>
+              @if (device.label) {
+                <span class="label">{{ device.label }}</span>
+              }
             </th>
             <td>
               <!-- No query parameters: this list's page is not the livestock list's. -->
@@ -78,6 +81,13 @@ import { BatteryLevel } from './battery-level';
       display: inline-block;
       padding-block: var(--pt-space-1);
       color: var(--pt-secondary);
+    }
+    .label {
+      display: block;
+      /* A long label wraps instead of taking width from the other columns. */
+      max-width: 16rem;
+      color: var(--pt-text-secondary);
+      font-weight: 400;
     }
     .missing {
       color: var(--pt-text-secondary);

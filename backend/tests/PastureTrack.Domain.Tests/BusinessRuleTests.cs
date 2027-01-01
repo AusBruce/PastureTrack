@@ -80,6 +80,86 @@ public sealed class LivestockEditTests
     }
 }
 
+public sealed class DeviceEditTests
+{
+    private static readonly DateTime At = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static Telemetry Reading(DateTime at, double battery = 80) =>
+        new(1, null, new GeoCoordinate(-37, 145), battery, at, at);
+
+    [Fact]
+    [Trait("Rule", "BR-002")]
+    public void A_new_collar_knows_nothing_but_what_the_user_entered()
+    {
+        var device = new Device(1, " COL-1 ", "  Spare  ");
+
+        Assert.Equal(("COL-1", "COL-1", "Spare", 0),
+            (device.DeviceIdentifier, device.NormalisedIdentifier, device.Label, device.Version));
+        Assert.Null(device.LastBatteryPercent);
+        Assert.Null(device.LastLatitude);
+        Assert.Null(device.LastLongitude);
+        Assert.Null(device.LastRecordedAt);
+        Assert.Null(device.LastReceivedAt);
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-002")]
+    public void An_update_changes_the_label_only_and_counts_one_version()
+    {
+        var device = new Device(1, "COL-1", "Spare");
+        device.RecordReading(Reading(At));
+
+        Assert.True(device.UpdateLabel("  North mob "));
+
+        Assert.Equal(("COL-1", "North mob", 1), (device.DeviceIdentifier, device.Label, device.Version));
+        Assert.Equal((80d, -37d, 145d, At, At),
+            (device.LastBatteryPercent, device.LastLatitude, device.LastLongitude, device.LastRecordedAt, device.LastReceivedAt));
+    }
+
+    [Fact]
+    public void Saving_the_same_label_does_not_move_the_version()
+    {
+        var device = new Device(1, "COL-1", "Spare");
+
+        Assert.False(device.UpdateLabel(" Spare "));
+        Assert.Equal(0, device.Version);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void A_blank_label_clears_it(string? label)
+    {
+        var device = new Device(1, "COL-1", "Spare");
+
+        Assert.True(device.UpdateLabel(label));
+        Assert.Null(device.Label);
+    }
+
+    [Fact]
+    public void A_label_holds_a_hundred_characters_and_a_longer_one_changes_nothing()
+    {
+        var device = new Device(1, "COL-1", "Spare");
+
+        Assert.Throws<ArgumentException>(() => device.UpdateLabel(new string('n', 101)));
+        Assert.Equal(("Spare", 0), (device.Label, device.Version));
+        Assert.True(device.UpdateLabel($" {new string('n', 100)} "));
+        Assert.Equal(100, device.Label!.Length);
+    }
+
+    [Fact]
+    public void A_reading_never_moves_the_version()
+    {
+        var device = new Device(1, "COL-1");
+
+        device.RecordReading(Reading(At));
+        device.RecordReading(Reading(At.AddMinutes(5), 79));
+
+        Assert.Equal((79d, 0), (device.LastBatteryPercent, device.Version));
+    }
+}
+
 public sealed class AssignmentTests
 {
     private static readonly DateTime Start = new(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);

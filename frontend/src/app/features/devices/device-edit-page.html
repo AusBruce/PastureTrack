@@ -1,0 +1,133 @@
+<a class="back" [routerLink]="detailLink()" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> {{ id() === null ? 'Back to devices' : 'Back to the device' }}
+</a>
+
+<app-page-header heading="Edit device" [description]="description()" />
+
+<div #content class="content" tabindex="-1" role="region" aria-label="Device form">
+  @switch (view()) {
+    @case ('loading') {
+      <p class="panel" role="status">Loading the device…</p>
+    }
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This device could not be found. The address may be wrong or out of date.</p>
+        <a matButton="filled" routerLink="/devices" [queryParams]="listParams()">
+          Return to the device list
+        </a>
+      </div>
+    }
+    @case ('unavailable') {
+      <p class="panel" role="status">
+        Editing devices is not available on this server. Devices can be viewed but not changed.
+      </p>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">This device could not be loaded for editing. Check the connection.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('form') {
+      @if (conflict(); as conflict) {
+        <div #conflictPanel class="panel problem" tabindex="-1" role="alert">
+          <h2>Someone else changed this device</h2>
+          @if (conflict.saved; as saved) {
+            @if (conflict.outdated) {
+              <p>This is what was saved before your last attempt, which may have changed it:</p>
+            } @else {
+              <p>Your changes have not been saved. This is what is saved now:</p>
+            }
+            <dl>
+              <dt>Label</dt>
+              <dd>{{ saved.label ?? 'No label' }}</dd>
+              <dt>Version</dt>
+              <dd>{{ saved.version }}</dd>
+            </dl>
+            @if (entriesMatchSaved()) {
+              <p>
+                The saved label is the same as yours. An earlier attempt of yours may have been
+                saved.
+              </p>
+            } @else {
+              <p>
+                Your label is still in the form.
+                <strong>Save my label instead</strong> replaces the saved label shown above with
+                yours.
+              </p>
+            }
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="submitting()"
+              disabledInteractive
+              (click)="useSaved()"
+            >
+              Use the saved label
+            </button>
+          } @else {
+            <p>
+              @if (conflict.outdated) {
+                Your last attempt may have been saved, and what is saved could not be read.
+              } @else {
+                Your changes have not been saved, and what is saved now could not be read.
+              }
+              Your entry is kept.
+            </p>
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="submitting()"
+              disabledInteractive
+              (click)="readSaved()"
+            >
+              Show the saved label
+            </button>
+          }
+        </div>
+      }
+
+      @if (problem(); as problem) {
+        <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+          @switch (problem) {
+            @case ('invalid') {
+              <p>Nothing was saved. Correct the fields marked below.</p>
+            }
+            @case ('busy') {
+              <p>The system is busy. Nothing was saved. Try again.</p>
+            }
+            @case ('unavailable') {
+              <p>Editing devices is not available on this server. Nothing was saved.</p>
+            }
+            @case ('unknown') {
+              <p>
+                The server did not confirm the change, so it may already have been saved. Your entry
+                is kept.
+              </p>
+              <p>
+                You can try again. If the earlier attempt was saved, you will be shown what is saved
+                before anything else changes.
+              </p>
+            }
+            @default {
+              <p>The server could not accept this change. Nothing was saved.</p>
+            }
+          }
+        </div>
+      }
+
+      <div class="panel">
+        <app-device-editor
+          [form]="form"
+          [submitLabel]="conflict()?.saved ? 'Save my label instead' : 'Save changes'"
+          [submitting]="submitting()"
+          [cancelLink]="detailLink()"
+          [cancelParams]="listParams()"
+          (submitted)="submit()"
+        />
+      </div>
+    }
+  }
+</div>

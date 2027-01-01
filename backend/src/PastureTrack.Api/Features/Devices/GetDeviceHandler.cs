@@ -38,6 +38,8 @@ public sealed class GetDeviceHandler(PastureTrackDbContext context, TimeProvider
         return new DeviceDetailResponse(
             row.Id,
             row.Identifier,
+            row.Label,
+            row.Version,
             row.Wearer(),
             row.BatteryPercent,
             row.IsLow(farm.LowBatteryPercent),
