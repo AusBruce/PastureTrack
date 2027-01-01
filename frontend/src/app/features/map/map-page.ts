@@ -27,6 +27,7 @@ import {
   tap,
   timer,
 } from 'rxjs';
+import { canControlSimulator, CapabilitiesApi } from '../../api/capabilities-api';
 import { ConfigApi } from '../../api/config-api';
 import { MapApi, MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
@@ -37,6 +38,7 @@ import { AREA_COLOURS, MapArea, MapCanvas, MapPoint, MapView } from '../../share
 import { PageHeader } from '../../shared/page-header';
 import { AnimalList } from './animal-list';
 import { MapViewMemory } from './map-view-memory';
+import { SimulatorPanel } from './simulator-panel';
 
 /** What the address selects: an animal, a paddock or neither. */
 interface Selection {
@@ -62,6 +64,7 @@ const FALLBACK_REFRESH_SECONDS = 10;
     MatButtonModule,
     PageHeader,
     RouterLink,
+    SimulatorPanel,
   ],
   templateUrl: './map-page.html',
   styleUrl: './map-page.scss',
@@ -80,6 +83,9 @@ export class MapPage {
   private readonly list = viewChild(AnimalList);
   private readonly panelHeading = viewChild<ElementRef<HTMLElement>>('panelHeading');
   private readonly mapRegion = viewChild<ElementRef<HTMLElement>>('mapRegion');
+
+  private readonly capabilities = inject(CapabilitiesApi).resource();
+  protected readonly simulatorControl = computed(() => canControlSimulator(this.capabilities));
 
   private readonly config = inject(ConfigApi).resource();
   protected readonly tiles = computed(() =>
@@ -215,8 +221,16 @@ export class MapPage {
     if (!this.config.hasValue()) {
       this.config.reload();
     }
+    if (!this.capabilities.hasValue()) {
+      this.capabilities.reload();
+    }
     this.refreshing.set(true);
     this.paddockResource.reload();
+    this.refreshRequests.next();
+  }
+
+  /** After a simulator command. A request already out is enough; the next one follows. */
+  protected reloadPositions(): void {
     this.refreshRequests.next();
   }
 

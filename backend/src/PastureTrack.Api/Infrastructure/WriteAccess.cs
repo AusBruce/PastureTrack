@@ -4,7 +4,9 @@ namespace PastureTrack.Api.Infrastructure;
 /// <param name="LivestockWrites">Animals can be registered, edited and archived.</param>
 /// <param name="DeviceWrites">Collars can be registered and their labels edited.</param>
 /// <param name="AssignmentWrites">Collars can be put on animals and taken off.</param>
-public sealed record CapabilitiesResponse(bool LivestockWrites, bool DeviceWrites, bool AssignmentWrites);
+/// <param name="SimulatorControl">The telemetry simulator can be started, stopped and given scenarios.</param>
+public sealed record CapabilitiesResponse(
+    bool LivestockWrites, bool DeviceWrites, bool AssignmentWrites, bool SimulatorControl);
 
 /// <summary>
 /// There is no sign-in, so the server is read-only unless configuration explicitly says otherwise,
@@ -24,7 +26,7 @@ public static class WriteAccess
         var allowed = IsAllowed(
             routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
             routes.ServiceProvider.GetRequiredService<IConfiguration>());
-        routes.MapGet("/api/v1/capabilities", () => TypedResults.Ok(new CapabilitiesResponse(allowed, allowed, allowed)))
+        routes.MapGet("/api/v1/capabilities", () => TypedResults.Ok(new CapabilitiesResponse(allowed, allowed, allowed, allowed)))
             .WithTags("Capabilities")
             .WithName("GetCapabilities")
             .WithSummary("What this server lets a client change");

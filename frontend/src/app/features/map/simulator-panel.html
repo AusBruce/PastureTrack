@@ -1,0 +1,150 @@
+<section aria-labelledby="simulator-heading">
+  <h2 id="simulator-heading">Telemetry simulator</h2>
+
+  @if (state(); as state) {
+    <p class="status" role="status">
+      <strong>{{ state.running ? 'Running' : 'Stopped' }}</strong>
+      @if (state.running) {
+        : every {{ state.intervalSeconds }} seconds.
+      } @else {
+        : no simulated readings are being produced.
+      }
+    </p>
+    @if (state.running) {
+      <p class="sub">
+        {{ state.acceptedReadings }} readings stored since
+        {{ state.startedAt! | farmTime: state.timeZone }}.
+        @if (state.refusedReadings) {
+          {{ state.refusedReadings }} refused.
+        }
+      </p>
+    }
+    @if (state.lastCycleFailed) {
+      <p class="problem">The last report failed. The simulator will try again at the next one.</p>
+    }
+  } @else if (!unavailable()) {
+    <p class="sub">Reading the simulator state…</p>
+  }
+  @if (unavailable()) {
+    <p class="problem">The simulator state could not be read.</p>
+    <button matButton="outlined" type="button" (click)="read()">Retry simulator state</button>
+  }
+
+  @if (state(); as state) {
+    <form (submit)="$event.preventDefault(); start()">
+      <label for="simulator-interval">Seconds between reports</label>
+      <div class="row">
+        <input
+          id="simulator-interval"
+          type="number"
+          inputmode="numeric"
+          [min]="state.minIntervalSeconds"
+          [max]="state.maxIntervalSeconds"
+          [formControl]="interval"
+          [attr.aria-invalid]="interval.invalid && interval.touched"
+          aria-describedby="simulator-interval-rule"
+        />
+        <button matButton="filled" type="submit" [disabled]="busy()" disabledInteractive>
+          {{ state.running ? 'Change interval' : 'Start' }}
+        </button>
+        @if (state.running) {
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy()"
+            disabledInteractive
+            (click)="stop()"
+          >
+            Stop
+          </button>
+        }
+      </div>
+      <p
+        id="simulator-interval-rule"
+        [class.problem]="interval.invalid && interval.touched"
+        class="sub"
+      >
+        A whole number from {{ state.minIntervalSeconds }} to {{ state.maxIntervalSeconds }}.
+      </p>
+    </form>
+
+    <h3>Scenarios</h3>
+    @if (collar(); as collar) {
+      <p class="sub">For {{ collar }}, worn by the selected animal. Each reports at once.</p>
+      <div class="row" role="group" [attr.aria-label]="'Scenarios for ' + collar">
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy()"
+          disabledInteractive
+          (click)="scenario(collar, 'BoundaryBreach')"
+        >
+          Leave paddock
+        </button>
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy()"
+          disabledInteractive
+          (click)="scenario(collar, 'LowBattery')"
+        >
+          Low battery
+        </button>
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy()"
+          disabledInteractive
+          (click)="scenario(collar, 'Offline')"
+        >
+          Stop reporting
+        </button>
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="busy()"
+          disabledInteractive
+          (click)="scenario(collar, 'Normal')"
+        >
+          Back to normal
+        </button>
+      </div>
+    } @else {
+      <p class="sub">Select an animal that wears a collar to change how its collar behaves.</p>
+    }
+
+    @if (state.scenarios.length) {
+      <ul class="scenarios" aria-label="Collars not behaving normally">
+        @for (active of state.scenarios; track active.deviceIdentifier) {
+          <li>
+            <span>
+              <strong>{{ active.deviceIdentifier }}</strong>: {{ names[active.scenario] }}
+              @if (active.scenario === 'Offline' && active.offlineAt) {
+                @if (active.isPending) {
+                  (pending: counts as offline after
+                  {{ active.offlineAt | farmTime: state.timeZone }})
+                } @else {
+                  (offline since {{ active.offlineAt | farmTime: state.timeZone }})
+                }
+              }
+            </span>
+            <button
+              matButton="text"
+              type="button"
+              [disabled]="busy()"
+              disabledInteractive
+              [attr.aria-label]="'Restore ' + active.deviceIdentifier"
+              (click)="scenario(active.deviceIdentifier, 'Normal')"
+            >
+              Restore
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (problem(); as problem) {
+    <p class="problem" role="alert">{{ problem }}</p>
+  }
+</section>

@@ -6,6 +6,7 @@ export interface Capabilities {
   readonly livestockWrites: boolean;
   readonly deviceWrites: boolean;
   readonly assignmentWrites: boolean;
+  readonly simulatorControl: boolean;
 }
 
 /** Only a clear "yes" from the server counts; how this application was built says nothing. */
@@ -22,6 +23,11 @@ export const canWriteDevices = (
 export const canManageAssignments = (
   capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
 ): boolean => capabilities.hasValue() && capabilities.value().assignmentWrites === true;
+
+/** Starting and stopping the telemetry simulator and giving it scenarios. */
+export const canControlSimulator = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().simulatorControl === true;
 
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesApi {

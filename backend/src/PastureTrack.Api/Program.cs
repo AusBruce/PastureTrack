@@ -4,6 +4,7 @@ using PastureTrack.Api.Features.Devices;
 using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Features.Map;
 using PastureTrack.Api.Features.Paddocks;
+using PastureTrack.Api.Features.Simulator;
 using PastureTrack.Api.Infrastructure;
 using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
@@ -25,6 +26,7 @@ builder.Services.AddDevices();
 builder.Services.AddAssignments();
 builder.Services.AddMonitoringSettings();
 builder.Services.AddMap();
+builder.Services.AddSimulator();
 
 var app = builder.Build();
 
@@ -49,6 +51,7 @@ app.MapDevices();
 app.MapAssignments();
 app.MapPaddocks();
 app.MapFarmMap();
+app.MapSimulator();
 app.MapCapabilities();
 
 // Locally, pending migrations are applied at start-up. Seeding is always explicit.

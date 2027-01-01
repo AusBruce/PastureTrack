@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
+import type { SimulatorState } from '../../api/simulator-api';
 import { openForm } from '../../testing/form-harness';
 import { MapPage } from './map-page';
 import { MapViewMemory } from './map-view-memory';
@@ -8,6 +9,8 @@ import { MapViewMemory } from './map-view-memory';
 const POSITIONS = '/api/v1/map/positions';
 const CONFIG = '/api/v1/config';
 const PADDOCKS = '/api/v1/map/paddocks';
+const CAPABILITIES = '/api/v1/capabilities';
+const SIMULATOR = '/api/v1/simulator';
 
 const LONG_NAME = 'The long paddock beside the creek <img src=x onerror=alert(1)>';
 const FIELDS: MapPaddock[] = [
@@ -80,7 +83,10 @@ async function setup(url = '/map') {
   const paddocks = async (body: MapPaddock[] = [], status = 200) => {
     await page.answer('GET', PADDOCKS, body, status);
   };
-  return { ...page, markers, positions, paddocks, areas, advance, inList };
+  const capabilities = async (simulatorControl = false) => {
+    await page.answer('GET', CAPABILITIES, { simulatorControl });
+  };
+  return { ...page, markers, positions, paddocks, capabilities, areas, advance, inList };
 }
 
 /** The page once its settings and first positions have arrived. */
@@ -330,6 +336,128 @@ describe('MapPage', () => {
     await page.click('Retry paddocks');
     await page.paddocks(FIELDS);
     expect(page.areas()).toHaveLength(1);
+  });
+
+  it('offers no simulator controls where the server does not accept them', async () => {
+    page = await loaded();
+    await page.capabilities(false);
+
+    expect(page.element().querySelector('app-simulator-panel')).toBeNull();
+    expect(page.open('GET', SIMULATOR)).toHaveLength(0);
+  });
+
+  describe('simulator controls', () => {
+    const state = (changes: Partial<SimulatorState> = {}): SimulatorState => ({
+      running: false,
+      intervalSeconds: 30,
+      minIntervalSeconds: 5,
+      maxIntervalSeconds: 600,
+      startedAt: null,
+      lastCycleAt: null,
+      lastCycleFailed: false,
+      acceptedReadings: 0,
+      refusedReadings: 0,
+      scenarios: [],
+      timeZone: 'Australia/Melbourne',
+      ...changes,
+    });
+    const running = state({
+      running: true,
+      startedAt: '2027-01-15T03:00:00Z',
+      acceptedReadings: 12,
+    });
+
+    async function panel(url?: string, first = state()) {
+      const ready = await loaded(undefined, url);
+      await ready.capabilities(true);
+      await ready.answer('GET', SIMULATOR, first);
+      return ready;
+    }
+
+    it('starts once however often it is pressed, then reads positions again', async () => {
+      page = await panel();
+      expect(page.find('app-simulator-panel .status').textContent).toContain('Stopped');
+
+      await page.click('Start');
+      await page.click('Start');
+      await page.answer('POST', `${SIMULATOR}/start`, running);
+
+      expect(page.find('app-simulator-panel').textContent).toContain('12 readings stored');
+      await page.positions({ ...map(HERD), generatedAt: '2027-01-15T03:00:05Z' });
+      await page.answer('GET', SIMULATOR, running);
+
+      await page.click('Stop');
+      await page.click('Stop');
+      await page.answer('POST', `${SIMULATOR}/stop`, state());
+      expect(page.find('app-simulator-panel .status').textContent).toContain('Stopped');
+    });
+
+    it('sends nothing for an interval out of range', async () => {
+      page = await panel();
+      const input = page.find('#simulator-interval') as HTMLInputElement;
+
+      for (const value of ['4', '601', '']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await page.click('Start');
+        expect(page.open('POST', `${SIMULATOR}/start`), value).toHaveLength(0);
+        expect(input.getAttribute('aria-invalid'), value).toBe('true');
+      }
+    });
+
+    it('applies a scenario to the selected collar and shows offline as pending', async () => {
+      page = await panel('/map?animal=1');
+
+      await page.click('Stop reporting');
+      const request = page.one('POST', `${SIMULATOR}/scenarios`);
+      expect(request.request.body).toEqual({ deviceIdentifier: 'COL-1001', scenario: 'Offline' });
+      request.flush(
+        state({
+          scenarios: [
+            {
+              deviceIdentifier: 'COL-1001',
+              scenario: 'Offline',
+              offlineAt: '2027-01-15T03:15:00Z',
+              isPending: true,
+            },
+          ],
+        }),
+      );
+      await page.settle();
+
+      expect(page.find('app-simulator-panel .scenarios').textContent).toContain(
+        'pending: counts as offline after',
+      );
+      expect(page.find('.scenarios button').getAttribute('aria-label')).toBe('Restore COL-1001');
+    });
+
+    it('does not resend after a lost answer, but reads the state again', async () => {
+      page = await panel();
+
+      await page.click('Start');
+      await page.lose('POST', `${SIMULATOR}/start`);
+
+      expect(page.find('app-simulator-panel [role="alert"]').textContent).toContain(
+        'may or may not have happened',
+      );
+      expect(page.open('POST', `${SIMULATOR}/start`)).toHaveLength(0);
+      await page.answer('GET', SIMULATOR, running);
+      expect(page.find('app-simulator-panel .status').textContent).toContain('Running');
+    });
+
+    it('ignores a state read that a command has overtaken', async () => {
+      page = await panel();
+      await page.advance(10_000);
+      await page.positions({ ...map(HERD), generatedAt: '2027-01-15T03:00:10Z' });
+      const stale = page.one('GET', SIMULATOR);
+
+      await page.click('Start');
+      await page.answer('POST', `${SIMULATOR}/start`, running);
+      stale.flush(state());
+      await page.settle();
+
+      expect(page.find('app-simulator-panel .status').textContent).toContain('Running');
+    });
   });
 
   it('remembers whether animals are shown and where the map was', async () => {

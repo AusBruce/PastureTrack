@@ -3,7 +3,10 @@ using Microsoft.Extensions.Logging;
 
 namespace PastureTrack.Api.Tests;
 
-internal sealed record LogEntry(LogLevel Level, IReadOnlyDictionary<string, string?> Scope);
+internal sealed record LogEntry(LogLevel Level, IReadOnlyDictionary<string, string?> Scope)
+{
+    public string Message { get; init; } = "";
+}
 
 /// <summary>Records each log entry with the values of its active scopes.</summary>
 internal sealed class CapturingLoggerProvider : ILoggerProvider, ISupportExternalScope
@@ -41,7 +44,7 @@ internal sealed class CapturingLoggerProvider : ILoggerProvider, ISupportExterna
                 }
             }, values);
 
-            provider.Entries.Enqueue(new LogEntry(logLevel, values));
+            provider.Entries.Enqueue(new LogEntry(logLevel, values) { Message = formatter(state, exception) });
         }
     }
 }

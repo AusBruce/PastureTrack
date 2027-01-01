@@ -180,6 +180,14 @@
     </li>
   </ul>
 
+  @if (simulatorControl()) {
+    <app-simulator-panel
+      [at]="positions.generatedAt"
+      [collar]="selected()?.collarIdentifier ?? null"
+      (changed)="reloadPositions()"
+    />
+  }
+
   @if (paddocks(); as paddocks) {
     @if (paddocks.length) {
       <section class="paddocks" aria-labelledby="paddock-list-heading">
