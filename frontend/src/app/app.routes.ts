@@ -40,6 +40,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'livestock/:id/history',
+    title: 'Collar history',
+    loadComponent: () =>
+      import('./features/livestock/livestock-history-page').then((m) => m.LivestockHistoryPage),
+  },
+  {
     path: 'livestock/:id',
     title: 'Livestock detail',
     loadComponent: () =>
@@ -73,6 +79,12 @@ export const routes: Routes = [
     title: 'Remove from animal',
     loadComponent: () =>
       import('./features/devices/device-unassign-page').then((m) => m.DeviceUnassignPage),
+  },
+  {
+    path: 'devices/:id/history',
+    title: 'Assignment history',
+    loadComponent: () =>
+      import('./features/devices/device-history-page').then((m) => m.DeviceHistoryPage),
   },
   {
     path: 'devices/:id',

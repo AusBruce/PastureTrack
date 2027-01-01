@@ -555,7 +555,10 @@ public sealed class AssignmentCommandTests : IAsyncLifetime
         var assign = await client.PostAsJsonAsync(Collection, new { livestockId = _b, deviceId = _y }, Token);
         var end = await client.PostAsJsonAsync($"{Collection}/{first.Id}/end", new { }, Token);
 
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (assign.StatusCode, end.StatusCode));
+        // The collection still answers reads, so a write to it is a method that does not exist there.
+        Assert.Equal((HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotFound), (assign.StatusCode, end.StatusCode));
+        var history = await client.GetAsync($"{Collection}?livestockId={_a}", Token);
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
         var capabilities = await client.GetFromJsonAsync<CapabilitiesResponse>("/api/v1/capabilities", Token);
         Assert.False(capabilities!.AssignmentWrites);
         Assert.Equal(before, await EverythingAsync());

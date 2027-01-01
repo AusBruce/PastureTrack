@@ -154,6 +154,13 @@
                 }
               </div>
             }
+            <a
+              class="history"
+              [routerLink]="['/livestock', animal.id, 'history']"
+              [queryParams]="listParams()"
+            >
+              View collar history
+            </a>
           </section>
 
           <section aria-labelledby="location-heading">

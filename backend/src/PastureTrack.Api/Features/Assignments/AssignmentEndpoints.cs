@@ -6,19 +6,45 @@ namespace PastureTrack.Api.Features.Assignments;
 public static class AssignmentEndpoints
 {
     public static IServiceCollection AddAssignments(this IServiceCollection services) =>
-        services.AddScoped<AssignCollarHandler>().AddScoped<EndAssignmentHandler>();
+        services.AddScoped<AssignCollarHandler>()
+            .AddScoped<EndAssignmentHandler>()
+            .AddScoped<GetAssignmentHistoryHandler>();
 
     public static IEndpointRouteBuilder MapAssignments(this IEndpointRouteBuilder routes)
     {
-        // Only writes live here, so where they are not allowed the addresses are unknown (404).
+        var assignments = routes.MapGroup("/api/v1/device-assignments").WithTags("Device assignments");
+
+        assignments.MapGet("/", async Task<Results<Ok<AssignmentHistoryResponse>, ValidationProblem, ProblemHttpResult>> (
+                [AsParameters] AssignmentHistoryParameters parameters,
+                GetAssignmentHistoryHandler handler,
+                CancellationToken cancellationToken) =>
+            {
+                if (AssignmentHistoryQuery.Parse(parameters, out var errors) is not { } query)
+                {
+                    return TypedResults.ValidationProblem(errors);
+                }
+
+                if (await handler.HandleAsync(query, cancellationToken) is { } history)
+                {
+                    return TypedResults.Ok(history);
+                }
+
+                return Refused(new AssignmentResult(query.LivestockId is null
+                    ? AssignmentOutcome.DeviceNotFound
+                    : AssignmentOutcome.LivestockNotFound));
+            })
+            .WithName("ListAssignmentHistory")
+            .WithSummary("The collar assignments of one animal or of one collar, newest first")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        // Elsewhere the writes do not exist: a POST here is then a 405, and on /{id}/end a 404.
         if (!WriteAccess.IsAllowed(
             routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
             routes.ServiceProvider.GetRequiredService<IConfiguration>()))
         {
             return routes;
         }
-
-        var assignments = routes.MapGroup("/api/v1/device-assignments").WithTags("Device assignments");
 
         assignments.MapPost("/", async Task<Results<Created<AssignmentResponse>, ValidationProblem, ProblemHttpResult>> (
                 AssignCollarRequest request,

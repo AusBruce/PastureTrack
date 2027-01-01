@@ -129,6 +129,13 @@
                 }
               </div>
             }
+            <a
+              class="history"
+              [routerLink]="['/devices', device.id, 'history']"
+              [queryParams]="listParams()"
+            >
+              View assignment history
+            </a>
           </section>
 
           <section aria-labelledby="location-heading">

@@ -24,6 +24,11 @@ const answer: HttpInterceptorFn = (request) => {
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],
     '/api/v1/devices': { ...EMPTY_LIST, timeZone: 'UTC' },
+    '/api/v1/device-assignments': {
+      ...EMPTY_LIST,
+      subject: { id: 1, identifier: 'LV-0001', name: null, archivedAt: null },
+      timeZone: 'UTC',
+    },
   };
   return of(new HttpResponse({ body: bodies[request.url] }));
 };

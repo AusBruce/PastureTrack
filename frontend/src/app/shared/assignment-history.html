@@ -1,0 +1,141 @@
+<a class="back" [routerLink]="backLink()" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> {{ backLabel() }}
+</a>
+
+<app-page-header [heading]="heading()" [description]="description()" />
+
+<div #region class="results" tabindex="-1" role="region" aria-label="Assignments">
+  <p class="count" role="status">{{ summary() }}</p>
+
+  @switch (view()) {
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This record could not be found. The address may be wrong or out of date.</p>
+      </div>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">The history could not be loaded. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('empty') {
+      <div class="panel">
+        <p>
+          {{
+            kind() === 'livestock'
+              ? 'This animal has never had a collar.'
+              : 'This collar has never been on an animal.'
+          }}
+        </p>
+      </div>
+    }
+    @case ('list') {
+      @if (history(); as history) {
+        <div [attr.aria-busy]="loading()" [class.stale]="loading()">
+          @if (compact()) {
+            <ul aria-label="Assignment history">
+              @for (period of history.items; track period.id) {
+                <li>
+                  <h2>
+                    <ng-container
+                      *ngTemplateOutlet="party; context: { $implicit: other(period) }"
+                    />
+                  </h2>
+                  <dl>
+                    <dt>Status</dt>
+                    <dd>
+                      <ng-container *ngTemplateOutlet="status; context: { $implicit: period }" />
+                    </dd>
+                    <dt>Started</dt>
+                    <dd>
+                      <time [attr.datetime]="period.startedAt">{{
+                        period.startedAt | farmTime: history.timeZone
+                      }}</time>
+                    </dd>
+                    <dt>Ended</dt>
+                    <dd>
+                      @if (period.endedAt; as ended) {
+                        <time [attr.datetime]="ended">{{
+                          ended | farmTime: history.timeZone
+                        }}</time>
+                      } @else {
+                        Not ended
+                      }
+                    </dd>
+                  </dl>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="surface">
+              <table>
+                <caption class="pt-visually-hidden">
+                  Assignment history, newest first
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ otherHeading() }}</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">Ended</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (period of history.items; track period.id) {
+                    <tr>
+                      <th scope="row">
+                        <ng-container
+                          *ngTemplateOutlet="party; context: { $implicit: other(period) }"
+                        />
+                      </th>
+                      <td>
+                        <time [attr.datetime]="period.startedAt">{{
+                          period.startedAt | farmTime: history.timeZone
+                        }}</time>
+                      </td>
+                      <td>
+                        @if (period.endedAt; as ended) {
+                          <time [attr.datetime]="ended">{{
+                            ended | farmTime: history.timeZone
+                          }}</time>
+                        } @else {
+                          Not ended
+                        }
+                      </td>
+                      <td>
+                        <ng-container *ngTemplateOutlet="status; context: { $implicit: period }" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+        <mat-paginator
+          aria-label="History pages"
+          hidePageSize
+          [length]="history.totalCount"
+          [pageIndex]="page() - 1"
+          [pageSize]="history.pageSize"
+          (page)="turnPage($event)"
+        />
+      }
+    }
+  }
+</div>
+
+<ng-template #party let-other>
+  <a [routerLink]="other.link">{{ other.identifier }}</a>
+  &ngsp;
+  <span class="name">{{ other.name }}</span>
+</ng-template>
+
+<ng-template #status let-period>
+  <span class="status" [class.current]="!period.endedAt">{{
+    period.endedAt ? 'Ended' : 'Current'
+  }}</span>
+</ng-template>

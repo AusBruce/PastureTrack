@@ -1,10 +1,10 @@
-# Collar assignment
+# Collar assignment and history
 
-Assigning, replacing and removing collars (PT-033, FR-022, BR-003, BR-004, BR-012).
+Assigning, replacing and removing collars (PT-033, FR-022, BR-003, BR-004, BR-012) and reading their history (PT-034, FR-023).
 
 ## Availability
 
-As for the other writes: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise both routes are unknown and answer `404`, not `405`, because no `GET` shares their paths. `GET /api/v1/capabilities` reports `assignmentWrites`.
+[History](#history) can always be read. The writes are allowed as the other writes are: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise they do not exist: `POST /api/v1/device-assignments` answers `405`, because the history shares its path, and `POST /{id}/end` answers `404`. `GET /api/v1/capabilities` reports `assignmentWrites`.
 
 ## Contract
 
@@ -62,6 +62,48 @@ As for the other writes: only in `Development` with `ReadOnly:Enabled` set to `f
 - No alert is raised, resolved or moved. What happens to an active breach alert when its collar is removed is undecided.
 - A collar that has never reported restarts its first-signal wait (A7) when assigned again.
 
+## History
+
+`GET /api/v1/device-assignments?livestockId={id}` lists the collars an animal has worn; `?deviceId={id}` lists the animals that have worn a collar. Send exactly one. `page` (1 to 1,000,000, default 1) and `pageSize` (1 to 100, default 25) are optional.
+
+```json
+{
+  "subject": { "id": 7, "identifier": "LV-0007", "name": null, "archivedAt": null },
+  "timeZone": "Australia/Melbourne",
+  "items": [
+    {
+      "id": 580,
+      "livestockId": 7,
+      "livestockIdentifier": "LV-0007",
+      "livestockName": null,
+      "deviceId": 492,
+      "deviceIdentifier": "COL-1492",
+      "deviceLabel": "Red strap",
+      "startedAt": "2027-01-01T02:00:00Z",
+      "endedAt": null
+    }
+  ],
+  "page": 1,
+  "pageSize": 25,
+  "totalCount": 1
+}
+```
+
+`subject` is the animal or collar asked about; `name` is the animal's name or the collar's label.
+
+| Status | When | Problem `type` |
+| --- | --- | --- |
+| `400` | Neither or both keys, or a value out of range, with `errors` per field | default |
+| `404` | Unknown animal or collar | `livestock-not-found`, `device-not-found` |
+
+- **Newest first**, by start time and then by key, so pages are stable. A page past the end has no items and the same `totalCount`.
+- **No history** is `200` with empty `items` (AC-023.5).
+- **Archived animals** keep their history; `subject.archivedAt` is set.
+- **Read only** (AC-023.4). No route edits or deletes an assignment.
+- **Times** are UTC; `timeZone` is the farm's, for display (AC-023.3, BR-012).
+
+One deferred transaction reads the subject, the count and the page. The page is a single query that joins both parties, over the indexes on `(LivestockId, StartedAt)` and `(DeviceId, StartedAt)`. No migration was needed.
+
 ## Reading for a change
 
 | Read | Addition |
@@ -79,12 +121,16 @@ As for the other writes: only in `Development` with `ReadOnly:Enabled` set to `f
 | `/livestock/{id}/collar/remove` | An animal with a collar |
 | `/devices/{id}/assign` | An unassigned collar |
 | `/devices/{id}/unassign` | An assigned collar |
+| `/livestock/{id}/history` | Every animal, archived ones included |
+| `/devices/{id}/history` | Every collar |
+
+The history pages show ten entries at a time, as a table from 768 px and as cards below it. Each entry links to the other party and says whether it is current. Times are on the farm's clock with its abbreviation, which tells the repeated hour at the end of daylight saving apart. The page is kept in the address as `historyPage`, beside the list's own query.
 
 Collars and animals are found by a server-side search, ten to a page. Nothing is sent until the user has reviewed the animal and the collars by name, and what is sent is what was reviewed. A write is never repeated automatically. After any failure the records are read again and a new review is needed; after an unanswered write the page says that it may have been saved.
 
 ## Limitations
 
-- Assignment history cannot be browsed yet (PT-034).
+- Telemetry attribution of new readings is verified with ingestion (AC-022.5, PT-016).
 - [Archiving an animal](livestock-api.md#archiving) also ends its assignment.
 - There are no idempotency keys: sending a saved command again is refused by the rules above.
 
@@ -92,4 +138,5 @@ Collars and animals are found by a server-side search, ten to a page. Nothing is
 
 - `PastureTrack.Domain.Tests`: attribution across a gap and a changeover, and the stale mark.
 - `PastureTrack.Api.Tests/AssignmentCommandTests.cs`: contracts, refusals, simultaneous commands, rollback, the clock guard, read-only mode and the new reads.
-- `frontend/src/app/features/{livestock,devices}/*.spec.ts` and `shared/assignment-failure.spec.ts`: selection, review, failures, recovery and focus.
+- `PastureTrack.Api.Tests/AssignmentHistoryTests.cs`: history contracts, order, paging, refusals and read-only mode.
+- `frontend/src/app/features/{livestock,devices}/*.spec.ts` and `shared/assignment-failure.spec.ts`: selection, review, failures, recovery, history and focus.

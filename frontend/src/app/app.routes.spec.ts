@@ -55,7 +55,9 @@ describe('routes', () => {
     ['/livestock/1/collar/remove', 'Remove collar'],
     ['/devices/1/assign', 'Assign to an animal'],
     ['/devices/1/unassign', 'Remove from animal'],
-  ])('opens the form at %s', async (url, title) => {
+    ['/livestock/1/history', 'Collar history'],
+    ['/devices/1/history', 'Assignment history'],
+  ])('opens the page at %s', async (url, title) => {
     const { element } = await visit(url);
 
     expect(element.querySelector('h1')?.textContent).toBe(title);
