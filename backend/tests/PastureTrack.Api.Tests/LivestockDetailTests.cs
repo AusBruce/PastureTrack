@@ -90,7 +90,7 @@ public sealed class LivestockDetailTests : LivestockApiFixture
     {
         var animal = await AnimalAsync("LV-0001", "Willow 1");
         var collar = await CollarAsync("COL-1001");
-        await WearAsync(collar, animal, TimeSpan.FromDays(1));
+        var worn = await WearAsync(collar, animal, TimeSpan.FromDays(1));
         await AddAsync(new PaddockAssignment(_north.Id, animal.Id, Now.AddDays(-1)));
         await ReportAsync(collar, animal, TimeSpan.FromMinutes(1), battery: 78);
         var alert = await AddAsync(Alert.BoundaryBreach(animal.Id, Now.AddMinutes(-5)));
@@ -102,7 +102,7 @@ public sealed class LivestockDetailTests : LivestockApiFixture
             (detail.Id, detail.Identifier, detail.Name, detail.Type, detail.ArchivedAt, detail.TimeZone));
         Assert.Equal(new LivestockPaddock(_north.Id, "North"), detail.Paddock);
         Assert.Equal(
-            new LivestockCollar(collar.Id, "COL-1001", CollarStatus.Online, 78, Now.AddMinutes(-1)),
+            new LivestockCollar(collar.Id, "COL-1001", CollarStatus.Online, 78, Now.AddMinutes(-1), worn.Id, null),
             detail.Collar);
         Assert.Equal(new LivestockLocation(-37.005, 145.005, Now.AddMinutes(-1), IsStale: false), detail.LastLocation);
         Assert.Equal([new LivestockAlert(alert.Id, "BoundaryBreach", Now.AddMinutes(-5), null)], detail.ActiveAlerts);

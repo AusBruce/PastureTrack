@@ -32,8 +32,16 @@ public sealed record LivestockPaddock(long Id, string Name);
 /// <param name="Status">Online, Offline or AwaitingFirstSignal (BR-007, A7).</param>
 /// <param name="BatteryPercent">Last known level, or null when none has been reported. Zero is a reading.</param>
 /// <param name="LastReceivedAt">When the server last heard from the collar, or null.</param>
+/// <param name="Label">The farm's own description of the collar, or null.</param>
+/// <param name="AssignmentId">Sent back to end or replace this assignment and no later one.</param>
 public sealed record LivestockCollar(
-    long Id, string Identifier, CollarStatus Status, double? BatteryPercent, DateTime? LastReceivedAt);
+    long Id,
+    string Identifier,
+    CollarStatus Status,
+    double? BatteryPercent,
+    DateTime? LastReceivedAt,
+    long AssignmentId,
+    string? Label);
 
 /// <param name="Latitude">WGS 84.</param>
 /// <param name="Longitude">WGS 84.</param>

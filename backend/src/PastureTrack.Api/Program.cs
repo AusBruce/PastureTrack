@@ -1,3 +1,4 @@
+using PastureTrack.Api.Features.Assignments;
 using PastureTrack.Api.Features.Dashboard;
 using PastureTrack.Api.Features.Devices;
 using PastureTrack.Api.Features.Livestock;
@@ -19,6 +20,7 @@ builder.Services.AddPersistence();
 builder.Services.AddDashboard();
 builder.Services.AddLivestock();
 builder.Services.AddDevices();
+builder.Services.AddAssignments();
 
 var app = builder.Build();
 
@@ -40,6 +42,7 @@ app.MapHealthChecks("/health");
 app.MapDashboard();
 app.MapLivestock();
 app.MapDevices();
+app.MapAssignments();
 app.MapPaddocks();
 app.MapCapabilities();
 

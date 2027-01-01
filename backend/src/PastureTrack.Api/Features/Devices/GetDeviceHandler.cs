@@ -46,7 +46,8 @@ public sealed class GetDeviceHandler(PastureTrackDbContext context, TimeProvider
             connectivity.ToString(),
             row.LastReceivedAt,
             location,
-            farm.TimeZoneId);
+            farm.TimeZoneId,
+            row.AssignmentId);
     }
 
     /// <summary>

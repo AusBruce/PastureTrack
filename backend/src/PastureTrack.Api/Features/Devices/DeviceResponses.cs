@@ -42,6 +42,7 @@ public sealed record DeviceWearer(long Id, string Identifier, string? Name);
 /// <param name="LastReceivedAt">As in the list.</param>
 /// <param name="LastLocation">Where the collar last reported from, whoever wore it, or null.</param>
 /// <param name="TimeZone">The farm's IANA timezone (BR-012).</param>
+/// <param name="AssignmentId">The current assignment, or null when unassigned. Sent back to end it.</param>
 public sealed record DeviceDetailResponse(
     long Id,
     string Identifier,
@@ -53,7 +54,8 @@ public sealed record DeviceDetailResponse(
     string Connectivity,
     DateTime? LastReceivedAt,
     DeviceLocation? LastLocation,
-    string TimeZone);
+    string TimeZone,
+    long? AssignmentId);
 
 /// <param name="Latitude">WGS 84.</param>
 /// <param name="Longitude">WGS 84.</param>
