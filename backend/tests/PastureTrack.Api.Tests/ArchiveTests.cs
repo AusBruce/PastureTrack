@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PastureTrack.Api.Features.Assignments;
 using PastureTrack.Api.Features.Dashboard;
 using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Infrastructure;
@@ -126,6 +127,29 @@ public sealed class ArchiveTests : IAsyncLifetime
         Assert.True(animal.LastLocation!.IsStale);
         var devices = await GetAsync<JsonElement>("/api/v1/devices?assignment=Unassigned");
         Assert.Equal(2, devices.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-004")]
+    public async Task AC020_3_TheArchivedAnimalsHistoryStaysWhenItsCollarMovesOn()
+    {
+        await ArchiveAsync();
+        _clock.Now = Start.AddHours(1);
+        var readings = await GetAsync<LivestockDetailResponse>($"/api/v1/livestock/{_animal}");
+
+        using var moved = await PostAsync(
+            "/api/v1/device-assignments", $$"""{ "livestockId": {{_other}}, "deviceId": {{_collar}} }""");
+
+        Assert.Equal(HttpStatusCode.Created, moved.StatusCode);
+        var history = await GetAsync<AssignmentHistoryResponse>($"/api/v1/device-assignments?livestockId={_animal}");
+        Assert.Equal(Start, history.Subject.ArchivedAt);
+        Assert.Equal([Start, Start.AddDays(-20)], history.Items.Select(i => i.EndedAt));
+        var collar = await GetAsync<AssignmentHistoryResponse>($"/api/v1/device-assignments?deviceId={_collar}");
+        Assert.Equal([_other, _animal, _animal], collar.Items.Select(i => i.LivestockId));
+        // Neither animal is given the other's position.
+        Assert.Equal(readings.LastLocation,
+            (await GetAsync<LivestockDetailResponse>($"/api/v1/livestock/{_animal}")).LastLocation);
+        Assert.Null((await GetAsync<LivestockDetailResponse>($"/api/v1/livestock/{_other}")).LastLocation);
     }
 
     [Fact]
