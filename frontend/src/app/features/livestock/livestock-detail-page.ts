@@ -4,14 +4,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   linkedSignal,
   ResourceStatus,
+  signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   canManageAssignments,
@@ -24,6 +27,11 @@ import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
+import {
+  ArchiveDialogData,
+  ArchiveDialogResult,
+  LivestockArchiveDialog,
+} from './livestock-archive-dialog';
 import { parseQuery, toParams } from './livestock-query';
 import type { Saved } from './livestock-register-page';
 
@@ -52,6 +60,8 @@ const SAVED_MESSAGES: Record<Saved['saved'], string> = {
 export class LivestockDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   private readonly collarAction = viewChild('collarAction', { read: ElementRef<HTMLElement> });
   private retryRequested = false;
@@ -73,7 +83,13 @@ export class LivestockDetailPage {
   private returnFocus = this.arrival?.focus === 'assignment';
   private readonly arrivalId = this.id();
 
+  /** The animal archived from this page, so that the message does not follow to another. */
+  private readonly archivedId = signal<number | null>(null);
+
   protected readonly savedMessage = computed(() => {
+    if (this.archivedId() !== null && this.archivedId() === this.id()) {
+      return 'Animal archived.';
+    }
     if (!this.arrival?.saved || this.id() !== this.arrivalId) {
       return '';
     }
@@ -170,6 +186,40 @@ export class LivestockDetailPage {
 
   protected retry(): void {
     this.retryRequested = this.resource.reload() || this.retryRequested;
+  }
+
+  /** The dialog is given what is on screen now, and sends exactly that. */
+  protected confirmArchive(): void {
+    const animal = this.animal();
+    if (!animal || animal.archivedAt || this.loading() || this.dialog.openDialogs.length) {
+      return;
+    }
+    this.dialog
+      .open<LivestockArchiveDialog, ArchiveDialogData, ArchiveDialogResult>(
+        LivestockArchiveDialog,
+        {
+          data: {
+            animal,
+            latest: this.animal,
+            checking: this.loading,
+            failed: () => {
+              this.resource.reload();
+            },
+          },
+          width: '32rem',
+          maxWidth: 'calc(100vw - 2rem)',
+        },
+      )
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result === 'archived') {
+          this.archivedId.set(animal.id);
+          this.resource.reload();
+          // The button that opened the dialog is about to go.
+          this.content().nativeElement.focus();
+        }
+      });
   }
 
   protected percent(value: number): string {

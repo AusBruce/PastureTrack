@@ -41,7 +41,7 @@
           <p class="panel notice">
             Archived on
             <time [attr.datetime]="archivedAt">{{ archivedAt | farmTime: animal.timeZone }}</time>.
-            This animal is not in the livestock list.
+            This animal is not in the livestock list, and its record can no longer be changed.
           </p>
         }
 
@@ -55,13 +55,25 @@
             <app-collar-status-badge [status]="animal.collar?.status ?? 'Unassigned'" />
           </p>
           @if (editable()) {
-            <a
-              matButton="outlined"
-              [routerLink]="['/livestock', animal.id, 'edit']"
-              [queryParams]="listParams()"
-            >
-              Edit animal
-            </a>
+            <div class="record-actions">
+              <a
+                matButton="outlined"
+                [routerLink]="['/livestock', animal.id, 'edit']"
+                [queryParams]="listParams()"
+              >
+                Edit animal
+              </a>
+              <button
+                matButton="outlined"
+                type="button"
+                aria-haspopup="dialog"
+                [disabled]="loading()"
+                disabledInteractive
+                (click)="confirmArchive()"
+              >
+                Archive animal
+              </button>
+            </div>
           }
         </div>
 

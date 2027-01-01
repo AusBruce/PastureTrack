@@ -105,6 +105,22 @@ export interface LivestockChange {
   readonly version: number;
 }
 
+/**
+ * The body of `POST /api/v1/livestock/{id}/archive`: what the user was shown when they confirmed.
+ * Null says that the animal had none, so the server refuses if that is no longer true.
+ */
+export interface LivestockArchive {
+  readonly version: number;
+  readonly expectedAssignmentId: number | null;
+  readonly expectedPaddockId: number | null;
+}
+
+/** What archiving answers with. Repeating it answers with the first time. */
+export interface ArchivedLivestock {
+  readonly id: number;
+  readonly archivedAt: string;
+}
+
 /** What a write answers with. */
 export interface LivestockRecord {
   readonly id: number;
@@ -134,6 +150,14 @@ export class LivestockApi {
   /** Sent once, as for `register`. */
   update(id: number, change: LivestockChange): Observable<LivestockRecord> {
     return this.http.put<LivestockRecord>(`/api/v1/livestock/${id.toString()}`, change);
+  }
+
+  /** Sent once, as for `register`. */
+  archive(id: number, confirmed: LivestockArchive): Observable<ArchivedLivestock> {
+    return this.http.post<ArchivedLivestock>(
+      `/api/v1/livestock/${id.toString()}/archive`,
+      confirmed,
+    );
   }
 
   /** One animal, read once. */

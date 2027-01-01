@@ -457,7 +457,7 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q6 | How long is telemetry history kept? | Undecided. | Sprint 4 |
 | Q8 | How are deleted paddocks with past assignments treated? | Proposed: retired (hidden) rather than erased. | Sprint 5 |
 | Q9 | How often is telemetry sent, and how quickly must views update? | Undecided. The simulator interval is configurable. | Sprint 4 |
-| Q10 | Should archiving end active assignments and resolve animal alerts, or be refused until assignments are removed? | Proposed: end and resolve in one operation. | Sprint 3 |
+| Q10 | Should archiving end active assignments and resolve animal alerts, or be refused until assignments are removed? | Proposed: end and resolve in one operation. Implemented as proposed in PT-031, for review. | Sprint 3 |
 | Q11 | Can an archived animal be restored? | Not included. | Sprint 3 |
 | Q12 | How is a faulty or lost collar retired? | Not included; it can be unassigned. | Sprint 3 |
 | Q14 | May public visitors export CSV (FR-016)? | Undecided. | When FR-016 is scheduled |

@@ -85,6 +85,7 @@ Collars and animals are found by a server-side search, ten to a page. Nothing is
 ## Limitations
 
 - Assignment history cannot be browsed yet (PT-034).
+- [Archiving an animal](livestock-api.md#archiving) also ends its assignment.
 - There are no idempotency keys: sending a saved command again is refused by the rules above.
 
 ## Tests

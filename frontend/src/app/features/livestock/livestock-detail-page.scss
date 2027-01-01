@@ -118,9 +118,13 @@ section > .stale {
   margin-bottom: var(--pt-space-3);
 }
 
+.record-actions,
 .collar-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pt-space-3);
+}
+
+.collar-actions {
   margin-top: var(--pt-space-4);
 }
