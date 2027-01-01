@@ -50,6 +50,11 @@ describe('routes', () => {
     ['/livestock/1/edit', 'Edit animal'],
     ['/devices/new', 'Register device'],
     ['/devices/1/edit', 'Edit device'],
+    ['/livestock/1/collar/assign', 'Assign collar'],
+    ['/livestock/1/collar/replace', 'Replace collar'],
+    ['/livestock/1/collar/remove', 'Remove collar'],
+    ['/devices/1/assign', 'Assign to an animal'],
+    ['/devices/1/unassign', 'Remove from animal'],
   ])('opens the form at %s', async (url, title) => {
     const { element } = await visit(url);
 

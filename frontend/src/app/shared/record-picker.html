@@ -1,0 +1,61 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ searchLabel() }}</mat-label>
+  <input
+    matInput
+    type="search"
+    maxlength="100"
+    autocomplete="off"
+    [formControl]="term"
+    [readonly]="disabled()"
+  />
+</mat-form-field>
+
+<p class="summary" role="status">{{ summary() }}</p>
+
+@if (failed()) {
+  <p role="alert">The list could not be loaded.</p>
+  <button matButton="outlined" type="button" (click)="retry.emit()">Retry</button>
+} @else if (items().length) {
+  <fieldset [disabled]="disabled()">
+    <legend class="pt-visually-hidden">{{ legend() }}</legend>
+    @for (item of items(); track item.id) {
+      <label [class.selected]="item.id === selectedId()">
+        <input
+          type="radio"
+          name="record"
+          [checked]="item.id === selectedId()"
+          (change)="chosen.emit(item.id)"
+        />
+        <span>
+          <strong>{{ item.title }}</strong>
+          @for (detail of item.details; track $index) {
+            <span class="detail">{{ detail }}</span>
+          }
+        </span>
+      </label>
+    }
+  </fieldset>
+}
+
+@if (pages() > 1) {
+  <div class="pages">
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="disabled() || loading() || page() <= 1"
+      disabledInteractive
+      (click)="paged.emit(page() - 1)"
+    >
+      Previous
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="disabled() || loading() || page() >= pages()"
+      disabledInteractive
+      (click)="paged.emit(page() + 1)"
+    >
+      Next
+    </button>
+  </div>
+}

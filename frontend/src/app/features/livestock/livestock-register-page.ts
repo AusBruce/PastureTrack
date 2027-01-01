@@ -23,7 +23,8 @@ import { parseQuery, toParams } from './livestock-query';
 
 /** Passed to the page a successful save opens, which says so once. */
 export interface Saved {
-  readonly saved: 'registered' | 'updated';
+  readonly saved:
+    'registered' | 'updated' | 'collar-assigned' | 'collar-replaced' | 'collar-removed';
 }
 
 @Component({

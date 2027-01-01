@@ -117,3 +117,10 @@ section > .note {
 section > .stale {
   margin-bottom: var(--pt-space-3);
 }
+
+.collar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pt-space-3);
+  margin-top: var(--pt-space-4);
+}

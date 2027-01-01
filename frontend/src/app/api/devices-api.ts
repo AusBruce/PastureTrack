@@ -8,10 +8,16 @@ export const DEVICE_PAGE_SIZES = [10, 25, 50, 100] as const;
 /** A collar's state. Whether it is assigned is separate, so `Unassigned` is not one of these. */
 export type Connectivity = Exclude<CollarStatus, 'Unassigned'>;
 
-/** Parameters of `GET /api/v1/devices`. */
+/** Parameters of `GET /api/v1/devices` that the list page keeps in its address. */
 export interface DeviceQuery {
   readonly page: number;
   readonly pageSize: number;
+}
+
+/** The same, with the filters used to find a collar to assign. */
+export interface DeviceSearch extends DeviceQuery {
+  readonly search?: string;
+  readonly assignment?: 'Unassigned' | 'Assigned';
 }
 
 export interface DeviceListItem {
@@ -54,6 +60,8 @@ export interface DeviceDetail extends DeviceListItem {
     readonly freshness: 'Stale' | 'Unknown';
   } | null;
   readonly timeZone: string;
+  /** The current assignment, or null when unassigned. Sent back to end it. */
+  readonly assignmentId: number | null;
 }
 
 /** The body of `POST /api/v1/devices`. */
@@ -81,8 +89,11 @@ export class DevicesApi {
   private readonly http = inject(HttpClient);
 
   /** Unsubscribing cancels the request. */
-  list(query: DeviceQuery): Observable<DeviceList> {
-    return this.http.get<DeviceList>('/api/v1/devices', { params: { ...query } });
+  list(query: DeviceSearch): Observable<DeviceList> {
+    const params = Object.fromEntries(
+      Object.entries(query).filter(([, value]) => value !== ''),
+    ) as Record<string, string | number>;
+    return this.http.get<DeviceList>('/api/v1/devices', { params });
   }
 
   /** Sent once: a write is never repeated without the user asking. */

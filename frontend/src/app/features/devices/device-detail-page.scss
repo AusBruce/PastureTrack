@@ -113,3 +113,11 @@ section > .freshness {
 a:not([matButton]) {
   color: var(--pt-secondary);
 }
+
+.collar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pt-space-3);
+  margin-top: var(--pt-space-4);
+}

@@ -13,8 +13,13 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { canWriteLivestock, CapabilitiesApi } from '../../api/capabilities-api';
+import {
+  canManageAssignments,
+  canWriteLivestock,
+  CapabilitiesApi,
+} from '../../api/capabilities-api';
 import { AlertType, LivestockApi } from '../../api/livestock-api';
+import type { ReturnFocus } from '../../shared/assignment-command';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
 import { PageHeader } from '../../shared/page-header';
@@ -26,6 +31,14 @@ const ALERT_LABELS: Record<AlertType, string> = {
   BoundaryBreach: 'Boundary breach',
   LowBattery: 'Low battery',
   Offline: 'Collar offline',
+};
+
+const SAVED_MESSAGES: Record<Saved['saved'], string> = {
+  registered: 'Animal registered.',
+  updated: 'Changes saved.',
+  'collar-assigned': 'Collar assigned.',
+  'collar-replaced': 'Collar replaced.',
+  'collar-removed': 'Collar removed.',
 };
 
 /** One animal. The address holds which one, and the list query to go back to. */
@@ -40,6 +53,7 @@ export class LivestockDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+  private readonly collarAction = viewChild('collarAction', { read: ElementRef<HTMLElement> });
   private retryRequested = false;
 
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
@@ -53,18 +67,25 @@ export class LivestockDetailPage {
   private readonly capabilities = inject(CapabilitiesApi).resource();
 
   /** What a form has just saved. It travels with the navigation, so a refresh does not repeat it. */
-  private readonly arrival = inject(Router).currentNavigation()?.extras.info as Saved | undefined;
+  private readonly arrival = inject(Router).currentNavigation()?.extras.info as
+    Partial<Saved & ReturnFocus> | undefined;
+  /** Set until focus has gone back to the collar actions after a cancelled change. */
+  private returnFocus = this.arrival?.focus === 'assignment';
   private readonly arrivalId = this.id();
 
   protected readonly savedMessage = computed(() => {
     if (!this.arrival?.saved || this.id() !== this.arrivalId) {
       return '';
     }
-    return this.arrival.saved === 'registered' ? 'Animal registered.' : 'Changes saved.';
+    return SAVED_MESSAGES[this.arrival.saved];
   });
 
   protected readonly editable = computed(
     () => canWriteLivestock(this.capabilities) && this.animal()?.archivedAt === null,
+  );
+
+  protected readonly assignable = computed(
+    () => canManageAssignments(this.capabilities) && this.animal()?.archivedAt === null,
   );
 
   protected readonly animal = computed(() =>
@@ -127,6 +148,14 @@ export class LivestockDetailPage {
   protected readonly alertLabels = ALERT_LABELS;
 
   constructor() {
+    afterRenderEffect(() => {
+      const action = this.collarAction()?.nativeElement as HTMLElement | undefined;
+      if (this.returnFocus && action) {
+        this.returnFocus = false;
+        action.focus();
+      }
+    });
+
     // A retry that succeeds, or finds no animal, removes the focused button.
     afterRenderEffect(() => {
       const view = this.view();

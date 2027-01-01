@@ -13,7 +13,7 @@ export type DeviceField = keyof DeviceRecordForm['controls'];
 
 /** Passed to the page a successful save opens, which says so once. */
 export interface Saved {
-  readonly saved: 'registered' | 'updated';
+  readonly saved: 'registered' | 'updated' | 'collar-assigned' | 'collar-removed';
 }
 
 export function createDeviceForm(): DeviceRecordForm {

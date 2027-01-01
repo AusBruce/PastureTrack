@@ -112,6 +112,36 @@
             } @else {
               <p class="missing">No collar assigned</p>
             }
+            @if (assignable()) {
+              <div class="collar-actions">
+                @if (animal.collar) {
+                  <a
+                    #collarAction
+                    matButton="outlined"
+                    [routerLink]="['/livestock', animal.id, 'collar', 'replace']"
+                    [queryParams]="listParams()"
+                  >
+                    Replace collar
+                  </a>
+                  <a
+                    matButton="outlined"
+                    [routerLink]="['/livestock', animal.id, 'collar', 'remove']"
+                    [queryParams]="listParams()"
+                  >
+                    Remove collar
+                  </a>
+                } @else {
+                  <a
+                    #collarAction
+                    matButton="outlined"
+                    [routerLink]="['/livestock', animal.id, 'collar', 'assign']"
+                    [queryParams]="listParams()"
+                  >
+                    Assign collar
+                  </a>
+                }
+              </div>
+            }
           </section>
 
           <section aria-labelledby="location-heading">

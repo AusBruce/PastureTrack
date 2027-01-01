@@ -105,6 +105,30 @@
             } @else {
               <p class="missing">Unassigned</p>
             }
+            @if (assignable()) {
+              <div class="collar-actions">
+                @if (device.livestock) {
+                  <a
+                    #collarAction
+                    matButton="outlined"
+                    [routerLink]="['/devices', device.id, 'unassign']"
+                    [queryParams]="listParams()"
+                  >
+                    Remove from animal
+                  </a>
+                  <p class="note">To move this collar, remove it first.</p>
+                } @else {
+                  <a
+                    #collarAction
+                    matButton="outlined"
+                    [routerLink]="['/devices', device.id, 'assign']"
+                    [queryParams]="listParams()"
+                  >
+                    Assign to an animal
+                  </a>
+                }
+              </div>
+            }
           </section>
 
           <section aria-labelledby="location-heading">

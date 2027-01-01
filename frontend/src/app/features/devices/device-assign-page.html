@@ -1,0 +1,147 @@
+<a class="back" [routerLink]="detailLink()" [queryParams]="listParams()">
+  <span aria-hidden="true">←</span> {{ id() === null ? 'Back to devices' : 'Back to the device' }}
+</a>
+
+<app-page-header
+  heading="Assign to an animal"
+  [description]="
+    device()
+      ? device()!.identifier + ' · ' + (device()!.label ?? 'No label')
+      : 'Choose an animal for one collar.'
+  "
+/>
+
+<div #content class="content" tabindex="-1" role="region" aria-label="Collar assignment">
+  @switch (view()) {
+    @case ('loading') {
+      <p class="panel" role="status">Loading the device…</p>
+    }
+    @case ('not-found') {
+      <div class="panel">
+        <p role="alert">This device could not be found. The address may be wrong or out of date.</p>
+        <a matButton="filled" routerLink="/devices" [queryParams]="listParams()">
+          Return to the device list
+        </a>
+      </div>
+    }
+    @case ('unavailable') {
+      <p class="panel" role="status">
+        Changing collar assignments is not available on this server.
+      </p>
+    }
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">This page could not be loaded. Check the connection.</p>
+        <button matButton="filled" (click)="retry()">Retry</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (device(); as device) {
+        @if (command.failure(); as failure) {
+          <app-assignment-problem
+            [failure]="failure"
+            [saved]="appearsSaved()"
+            [checking]="record.isLoading()"
+            (review)="reviewAgain()"
+          />
+        }
+
+        @if (device.livestock; as wearer) {
+          <div class="panel">
+            <p>This collar is on {{ wearer.identifier }}. To move it, remove it first.</p>
+            <a
+              matButton="filled"
+              [routerLink]="['/devices', device.id, 'unassign']"
+              [queryParams]="listParams()"
+            >
+              Remove from animal
+            </a>
+          </div>
+        } @else {
+          <div class="panel" [hidden]="review() !== null">
+            <app-record-picker
+              [search]="candidates.search()"
+              searchLabel="Search by ID or name"
+              legend="Animals without a collar"
+              emptyMessage="No animal without a collar matches."
+              [items]="candidates.items()"
+              [selectedId]="candidates.selectedId()"
+              [page]="candidates.page()"
+              [total]="candidates.total()"
+              [loading]="candidates.loading()"
+              [failed]="candidates.failed()"
+              [disabled]="command.submitting()"
+              (searched)="candidates.find($event)"
+              (chosen)="candidates.selectedId.set($event)"
+              (paged)="candidates.page.set($event)"
+              (retry)="candidates.reload()"
+            />
+            <div class="actions">
+              <button
+                #reviewButton
+                matButton="filled"
+                type="button"
+                [disabled]="!candidates.selected() || !!command.failure() || record.isLoading()"
+                disabledInteractive
+                (click)="startReview()"
+              >
+                Review
+              </button>
+              <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
+            </div>
+          </div>
+
+          @if (review(); as review) {
+            <div class="panel">
+              <h2 #reviewHeading tabindex="-1">Review assignment</h2>
+              <dl>
+                <dt>Collar</dt>
+                <dd>{{ device.identifier }} · {{ device.label ?? 'No label' }}</dd>
+                <dt>Animal</dt>
+                <dd>
+                  {{ review.animal.identifier }} · {{ review.animal.name ?? 'Name unavailable' }}
+                </dd>
+              </dl>
+              <ul>
+                <li>Any last location of the animal shows as stale until this collar reports.</li>
+                <li>Assignment history is kept. Alerts are not changed.</li>
+              </ul>
+              <div class="actions">
+                <button
+                  matButton="filled"
+                  type="button"
+                  [disabled]="command.submitting()"
+                  disabledInteractive
+                  (click)="confirm()"
+                >
+                  {{ command.submitting() ? 'Saving…' : 'Assign collar' }}
+                </button>
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="command.submitting()"
+                  disabledInteractive
+                  (click)="back()"
+                >
+                  Back
+                </button>
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="command.submitting()"
+                  disabledInteractive
+                  (click)="cancel()"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p class="pt-visually-hidden" role="status">
+                {{ command.submitting() ? 'Saving.' : '' }}
+              </p>
+            </div>
+          }
+        }
+      }
+    }
+  }
+</div>

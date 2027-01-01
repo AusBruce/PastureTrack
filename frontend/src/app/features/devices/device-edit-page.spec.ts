@@ -19,6 +19,7 @@ const device = (changes: Partial<DeviceDetail> = {}): DeviceDetail => ({
   lastReceivedAt: '2027-01-15T03:00:00Z',
   lastLocation: null,
   timeZone: 'Australia/Melbourne',
+  assignmentId: null,
   ...changes,
 });
 

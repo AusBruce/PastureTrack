@@ -72,6 +72,9 @@ export interface LivestockDetail {
     readonly status: Exclude<CollarStatus, 'Unassigned'>;
     readonly batteryPercent: number | null;
     readonly lastReceivedAt: string | null;
+    /** Sent back to end or replace this assignment and no later one. */
+    readonly assignmentId: number;
+    readonly label: string | null;
   } | null;
   readonly lastLocation: {
     readonly latitude: number;

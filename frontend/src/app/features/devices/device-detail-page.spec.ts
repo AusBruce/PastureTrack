@@ -28,6 +28,7 @@ const device = (changes: Partial<DeviceDetail> = {}): DeviceDetail => ({
     freshness: 'Unknown',
   },
   timeZone: 'Australia/Melbourne',
+  assignmentId: 31,
   ...changes,
 });
 

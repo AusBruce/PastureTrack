@@ -5,6 +5,7 @@ import { Injectable } from '@angular/core';
 export interface Capabilities {
   readonly livestockWrites: boolean;
   readonly deviceWrites: boolean;
+  readonly assignmentWrites: boolean;
 }
 
 /** Only a clear "yes" from the server counts; how this application was built says nothing. */
@@ -16,6 +17,11 @@ export const canWriteLivestock = (
 export const canWriteDevices = (
   capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
 ): boolean => capabilities.hasValue() && capabilities.value().deviceWrites === true;
+
+/** Putting collars on animals and taking them off. */
+export const canManageAssignments = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().assignmentWrites === true;
 
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesApi {
