@@ -24,7 +24,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import {
   catchError,
-  debounceTime,
   distinctUntilChanged,
   EMPTY,
   exhaustMap,
@@ -32,13 +31,16 @@ import {
   finalize,
   from,
   map,
+  merge,
   mergeMap,
   Observable,
   of,
+  skip,
   Subject,
   switchMap,
   takeUntil,
   tap,
+  timer,
   toArray,
 } from 'rxjs';
 import { canManagePaddocks, CapabilitiesApi } from '../../api/capabilities-api';
@@ -225,6 +227,8 @@ export class PaddockAssignPage {
   });
 
   private readonly moves = new Subject<Move>();
+  /** Animals the user has just chosen or let go. A read still out for one must not undo that. */
+  private readonly decided = new Subject<readonly number[] | 'all'>();
 
   constructor() {
     this.route.queryParamMap
@@ -239,10 +243,20 @@ export class PaddockAssignPage {
           this.searchBox.setValue(find, { emitEvent: false });
         }
       });
+    const searchAddressed = this.route.queryParamMap.pipe(
+      map((params) => (params.get('find') ?? '').trim()),
+      distinctUntilChanged(),
+      skip(1),
+    );
     this.searchBox.valueChanges
       .pipe(
-        debounceTime(ASSIGN_DEBOUNCE_MS),
-        map((value) => value.trim()),
+        // Debounced typing. Going Back abandons what has not been applied yet.
+        switchMap((value) =>
+          timer(ASSIGN_DEBOUNCE_MS).pipe(
+            map(() => value.trim()),
+            takeUntil(searchAddressed),
+          ),
+        ),
         filter((value) => value !== this.find()),
         takeUntilDestroyed(),
       )
@@ -250,14 +264,23 @@ export class PaddockAssignPage {
         this.show({ find: find || null, pg: null }, true);
       });
 
-    // The animal the visit came from is chosen to begin with. A row chosen meanwhile stands, and a
-    // move ends the read, so that it cannot bring the animal back afterwards.
+    // The animal the visit came from is chosen to begin with. A move, or the user's own choice about
+    // that animal, ends the read, so that a late answer cannot undo either.
     this.route.queryParamMap
       .pipe(
         map((params) => recordKey(params.get('animal'))),
         distinctUntilChanged(),
         switchMap((id) =>
-          id === null ? EMPTY : this.reread([id], 'keep').pipe(takeUntil(this.moves)),
+          id === null
+            ? EMPTY
+            : this.reread([id]).pipe(
+                takeUntil(
+                  merge(
+                    this.moves,
+                    this.decided.pipe(filter((ids) => ids === 'all' || ids.includes(id))),
+                  ),
+                ),
+              ),
         ),
         takeUntilDestroyed(),
       )
@@ -313,6 +336,7 @@ export class PaddockAssignPage {
 
   protected toggle(animal: Chosen): void {
     if (!this.submitting() && !this.refreshing()) {
+      this.decided.next([animal.id]);
       this.update((chosen) => {
         if (!chosen.delete(animal.id)) {
           chosen.set(animal.id, animal);
@@ -327,6 +351,7 @@ export class PaddockAssignPage {
       return;
     }
     const all = this.pageChosen() === this.items().length;
+    this.decided.next(this.items().map((item) => item.id));
     this.update((chosen) => {
       for (const item of this.items()) {
         if (all) {
@@ -340,12 +365,14 @@ export class PaddockAssignPage {
 
   protected drop(id: number): void {
     if (!this.submitting()) {
+      this.decided.next([id]);
       this.update((chosen) => chosen.delete(id));
     }
   }
 
   protected clear(): void {
     if (!this.submitting()) {
+      this.decided.next('all');
       this.chosen.set(new Map());
     }
   }
@@ -440,10 +467,7 @@ export class PaddockAssignPage {
    * Reads these animals again and chooses them as they are now. One that is archived or gone is
    * dropped; one that cannot be read is left as it was, and the server checks it again.
    */
-  private reread(
-    ids: readonly number[],
-    held: 'replace' | 'keep' = 'replace',
-  ): Observable<unknown> {
+  private reread(ids: readonly number[]): Observable<unknown> {
     return from(ids).pipe(
       mergeMap(
         (id) =>
@@ -460,9 +484,7 @@ export class PaddockAssignPage {
         this.update((chosen) => {
           for (const { id, now } of read) {
             if (now) {
-              if (held === 'replace' || !chosen.has(id)) {
-                chosen.set(id, now);
-              }
+              chosen.set(id, now);
             } else {
               chosen.delete(id);
             }

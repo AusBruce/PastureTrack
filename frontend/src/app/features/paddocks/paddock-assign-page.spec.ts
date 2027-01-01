@@ -348,9 +348,82 @@ describe('PaddockAssignPage', () => {
     await answerList(page, [animal(1, 2)]);
 
     await tick(page, 'LV-1');
+
+    // The read is cancelled, so its older answer can no longer arrive.
+    expect(page.open('GET', '/api/v1/livestock/1')).toHaveLength(0);
+    expect(selected(page)).toEqual(['LV-1 · South']);
+  });
+
+  it.each([
+    ['unticked again', (p: Page) => tick(p, 'LV-1', 'LV-1')],
+    [
+      'removed from the list of chosen',
+      async (p: Page) => {
+        await tick(p, 'LV-1');
+        await press(p, /^Deselect$/);
+      },
+    ],
+    [
+      'cleared with the rest',
+      async (p: Page) => {
+        await tick(p, 'LV-1');
+        await press(p, /^Clear selection$/);
+      },
+    ],
+    [
+      'unticked with the page',
+      async (p: Page) => {
+        for (let i = 0; i < 2; i++) {
+          (p.find('.row.all input') as HTMLInputElement).click();
+          await p.settle();
+        }
+      },
+    ],
+  ])(
+    'does not choose the animal again when its late read arrives after it was %s',
+    async (_, undo) => {
+      page = await openForm(
+        [{ path: 'paddocks/assign', component: PaddockAssignPage }],
+        '/paddocks/assign?animal=1',
+      );
+      await page.answer('GET', '/api/v1/capabilities', { paddockWrites: true });
+      await page.answer('GET', '/api/v1/paddocks', OPTIONS);
+      await answerList(page);
+      await undo(page);
+
+      // Cancelled, so there is nothing left to answer.
+      expect(page.open('GET', '/api/v1/livestock/1')).toHaveLength(0);
+      expect(selected(page)).toEqual([]);
+    },
+  );
+
+  it('still chooses the animal the visit came from after another one is chosen', async () => {
+    page = await openForm(
+      [{ path: 'paddocks/assign', component: PaddockAssignPage }],
+      '/paddocks/assign?animal=1',
+    );
+    await page.answer('GET', '/api/v1/capabilities', { paddockWrites: true });
+    await page.answer('GET', '/api/v1/paddocks', OPTIONS);
+    await answerList(page);
+
+    await tick(page, 'LV-2');
     await page.answer('GET', '/api/v1/livestock/1', detail(animal(1)));
 
-    expect(selected(page)).toEqual(['LV-1 · South']);
+    expect(selected(page)).toEqual(['LV-1 · North', 'LV-2 · South']);
+  });
+
+  it('drops a search not yet applied when the address moves on, as with Back', async () => {
+    await setup('/paddocks/assign');
+    const search = page.find('input[type="search"]') as HTMLInputElement;
+    search.value = 'LV-1';
+    search.dispatchEvent(new Event('input'));
+
+    await page.go('/paddocks/assign?find=LV-2');
+    await vi.advanceTimersByTimeAsync(ASSIGN_DEBOUNCE_MS);
+    await page.settle();
+
+    expect(page.url()).toBe('/paddocks/assign?find=LV-2');
+    expect(search.value).toBe('LV-2');
   });
 
   it('asks for another paddock when the chosen one has been retired', async () => {
