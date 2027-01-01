@@ -23,7 +23,14 @@ internal sealed class TickingClock(DateTime now) : TimeProvider
 
     public DateTime Now { get; set; } = now;
 
-    public override DateTimeOffset GetUtcNow() => new(Now, TimeSpan.Zero);
+    /// <summary>Lets a test act at the moment the code under test reads the time.</summary>
+    public Action? OnRead { get; set; }
+
+    public override DateTimeOffset GetUtcNow()
+    {
+        OnRead?.Invoke();
+        return new(Now, TimeSpan.Zero);
+    }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
@@ -650,6 +657,129 @@ public sealed class TelemetrySimulatorTests : TelemetryFixture
         Assert.Empty((await StateAsync()).Scenarios);
         await using var context = Context();
         Assert.Empty(await context.Alerts.ToListAsync(Token)); // alerting is a later ticket
+    }
+
+    /// <summary>One scenario request a minute after the last, then what the collar last reported.</summary>
+    private async Task<double> BatteryAfterAsync(string device, string scenario)
+    {
+        Clock.Now = Clock.Now.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.OK, (await ScenarioAsync(device, scenario)).StatusCode);
+        var id = device == "COL-A" ? ColA : ColC;
+        return (await CollarAsync(id)).LastBatteryPercent!.Value;
+    }
+
+    private static void Low(double battery) => Assert.InRange(battery, 14.9, 15);
+
+    private static void Recharged(double battery) => Assert.InRange(battery, 94.9, 95);
+
+    [Theory]
+    [InlineData("LowBattery")]
+    [InlineData("LowBattery,BoundaryBreach")]
+    [InlineData("LowBattery,Offline")]
+    [InlineData("LowBattery,Offline,BoundaryBreach")]
+    public async Task NormalRechargesADrainedCollarWhateverCameBetween(string before)
+    {
+        foreach (var scenario in before.Split(','))
+        {
+            Low(await BatteryAfterAsync("COL-A", scenario));
+        }
+
+        Recharged(await BatteryAfterAsync("COL-A", "Normal"));
+        Assert.Empty((await StateAsync()).Scenarios);
+    }
+
+    [Fact]
+    public async Task RepeatedRequestsDrainAndRechargeOncePerDrain()
+    {
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        var first = await BatteryAfterAsync("COL-A", "Normal");
+        Recharged(first);
+
+        // Nothing left to recover: the battery carries on falling rather than jumping back.
+        for (var i = 0; i < 12; i++)
+        {
+            await BatteryAfterAsync("COL-A", "Normal");
+        }
+
+        Assert.True(await BatteryAfterAsync("COL-A", "Normal") < first);
+
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        Recharged(await BatteryAfterAsync("COL-A", "Normal"));
+    }
+
+    [Fact]
+    public async Task EachCollarRecoversOnItsOwn()
+    {
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        Low(await BatteryAfterAsync("COL-C", "LowBattery"));
+        Low(await BatteryAfterAsync("COL-A", "BoundaryBreach"));
+
+        Recharged(await BatteryAfterAsync("COL-A", "Normal"));
+
+        Low((await CollarAsync(ColC)).LastBatteryPercent!.Value);
+        Assert.Equal("COL-C", Assert.Single((await StateAsync()).Scenarios).DeviceIdentifier);
+        Recharged(await BatteryAfterAsync("COL-C", "Normal"));
+    }
+
+    [Fact]
+    public async Task ACollarThatRanLowByItselfIsNeverRecharged()
+    {
+        await IngestAsync(Reading("COL-C", Start, battery: 10));
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+
+        foreach (var scenario in new[] { "Normal", "BoundaryBreach", "Normal", "Offline", "Normal" })
+        {
+            Assert.InRange(await BatteryAfterAsync("COL-C", scenario), 9.5, 10);
+        }
+
+        Low((await CollarAsync(ColA)).LastBatteryPercent!.Value);
+    }
+
+    [Fact]
+    public async Task ARechargeThatCouldNotBeStoredIsStillOwed()
+    {
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        await SqlAsync("CREATE TRIGGER boom BEFORE INSERT ON Telemetry BEGIN SELECT RAISE(ABORT, 'boom'); END");
+        Clock.Now = Clock.Now.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.InternalServerError, (await ScenarioAsync("COL-A", "Normal")).StatusCode);
+        Low((await CollarAsync(ColA)).LastBatteryPercent!.Value);
+        await SqlAsync("DROP TRIGGER boom");
+
+        Clock.Now = Start.AddMinutes(5);
+        await StartAsync();
+        await CyclesAsync(2);
+        await StopAsync();
+
+        Recharged((await CollarAsync(ColA)).LastBatteryPercent!.Value);
+    }
+
+    /// <summary>A second report for the same instant is discarded, so it delivers nothing.</summary>
+    [Fact]
+    public async Task ARechargeThatWasDiscardedAsADuplicateIsStillOwed()
+    {
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        Assert.Equal(HttpStatusCode.OK, (await ScenarioAsync("COL-A", "Normal")).StatusCode);
+        Low((await CollarAsync(ColA)).LastBatteryPercent!.Value);
+
+        Recharged(await BatteryAfterAsync("COL-A", "Normal"));
+    }
+
+    [Fact]
+    public async Task ACancelledRequestDoesNotLoseTheRecharge()
+    {
+        Low(await BatteryAfterAsync("COL-A", "LowBattery"));
+        Low(await BatteryAfterAsync("COL-A", "Offline"));
+
+        // Cancelled as the report is being made, after the scenario has already changed.
+        using var cancel = new CancellationTokenSource();
+        Clock.OnRead = cancel.Cancel;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Simulator.SetScenarioAsync("COL-A", SimulatorScenario.Normal, cancel.Token));
+        Clock.OnRead = null;
+        Low((await CollarAsync(ColA)).LastBatteryPercent!.Value);
+
+        Recharged(await BatteryAfterAsync("COL-A", "Normal"));
     }
 
     [Fact]

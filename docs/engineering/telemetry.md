@@ -60,7 +60,9 @@ The `POST` routes exist only in `Development` with `ReadOnly:Enabled` set to `fa
 | `BoundaryBreach` | Reports from beyond the paddock. No breach is detected or alerted yet |
 | `LowBattery` | Reports 5 points below the farm's low battery threshold |
 | `Offline` | Sends nothing. Shown as pending until more than 15 minutes after the last receipt, the usual rule (BR-007, Q18). No timestamp is altered |
-| `Normal` | Ends the scenario; after `LowBattery` the battery is recharged |
+| `Normal` | Ends the scenario. A battery that `LowBattery` ran down is recharged to about 95%, even if other scenarios came in between. A collar that ran low by itself is left as it is |
+
+A recharge stays owed until a recharged reading is stored, so a failed or cancelled report is made good by the next one. That memory, like the scenarios, is lost when the application restarts: a collar left low then stays low until it is given `LowBattery` and then `Normal`.
 
 ## Storage and performance
 

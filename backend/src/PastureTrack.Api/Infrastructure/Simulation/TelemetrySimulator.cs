@@ -44,6 +44,7 @@ public sealed record SimulatorState(
 public sealed partial class TelemetrySimulator : BackgroundService
 {
     private const int BatchSize = 250;
+    private const double RechargedPercent = 95;
 
     private sealed record Collar(GeoCoordinate Position, GeoCoordinate Origin, double Heading, double Battery,
         long? WearerId);
@@ -58,10 +59,12 @@ public sealed partial class TelemetrySimulator : BackgroundService
     private readonly ILogger<TelemetrySimulator> _logger;
     private readonly Random _random;
 
-    // Held while readings are generated and stored. Guards the collars and recharges too.
+    // Held while readings are generated and stored. Guards the collars and drained too.
     private readonly SemaphoreSlim _cycle = new(1, 1);
     private readonly Dictionary<long, Collar> _collars = [];
-    private readonly HashSet<long> _recharge = [];
+
+    // Collars a LowBattery scenario has run down, until a recharged reading of theirs is stored.
+    private readonly HashSet<long> _drained = [];
 
     // Guards what follows.
     private readonly Lock _sync = new();
@@ -185,15 +188,18 @@ public sealed partial class TelemetrySimulator : BackgroundService
             {
                 if (scenario == SimulatorScenario.Normal)
                 {
-                    if (_scenarios.Remove(device, out var was) && was.Scenario == SimulatorScenario.LowBattery)
-                    {
-                        _recharge.Add(device);
-                    }
+                    _scenarios.Remove(device);
                 }
                 else
                 {
                     _scenarios[device] = new ActiveScenario(device, scenario, _clock.GetUtcNow().UtcDateTime);
                 }
+            }
+
+            // Remembered apart from the scenario, which another one may replace before Normal.
+            if (scenario == SimulatorScenario.LowBattery)
+            {
+                _drained.Add(device);
             }
 
             if (scenario != SimulatorScenario.Offline)
@@ -315,11 +321,17 @@ public sealed partial class TelemetrySimulator : BackgroundService
         }
 
         var readings = new List<TelemetryReading>(sources.Count);
+        var recharging = new Dictionary<string, long>();
         foreach (var source in sources)
         {
             var scenario = scenarios.TryGetValue(source.DeviceId, out var set) ? set.Scenario : SimulatorScenario.Normal;
             if (scenario != SimulatorScenario.Offline && Next(source, scenario, farm, lowBelow) is { } collar)
             {
+                if (Recharges(source.DeviceId, scenario))
+                {
+                    recharging[source.Identifier] = source.DeviceId;
+                }
+
                 readings.Add(new TelemetryReading(
                     source.Identifier,
                     Math.Round(collar.Position.Latitude, 6),
@@ -337,8 +349,24 @@ public sealed partial class TelemetrySimulator : BackgroundService
                 _accepted += result.Accepted;
                 _refused += result.Rejected + result.Conflicts;
             }
+
+            // Only now is the recharge delivered. A failure or cancellation above leaves it owed,
+            // as does a batch not stored in full: sending a recharged battery again does no harm.
+            if (result.Accepted == batch.Length)
+            {
+                foreach (var reading in batch)
+                {
+                    if (recharging.TryGetValue(reading.DeviceIdentifier!, out var device))
+                    {
+                        _drained.Remove(device);
+                    }
+                }
+            }
         }
     }
+
+    private bool Recharges(long device, SimulatorScenario scenario) =>
+        scenario == SimulatorScenario.Normal && _drained.Contains(device);
 
     /// <summary>
     /// The collars that report: those worn, and those that have reported before. A collar that never
@@ -430,7 +458,7 @@ public sealed partial class TelemetrySimulator : BackgroundService
                     : Math.Abs(p.Latitude - origin.Latitude) < 0.005 && Math.Abs(p.Longitude - origin.Longitude) < 0.005;
         }
 
-        var battery = _recharge.Remove(source.DeviceId) ? 95 : collar.Battery;
+        var battery = Recharges(source.DeviceId, scenario) ? RechargedPercent : collar.Battery;
         if (scenario == SimulatorScenario.LowBattery)
         {
             battery = Math.Min(battery, Math.Max(0, lowBelow - 5));
