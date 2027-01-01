@@ -22,6 +22,7 @@ const answer: HttpInterceptorFn = (request) => {
     '/api/v1/capabilities': { livestockWrites: true, deviceWrites: true, assignmentWrites: true },
     '/api/v1/dashboard': SUMMARY,
     '/api/v1/config': { tiles: null, refreshSeconds: 10 },
+    '/api/v1/map/paddocks': [],
     '/api/v1/map/positions': {
       dataSetId: 'test',
       asOfRevision: 0,

@@ -29,6 +29,10 @@
         <input type="checkbox" [checked]="showAnimals()" (change)="toggleAnimals()" />
         Animals
       </label>
+      <label class="check">
+        <input type="checkbox" [checked]="showPaddocks()" (change)="togglePaddocks()" />
+        Paddocks
+      </label>
       <button matButton="outlined" type="button" (click)="resetView()">Reset view</button>
       <button
         matButton="outlined"
@@ -42,20 +46,34 @@
     </div>
   </div>
 
+  @if (paddocksFailed()) {
+    <div class="notice warning">
+      <p>Paddock boundaries could not be loaded.</p>
+      <button matButton="outlined" type="button" (click)="reloadPaddocks()">Retry paddocks</button>
+    </div>
+  } @else if (paddocks()?.length === 0) {
+    <p class="notice">No paddocks are defined, so no boundaries are drawn.</p>
+  }
+
   @if (positions.activeAnimals === 0) {
     <p class="notice">There are no animals in the herd yet.</p>
   }
 
-  <div class="layout" [class.with-panel]="selectedId() !== null">
+  <div class="layout" [class.with-panel]="panelOpen()">
     <div #mapRegion class="map" tabindex="-1">
       <app-map-canvas
-        label="Farm map. Arrow keys pan and plus or minus zoom. The same animals are listed below."
+        label="Farm map. Arrow keys pan and plus or minus zoom. The same animals and paddocks are listed below."
         [tiles]="tiles()"
         [points]="points()"
         [selectedId]="selectedId()"
         [showPoints]="showAnimals()"
+        [areas]="areas()"
+        [selectedAreaId]="selectedPaddockId()"
+        [showAreas]="showPaddocks()"
+        [ready]="paddocks() !== undefined || paddocksFailed()"
         [initialView]="initialView"
         (picked)="selectFromMap($event)"
+        (areaPicked)="selectPaddockFromMap($event)"
         (viewChanged)="rememberView($event)"
         (tilesFailed)="tilesFailed.set($event)"
       />
@@ -116,6 +134,42 @@
         }
       </section>
     }
+
+    @if (selectedPaddockId() !== null) {
+      <section
+        class="panel"
+        aria-labelledby="panel-heading"
+        tabindex="-1"
+        (keydown.escape)="closePanel()"
+      >
+        <div class="panel-top">
+          <h2 #panelHeading id="panel-heading" tabindex="-1">
+            {{ selectedPaddock()?.name ?? 'Paddock not found' }}
+          </h2>
+          <button matButton="text" type="button" (click)="closePanel()">Close</button>
+        </div>
+        @if (selectedPaddock(); as paddock) {
+          <dl>
+            <dt>Assigned animals</dt>
+            <dd>{{ paddock.assignedAnimals }}</dd>
+            <dt>Boundary</dt>
+            <dd>
+              {{ paddock.boundary ? paddock.boundary.length + ' stored vertices' : 'Unavailable' }}
+            </dd>
+          </dl>
+          <p class="sub">
+            Assignment says where an animal is expected to be, not where its collar last placed it.
+          </p>
+          <div class="links">
+            <a matButton="filled" routerLink="/livestock" [queryParams]="{ paddockId: paddock.id }">
+              List these animals
+            </a>
+          </div>
+        } @else if (paddocks()) {
+          <p>No paddock matches this address.</p>
+        }
+      </section>
+    }
   </div>
 
   <ul class="legend" aria-label="Map legend">
@@ -125,6 +179,40 @@
       {{ positions.freshnessMinutes }} minutes, or not confirmed by a collar being heard from
     </li>
   </ul>
+
+  @if (paddocks(); as paddocks) {
+    @if (paddocks.length) {
+      <section class="paddocks" aria-labelledby="paddock-list-heading">
+        <h2 id="paddock-list-heading">Paddocks</h2>
+        <ul>
+          @for (paddock of paddocks; track paddock.id) {
+            <li>
+              <button
+                type="button"
+                [attr.data-paddock]="paddock.id"
+                [attr.aria-pressed]="paddock.id === selectedPaddockId()"
+                (click)="selectPaddockFromList(paddock.id)"
+              >
+                <span
+                  class="swatch"
+                  aria-hidden="true"
+                  [style.border-color]="areaColours[$index % areaColours.length]"
+                ></span>
+                <span class="name">{{ paddock.name }}</span>
+                <span class="sub-count">
+                  {{ paddock.assignedAnimals }}
+                  {{ paddock.assignedAnimals === 1 ? 'animal' : 'animals' }} assigned
+                  @if (!paddock.boundary) {
+                    · boundary unavailable
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
 
   <app-animal-list
     [animals]="positions.items"

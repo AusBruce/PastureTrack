@@ -1,12 +1,28 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { MapPosition, MapPositions } from '../../api/map-api';
+import type { MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
 import { openForm } from '../../testing/form-harness';
 import { MapPage } from './map-page';
 import { MapViewMemory } from './map-view-memory';
 
 const POSITIONS = '/api/v1/map/positions';
 const CONFIG = '/api/v1/config';
+const PADDOCKS = '/api/v1/map/paddocks';
+
+const LONG_NAME = 'The long paddock beside the creek <img src=x onerror=alert(1)>';
+const FIELDS: MapPaddock[] = [
+  {
+    id: 3,
+    name: 'North Ridge',
+    boundary: [
+      { latitude: -36.7, longitude: 144.2 },
+      { latitude: -36.7, longitude: 144.21 },
+      { latitude: -36.71, longitude: 144.21 },
+    ],
+    assignedAnimals: 64,
+  },
+  { id: 4, name: LONG_NAME, boundary: null, assignedAnimals: 0 },
+];
 
 const animal = (id: number, changes: Partial<MapPosition> = {}): MapPosition => ({
   id,
@@ -60,12 +76,17 @@ async function setup(url = '/map') {
   };
   const inList = (id: number) =>
     page.find(`app-animal-list button[data-animal="${id.toString()}"]`) as HTMLButtonElement;
-  return { ...page, markers, positions, advance, inList };
+  const areas = () => [...page.element().querySelectorAll<SVGPathElement>('path.pt-map-area')];
+  const paddocks = async (body: MapPaddock[] = [], status = 200) => {
+    await page.answer('GET', PADDOCKS, body, status);
+  };
+  return { ...page, markers, positions, paddocks, areas, advance, inList };
 }
 
 /** The page once its settings and first positions have arrived. */
-async function loaded(body?: MapPositions, url?: string) {
+async function loaded(body?: MapPositions, url?: string, fields: MapPaddock[] = []) {
   const page = await setup(url);
+  await page.paddocks(fields);
   await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
   await page.positions(body);
   return page;
@@ -82,6 +103,7 @@ describe('MapPage', () => {
 
   it('says it is loading, then plots each position and states how many have none', async () => {
     page = await setup();
+    await page.paddocks();
     expect(page.page()).toContain('Loading the farm map');
 
     await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
@@ -188,6 +210,7 @@ describe('MapPage', () => {
     page = await loaded();
 
     await page.click('Refresh');
+    await page.paddocks();
     await page.positions(map([]), 500);
 
     expect(page.markers()).toHaveLength(2);
@@ -200,11 +223,13 @@ describe('MapPage', () => {
 
   it('offers a retry when the first request fails', async () => {
     page = await setup();
+    await page.paddocks();
     await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
     await page.positions(map([]), 503);
 
     expect(page.page()).toContain('The farm map could not be loaded');
     await page.click('Retry');
+    await page.paddocks();
     await page.positions();
 
     expect(page.markers()).toHaveLength(2);
@@ -212,6 +237,7 @@ describe('MapPage', () => {
 
   it('still shows positions when the settings cannot be read', async () => {
     page = await setup();
+    await page.paddocks();
     await page.answer('GET', CONFIG, {}, 500);
     await page.positions();
 
@@ -242,6 +268,68 @@ describe('MapPage', () => {
 
     expect(page.text('.panel h2')).toEqual(['Animal not on the map']);
     expect(page.find('.panel a').getAttribute('href')).toBe('/livestock/99?via=map');
+  });
+
+  it('draws each boundary with its name as text, and selects it with its assigned count', async () => {
+    page = await loaded(undefined, undefined, FIELDS);
+
+    // The paddock without a usable boundary is listed, not drawn.
+    expect(page.areas()).toHaveLength(1);
+    expect(page.text('.leaflet-tooltip')).toEqual(['North Ridge']);
+    expect(page.text('.paddocks .name')).toEqual(['North Ridge', LONG_NAME]);
+    expect(page.element().querySelector('.paddocks img')).toBeNull();
+
+    page.areas()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await page.settle();
+
+    expect(page.url()).toBe('/map?paddock=3');
+    expect(page.text('.panel h2')).toEqual(['North Ridge']);
+    expect(page.find('.panel dl').textContent).toContain('64');
+    expect(page.find('.panel a').getAttribute('href')).toBe('/livestock?paddockId=3');
+    expect(page.areas()[0].classList).toContain('is-selected');
+  });
+
+  it('selects a paddock from the list, and returns focus there on closing', async () => {
+    page = await loaded(undefined, '/map?animal=1', FIELDS);
+    const entry = page.find('.paddocks button[data-paddock="4"]');
+
+    entry.click();
+    await page.settle();
+    expect(page.url()).toBe('/map?paddock=4');
+    expect(page.focused()).toBe(page.find('.panel h2'));
+    expect(page.find('.panel').textContent).toContain('Unavailable');
+
+    await page.click('Close');
+    expect(page.url()).toBe('/map');
+    expect(page.focused()).toBe(entry);
+  });
+
+  it('hides the boundaries on request and says when none are defined', async () => {
+    page = await loaded(undefined, undefined, FIELDS);
+    const toggle = page.element().querySelectorAll<HTMLInputElement>('.controls input')[1];
+
+    toggle.click();
+    await page.settle();
+    expect(page.areas()).toHaveLength(0);
+    expect(page.markers()).toHaveLength(2);
+
+    await page.click('Refresh');
+    await page.paddocks([]);
+    await page.positions();
+    expect(page.page()).toContain('No paddocks are defined');
+  });
+
+  it('keeps the animals when the boundaries cannot be loaded, and retries them', async () => {
+    page = await setup();
+    await page.paddocks([], 500);
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+    await page.positions();
+    expect(page.markers()).toHaveLength(2);
+    expect(page.page()).toContain('Paddock boundaries could not be loaded');
+
+    await page.click('Retry paddocks');
+    await page.paddocks(FIELDS);
+    expect(page.areas()).toHaveLength(1);
   });
 
   it('remembers whether animals are shown and where the map was', async () => {

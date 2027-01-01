@@ -36,8 +36,30 @@ public sealed class Paddock
     public int Version { get; private set; }
 
     public IReadOnlyList<GeoCoordinate> Boundary() =>
-        [.. JsonSerializer.Deserialize<Vertex[]>(BoundaryJson, JsonSerializerOptions.Web)!
-            .Select(v => new GeoCoordinate(v.Latitude, v.Longitude))];
+        TryReadBoundary(BoundaryJson) ?? throw new InvalidOperationException("The stored boundary cannot be read.");
 
-    private sealed record Vertex(double Latitude, double Longitude);
+    /// <summary>
+    /// The stored vertices, or null if they cannot be drawn: unreadable, a coordinate missing or out of
+    /// range, or fewer than three distinct points. A missing value is never taken as zero.
+    /// </summary>
+    public static IReadOnlyList<GeoCoordinate>? TryReadBoundary(string boundaryJson)
+    {
+        try
+        {
+            var stored = JsonSerializer.Deserialize<Vertex?[]>(boundaryJson, JsonSerializerOptions.Web);
+            if (stored is null || stored.Any(v => v is not { Latitude: not null, Longitude: not null }))
+            {
+                return null;
+            }
+
+            GeoCoordinate[] vertices = [.. stored.Select(v => new GeoCoordinate(v!.Latitude!.Value, v.Longitude!.Value))];
+            return vertices.Distinct().Count() < 3 ? null : vertices;
+        }
+        catch (Exception exception) when (exception is JsonException or ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record Vertex(double? Latitude, double? Longitude);
 }

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using PastureTrack.Api.Features.Devices;
 using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Features.Map;
@@ -177,5 +178,79 @@ public sealed class MapTests : LivestockApiFixture
             (await Client.GetAsync(new Uri("/api/v1/map/positions", UriKind.Relative), Token)).StatusCode);
 
         Assert.Equal(before, await StoredAsync());
+    }
+}
+
+/// <summary>AC-004.1 to AC-004.3: stored vertices and assigned counts.</summary>
+public sealed class MapPaddockTests : LivestockApiFixture
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private long _farm;
+
+    protected override async Task ArrangeAsync()
+    {
+        await using var context = Context();
+        var farm = new Farm("Test Farm", "Australia/Perth", "data-1");
+        context.Add(farm);
+        await context.SaveChangesAsync();
+        _farm = farm.Id;
+    }
+
+    private async Task<MapPaddock[]> PaddocksAsync() =>
+        (await Client.GetFromJsonAsync<MapPaddock[]>("/api/v1/map/paddocks", Token))!;
+
+    [Fact]
+    public async Task AC004_3_WithNoneDefinedTheListIsEmpty() => Assert.Empty(await PaddocksAsync());
+
+    [Fact]
+    public async Task AC004_1_And_2_ReturnsTheStoredVerticesInOrderAndCountsOnlyCurrentAssignments()
+    {
+        GeoCoordinate[] vertices = [new(-37, 145), new(-37, 145.01), new(-37.01, 145.01), new(-37.01, 145)];
+        await using (var context = Context())
+        {
+            var north = new Paddock(_farm, "North", vertices);
+            var empty = new Paddock(_farm, "Empty", vertices);
+            var animals = Enumerable.Range(1, 4)
+                .Select(i => new Domain.Livestock(_farm, $"LV-{i}", LivestockType.Cattle))
+                .ToArray();
+            animals[3].Archive(Now);
+            context.AddRange(north, empty);
+            context.AddRange(animals);
+            await context.SaveChangesAsync(Token);
+            var left = new PaddockAssignment(north.Id, animals[2].Id, Now.AddDays(-2));
+            left.End(Now.AddDays(-1));
+            context.AddRange(
+                new PaddockAssignment(north.Id, animals[0].Id, Now.AddDays(-2)),
+                new PaddockAssignment(north.Id, animals[1].Id, Now.AddDays(-2)),
+                left,
+                new PaddockAssignment(north.Id, animals[3].Id, Now.AddDays(-2)));
+            await context.SaveChangesAsync(Token);
+        }
+
+        var paddocks = await PaddocksAsync();
+
+        Assert.Equal([("Empty", 0), ("North", 2)], paddocks.Select(p => (p.Name, p.AssignedAnimals)));
+        Assert.Equal(vertices.Select(v => new MapVertex(v.Latitude, v.Longitude)), paddocks[1].Boundary);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("[{\"latitude\":-37},{\"latitude\":-37.1},{\"latitude\":-37.2}]")] // no longitude, not zero
+    [InlineData("[{\"latitude\":-97,\"longitude\":1},{\"latitude\":1,\"longitude\":2},{\"latitude\":2,\"longitude\":1}]")]
+    public async Task ABoundaryThatCannotBeDrawnIsNullNotGuessed(string stored)
+    {
+        await using (var context = Context())
+        {
+            context.Add(new Paddock(_farm, "North", [new(0, 0), new(0, 1), new(1, 1)]));
+            await context.SaveChangesAsync(Token);
+            await context.Database.ExecuteSqlAsync($"UPDATE Paddocks SET BoundaryJson = {stored}", Token);
+        }
+
+        var paddock = Assert.Single(await PaddocksAsync());
+
+        Assert.Equal(("North", null), (paddock.Name, paddock.Boundary));
     }
 }

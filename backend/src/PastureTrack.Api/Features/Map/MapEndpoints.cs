@@ -16,7 +16,7 @@ public static class MapEndpoints
                 "Map settings are invalid: use https addresses, give attribution for a tile address, "
                 + "and a maximum zoom from 1 to 22.")
             .ValidateOnStart();
-        return services.AddScoped<GetMapPositionsHandler>();
+        return services.AddScoped<GetMapPositionsHandler>().AddScoped<GetMapPaddocksHandler>();
     }
 
     public static IEndpointRouteBuilder MapFarmMap(this IEndpointRouteBuilder routes)
@@ -27,6 +27,14 @@ public static class MapEndpoints
             .WithTags("Map")
             .WithName("GetMapPositions")
             .WithSummary("The current position of every animal in the herd that has one")
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        routes.MapGet("/api/v1/map/paddocks", async Task<Ok<List<MapPaddock>>> (
+                GetMapPaddocksHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithTags("Map")
+            .WithName("GetMapPaddocks")
+            .WithSummary("Paddock boundaries and how many animals are assigned to each")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         routes.MapGet("/api/v1/config", Ok<ConfigResponse> (

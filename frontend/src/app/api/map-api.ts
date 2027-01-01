@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CollarStatus, LivestockType } from './livestock-api';
@@ -29,9 +29,23 @@ export interface MapPositions {
   readonly items: readonly MapPosition[];
 }
 
+export interface MapPaddock {
+  readonly id: number;
+  readonly name: string;
+  /** The stored vertices in order, or null when they cannot be drawn. */
+  readonly boundary: readonly { readonly latitude: number; readonly longitude: number }[] | null;
+  /** Animals assigned to it, which is not the same as where they were last seen. */
+  readonly assignedAnimals: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class MapApi {
   private readonly http = inject(HttpClient);
+
+  /** Call from an injection context. */
+  paddocksResource(): HttpResourceRef<MapPaddock[] | undefined> {
+    return httpResource<MapPaddock[]>(() => '/api/v1/map/paddocks');
+  }
 
   /** Unsubscribing cancels the request. */
   positions(): Observable<MapPositions> {

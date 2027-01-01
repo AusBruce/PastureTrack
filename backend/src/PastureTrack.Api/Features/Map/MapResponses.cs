@@ -45,6 +45,18 @@ public sealed record MapPosition(
     string? CollarIdentifier,
     long Revision);
 
+/// <summary>The paddocks as the map draws them.</summary>
+/// <param name="Id">Key of the paddock.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Boundary">The stored vertices in order, or null when they cannot be drawn.</param>
+/// <param name="AssignedAnimals">
+/// Animals in the herd assigned to it. An assignment says where an animal is expected to be, not where
+/// its collar last placed it.
+/// </param>
+public sealed record MapPaddock(long Id, string Name, IReadOnlyList<MapVertex>? Boundary, int AssignedAnimals);
+
+public sealed record MapVertex(double Latitude, double Longitude);
+
 /// <summary>What the application needs before it can draw a map.</summary>
 /// <param name="Tiles">The background map, or null when none is configured.</param>
 /// <param name="RefreshSeconds">How often an open map asks for positions again (proposed, Q9).</param>

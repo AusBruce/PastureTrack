@@ -9,4 +9,5 @@ import type { MapView } from '../../shared/map/map-canvas';
 export class MapViewMemory {
   view: MapView | null = null;
   showAnimals = true;
+  showPaddocks = true;
 }

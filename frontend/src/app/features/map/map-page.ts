@@ -28,15 +28,21 @@ import {
   timer,
 } from 'rxjs';
 import { ConfigApi } from '../../api/config-api';
-import { MapApi, MapPosition, MapPositions } from '../../api/map-api';
+import { MapApi, MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { recordKey } from '../../shared/load-failure';
 import { LocationShape } from '../../shared/map/location-shape';
-import { MapCanvas, MapPoint, MapView } from '../../shared/map/map-canvas';
+import { AREA_COLOURS, MapArea, MapCanvas, MapPoint, MapView } from '../../shared/map/map-canvas';
 import { PageHeader } from '../../shared/page-header';
 import { AnimalList } from './animal-list';
 import { MapViewMemory } from './map-view-memory';
+
+/** What the address selects: an animal, a paddock or neither. */
+interface Selection {
+  animal?: number | null;
+  paddock?: number | null;
+}
 
 /** Used only if the server's settings cannot be read. */
 const FALLBACK_REFRESH_SECONDS = 10;
@@ -67,6 +73,7 @@ export class MapPage {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly memory = inject(MapViewMemory);
 
   private readonly canvas = viewChild(MapCanvas);
@@ -94,6 +101,31 @@ export class MapPage {
     this.positions()?.items.find((animal) => animal.id === this.selectedId()),
   );
 
+  /** Read on arrival and on Refresh: paddocks change far less often than positions. */
+  private readonly paddockResource = this.api.paddocksResource();
+  protected readonly paddocks = computed<readonly MapPaddock[] | undefined>(() =>
+    this.paddockResource.hasValue() ? this.paddockResource.value() : undefined,
+  );
+  protected readonly paddocksFailed = computed(() => this.paddockResource.status() === 'error');
+  protected readonly areas = computed<readonly MapArea[]>(() =>
+    (this.paddocks() ?? []).map((paddock) => ({
+      id: paddock.id,
+      name: paddock.name,
+      vertices: paddock.boundary ?? [],
+    })),
+  );
+  protected readonly areaColours = AREA_COLOURS;
+  protected readonly selectedPaddockId = computed(() =>
+    this.selectedId() === null ? recordKey(this.queryParams().get('paddock')) : null,
+  );
+  protected readonly selectedPaddock = computed(() =>
+    this.paddocks()?.find((paddock) => paddock.id === this.selectedPaddockId()),
+  );
+  protected readonly panelOpen = computed(
+    () => this.selectedId() !== null || this.selectedPaddockId() !== null,
+  );
+
+  protected readonly showPaddocks = signal(this.memory.showPaddocks);
   protected readonly showAnimals = signal(this.memory.showAnimals);
   protected readonly initialView = this.memory.view;
 
@@ -122,6 +154,10 @@ export class MapPage {
     const animal = this.selected();
     if (animal) {
       return `Selected ${animal.identifier}, ${animal.isStale ? 'stale' : 'current'} location.`;
+    }
+    const paddock = this.selectedPaddock();
+    if (paddock) {
+      return `Selected paddock ${paddock.name}.`;
     }
     return selected === null ? 'Farm map loaded.' : 'The selected animal is not on the map.';
   });
@@ -180,6 +216,7 @@ export class MapPage {
       this.config.reload();
     }
     this.refreshing.set(true);
+    this.paddockResource.reload();
     this.refreshRequests.next();
   }
 
@@ -192,47 +229,75 @@ export class MapPage {
     this.memory.showAnimals = this.showAnimals();
   }
 
+  protected togglePaddocks(): void {
+    this.showPaddocks.update((show) => !show);
+    this.memory.showPaddocks = this.showPaddocks();
+  }
+
+  protected reloadPaddocks(): void {
+    this.paddockResource.reload();
+  }
+
   protected rememberView(view: MapView): void {
     this.memory.view = view;
   }
 
-  /** From the list or the keyboard, focus follows to the details. */
+  /** From a list or the keyboard, focus follows to the details. */
   protected selectFromList(id: number): void {
-    this.select(id, () => this.panelHeading()?.nativeElement.focus());
+    this.select({ animal: id }, () => this.panelHeading()?.nativeElement.focus());
   }
 
-  /** From a marker, the pointer stays where it is; on a narrow screen the details come into view. */
+  protected selectPaddockFromList(id: number): void {
+    this.select({ paddock: id }, () => this.panelHeading()?.nativeElement.focus());
+  }
+
+  /** From the map, the pointer stays where it is; on a narrow screen the details come into view. */
   protected selectFromMap(id: number): void {
-    this.select(id, () => {
-      const heading = this.panelHeading()?.nativeElement;
-      // Not every environment that runs this can scroll.
-      if (heading && 'scrollIntoView' in heading) {
-        heading.scrollIntoView({ block: 'nearest' });
-      }
+    this.select({ animal: id }, () => {
+      this.showPanel();
+    });
+  }
+
+  protected selectPaddockFromMap(id: number): void {
+    this.select({ paddock: id }, () => {
+      this.showPanel();
     });
   }
 
   protected closePanel(): void {
-    const id = this.selectedId();
-    void this.navigate(null).then(() => {
+    const animal = this.selectedId();
+    const paddock = this.selectedPaddockId();
+    void this.navigate({}).then(() => {
       this.afterRender(() => {
-        if (id === null || !this.list()?.focus(id)) {
-          this.mapRegion()?.nativeElement.focus();
+        if (animal !== null && this.list()?.focus(animal)) {
+          return;
         }
+        const button = this.element.nativeElement.querySelector<HTMLElement>(
+          `button[data-paddock="${String(paddock)}"]`,
+        );
+        (button ?? this.mapRegion()?.nativeElement)?.focus();
       });
     });
   }
 
-  private select(id: number, then: () => void): void {
-    void this.navigate(id).then(() => {
+  private showPanel(): void {
+    const heading = this.panelHeading()?.nativeElement;
+    // Not every environment that runs this can scroll.
+    if (heading && 'scrollIntoView' in heading) {
+      heading.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  private select(selection: Selection, then: () => void): void {
+    void this.navigate(selection).then(() => {
       this.afterRender(then);
     });
   }
 
-  private navigate(animal: number | null): Promise<boolean> {
+  private navigate({ animal = null, paddock = null }: Selection): Promise<boolean> {
     return this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { animal },
+      queryParams: { animal, paddock },
       replaceUrl: true,
     });
   }

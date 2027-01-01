@@ -22,6 +22,9 @@ import {
   map as leafletMap,
   Marker,
   marker,
+  Polygon,
+  polygon,
+  SVG,
   tileLayer,
   TileLayer,
 } from 'leaflet';
@@ -36,6 +39,25 @@ export interface MapPoint extends GeoPoint {
   /** Shown on hover. The text alternative is outside the map. */
   readonly title: string;
 }
+
+/** A named polygon, such as a paddock. Its vertices are in drawing order. */
+export interface MapArea {
+  readonly id: number;
+  readonly name: string;
+  readonly vertices: readonly GeoPoint[];
+}
+
+/** Distinct from each other and legible over the background; each area is also labelled. */
+export const AREA_COLOURS = [
+  '#123d32',
+  '#7a3e9d',
+  '#0b5fa5',
+  '#a33b20',
+  '#6b5b00',
+  '#9c1f5f',
+  '#00676b',
+  '#3f4a5a',
+];
 
 /** Where the map was looking, so that it can be put back. */
 export interface MapView extends GeoPoint {
@@ -66,12 +88,16 @@ export class MapCanvas {
   readonly points = input<readonly MapPoint[]>([]);
   readonly selectedId = input<number | null>(null);
   readonly showPoints = input(true);
+  readonly areas = input<readonly MapArea[]>([]);
+  readonly selectedAreaId = input<number | null>(null);
+  readonly showAreas = input(true);
   /** False until the data has arrived, so that the first fit is to real data. */
   readonly ready = input(true);
   /** Where to look first. Without one the map fits what it is given. */
   readonly initialView = input<MapView | null>(null);
 
   readonly picked = output<number>();
+  readonly areaPicked = output<number>();
   readonly viewChanged = output<MapView>();
   /** True when some of the background could not be loaded. */
   readonly tilesFailed = output<boolean>();
@@ -83,6 +109,8 @@ export class MapCanvas {
   private readonly map = signal<LeafletMap | null>(null);
   private readonly pointLayer: LayerGroup = layerGroup();
   private readonly markers = new Map<number, { marker: Marker; point: MapPoint; icon: string }>();
+  private readonly areaLayer: LayerGroup = layerGroup();
+  private readonly polygons = new Map<number, Polygon>();
   private background: TileLayer | null = null;
   private fitted = false;
 
@@ -125,10 +153,46 @@ export class MapCanvas {
       }
     });
 
+    effect(() => {
+      const areas = this.areas();
+      if (this.map()) {
+        untracked(() => {
+          this.drawAreas(areas);
+        });
+      }
+    });
+
+    effect(() => {
+      const selected = this.selectedAreaId();
+      this.areas();
+      if (!this.map()) {
+        return;
+      }
+      for (const [id, shape] of this.polygons) {
+        const chosen = id === selected;
+        shape.setStyle({ weight: chosen ? 6 : 2.5, fillOpacity: chosen ? 0.24 : 0.07 });
+        shape.getElement()?.classList.toggle('is-selected', chosen);
+      }
+    });
+
+    effect(() => {
+      const map = this.map();
+      const show = this.showAreas();
+      if (!map) {
+        return;
+      }
+      if (show) {
+        this.areaLayer.addTo(map);
+      } else {
+        this.areaLayer.remove();
+      }
+    });
+
     // The first view: where it was left, or else fitted to the first data.
     effect(() => {
       const map = this.map();
       this.points();
+      this.areas();
       if (!map || !this.ready() || this.fitted) {
         return;
       }
@@ -170,17 +234,49 @@ export class MapCanvas {
       map.setView(toLatLng(NOWHERE), NOWHERE.zoom, { animate: false });
       return;
     }
-    map.fitBounds(latLngBounds(all), { padding: [24, 24], maxZoom: 17, animate: false });
+    map.fitBounds(latLngBounds(all), { padding: [12, 12], maxZoom: 17, animate: false });
   }
 
   private bounds(): [number, number][] {
-    return this.points().filter(isPlottable).map(toLatLng);
+    return [...this.points(), ...this.areas().flatMap((area) => area.vertices)]
+      .filter(isPlottable)
+      .map(toLatLng);
+  }
+
+  private drawAreas(areas: readonly MapArea[]): void {
+    this.areaLayer.clearLayers();
+    this.polygons.clear();
+    areas.forEach((area, index) => {
+      if (area.vertices.length < 3 || !area.vertices.every(isPlottable)) {
+        return;
+      }
+      const colour = AREA_COLOURS[index % AREA_COLOURS.length];
+      // A text node, so that a name is never read as markup.
+      const label = this.document.createElement('span');
+      label.textContent = area.name;
+      const shape = polygon(area.vertices.map(toLatLng), {
+        color: colour,
+        weight: 2.5,
+        fillOpacity: 0.07,
+        className: 'pt-map-area',
+      })
+        .bindTooltip(label, { permanent: true, direction: 'center', className: 'pt-map-label' })
+        .on('click', () => {
+          this.areaPicked.emit(area.id);
+        });
+      this.polygons.set(area.id, shape);
+      this.areaLayer.addLayer(shape);
+    });
   }
 
   private create(destroyRef: DestroyRef): void {
     const map = leafletMap(this.host().nativeElement, {
       center: toLatLng(NOWHERE),
       zoom: NOWHERE.zoom,
+      // Quarter steps, so that the farm fills a narrow screen instead of half of it.
+      zoomSnap: 0.25,
+      // Named, because Leaflet's own check for SVG fails where tests run.
+      renderer: new SVG(),
     });
     map.attributionControl.setPrefix(false);
     this.loadStylesheet(() => map.invalidateSize());
