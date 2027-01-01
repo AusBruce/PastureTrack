@@ -147,12 +147,30 @@ describe('LivestockMovementsPage', () => {
 
     await page.click('Later readings');
 
-    const params = page.request().request.params;
+    // The instants the server resolved: the farm-clock text is cut to the minute.
+    const next = page.request();
+    const { params } = next.request;
     expect([params.get('page'), params.get('from'), params.get('to')]).toEqual([
       '2',
+      '2027-01-14T03:00:00Z',
+      '2027-01-15T03:00:00Z',
+    ]);
+    next.flush(history(TRACK, { page: 2, pageSize: 5, totalCount: 12 }));
+    await page.settle();
+    expect([page.field('from'), page.field('to')]).toEqual([
       '2027-01-14T14:00',
       '2027-01-15T14:00',
     ]);
+  });
+
+  it('turns the page of a range that was typed without rewriting it', async () => {
+    page = await setup('/livestock/7/movements?from=2027-01-14T14:00:45');
+    await page.answer(history(TRACK, { pageSize: 5, totalCount: 12 }));
+
+    await page.click('Later readings');
+
+    const params = page.request().request.params;
+    expect([params.get('from'), params.get('to')]).toEqual(['2027-01-14T14:00:45', null]);
   });
 
   it('keeps history available for an archived animal', async () => {

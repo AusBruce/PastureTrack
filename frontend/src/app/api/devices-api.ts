@@ -57,7 +57,7 @@ export interface DeviceDetail extends DeviceListItem {
     readonly longitude: number;
     readonly recordedAt: string;
     /** No position is reported as current: how recent that must be is undecided. */
-    readonly freshness: 'Stale' | 'Unknown';
+    readonly freshness: 'Current' | 'Stale';
   } | null;
   readonly timeZone: string;
   /** The current assignment, or null when unassigned. Sent back to end it. */

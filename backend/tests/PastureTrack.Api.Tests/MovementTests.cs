@@ -190,7 +190,37 @@ public sealed class MovementHistoryTests : LivestockApiFixture
         Assert.Equal((0, 0), (empty.TotalCount, empty.Points.Count));
     }
 
+    [Fact]
+    public async Task TheRangeAnswerCanBeAskedForAgainExactlyByItsInstants()
+    {
+        // The default range ends now, so its ends fall within a minute and within a second.
+        var start = DateTime.UtcNow.AddDays(-1);
+        await AddAsync(
+            Wears(_first, start.AddDays(-1)),
+            Reading(_first, start.AddMilliseconds(-1)), // just before the range: never to appear
+            Reading(_first, start.AddHours(1)), Reading(_first, start.AddHours(2)), Reading(_first, start.AddHours(3)));
+        var first = await HistoryAsync("pageSize=2");
+
+        var second = await HistoryAsync($"pageSize=2&page=2&from={first.From:O}&to={first.To:O}");
+
+        Assert.Equal((first.From, first.To, first.TotalCount), (second.From, second.To, second.TotalCount));
+        Assert.Empty(first.Points.Select(p => p.RecordedAt).Intersect(second.Points.Select(p => p.RecordedAt)));
+    }
+
+    [Fact]
+    public async Task InstantsInTheRepeatedHourAreNotWidened()
+    {
+        // Melbourne shows 02:30 twice on 4 April 2027: at 15:30 and again at 16:30 UTC on the 3rd.
+        await AddAsync(Wears(_first, Utc(4, 1, 0, 0)), Reading(_first, Utc(4, 3, 15, 30)), Reading(_first, Utc(4, 3, 16, 30)));
+
+        var history = await HistoryAsync("from=2027-04-03T16:00:00Z&to=2027-04-03T17:00:00Z");
+
+        Assert.Equal([Utc(4, 3, 16, 30)], history.Points.Select(p => p.RecordedAt));
+    }
+
     [Theory]
+    [InlineData("from=2027-01-02T00:00:00Z&to=2027-01-01T00:00:00Z", "to")]
+    [InlineData("from=2027-01-01T00:00:00Z&to=2027-03-01T00:00:00Z", "to")]
     [InlineData("from=2027-01-02T00:00&to=2027-01-01T00:00", "to")]
     [InlineData("from=2027-01-01T00:00&to=2027-02-01T00:01", "to")]
     [InlineData("from=2020-01-01T00:00", null)]

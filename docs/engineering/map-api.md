@@ -24,7 +24,7 @@ A position is shown as **stale** (BR-013) if the animal's stored stale mark is s
 
 ## `GET /api/v1/livestock/{id}/movements`
 
-Query: `from`, `to` (farm-local `yyyy-MM-ddTHH:mm[:ss]`, no offset), `page` (from 1), `pageSize` (1 to 5,000, default 5,000). Returns `subject`, `timeZone`, `from`, `to` (UTC), `fromLocal`, `toLocal`, `gapMinutes`, `page`, `pageSize`, `totalCount` and `points`, oldest first: `latitude`, `longitude`, `recordedAt`, `deviceId`, `deviceIdentifier`, `break`.
+Query: `from`, `to` (farm-local `yyyy-MM-ddTHH:mm[:ss]`, no offset; or a UTC instant ending in `Z`, with seconds, exactly as `from` and `to` come back, which is how the default range is paged without moving), `page` (from 1), `pageSize` (1 to 5,000, default 5,000). Returns `subject`, `timeZone`, `from`, `to` (UTC), `fromLocal`, `toLocal`, `gapMinutes`, `page`, `pageSize`, `totalCount` and `points`, oldest first: `latitude`, `longitude`, `recordedAt`, `deviceId`, `deviceIdentifier`, `break`.
 
 - The readings are those **attributed to the animal**, whichever collar sent them. Archived animals are included. `404` for an unknown animal.
 - Without a range it is the last 24 hours. A range is at most 31 days of farm-clock time; longer, reversed or unreadable ranges are `400`, never silently shortened. Both ends are included, to the precision given.

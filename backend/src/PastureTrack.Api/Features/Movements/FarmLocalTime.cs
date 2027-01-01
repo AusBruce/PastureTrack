@@ -7,6 +7,16 @@ public static class FarmLocalTime
 {
     private static readonly string[] Formats = ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss"];
 
+    /// <summary>
+    /// A UTC instant as a response writes it. A range built from one is taken exactly, which farm-clock
+    /// text cannot promise: it has no fractions of a second and shows one hour a year twice.
+    /// </summary>
+    public static bool TryParseInstant(string text, out DateTime utc) =>
+        DateTime.TryParseExact(
+            text, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out utc)
+        && utc.Year is >= 2000 and <= 9000;
+
     /// <summary>A farm-local date and time with no offset, to the minute or the second.</summary>
     public static bool TryParse(string text, out DateTime local, out TimeSpan precision)
     {

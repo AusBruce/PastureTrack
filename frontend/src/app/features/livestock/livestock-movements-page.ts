@@ -44,6 +44,10 @@ interface Segment {
 const firstOf = (...values: (string | undefined)[]): string =>
   values.find((value) => value !== undefined && value !== '') ?? '';
 
+/** An instant in the address is not something a date field can show. */
+const clockText = (value: string | undefined): string =>
+  value?.endsWith('Z') ? '' : (value ?? '');
+
 /** Both ends are farm-clock text, so they are compared as clock readings, not as instants. */
 function checkRange(group: AbstractControl): ValidationErrors | null {
   const { from, to } = group.value as { from: string; to: string };
@@ -225,8 +229,8 @@ export class LivestockMovementsPage {
         this.tablePage.set(0);
         if (!this.form.dirty) {
           this.form.setValue({
-            from: firstOf(asked?.from, history?.fromLocal),
-            to: firstOf(asked?.to, history?.toLocal),
+            from: firstOf(clockText(asked?.from), history?.fromLocal),
+            to: firstOf(clockText(asked?.to), history?.toLocal),
           });
         }
       });
@@ -261,13 +265,16 @@ export class LivestockMovementsPage {
   protected turn(step: -1 | 1): void {
     const history = this.history();
     const span = this.pageSpan();
-    if (!history || !span || this.loading()) {
+    const asked = this.asked();
+    if (!history || !span || !asked || this.loading()) {
       return;
     }
     const page = history.page + step;
     if (page >= 1 && page <= span.pages) {
-      // The range the server resolved, so that a default of "the last day" does not drift.
-      void this.navigate({ from: history.fromLocal, to: history.toLocal, page });
+      // A typed range means the same again as it stands. The default "last day" moves, so it is
+      // pinned to the exact instants the server resolved.
+      const typed = asked.from !== '' || asked.to !== '';
+      void this.navigate(typed ? { page } : { from: history.from, to: history.to, page });
     }
   }
 

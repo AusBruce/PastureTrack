@@ -36,7 +36,10 @@ export interface MovementHistory {
 
 export interface MovementRequest {
   readonly id: number;
-  /** Farm-local, without an offset. Empty for the server's default of the last 24 hours. */
+  /**
+   * Farm-local without an offset, or a UTC instant from an earlier answer. Empty for the server's
+   * default of the last 24 hours.
+   */
   readonly from: string;
   readonly to: string;
   readonly page: number;

@@ -110,8 +110,8 @@ public sealed class GetMovementHistoryHandler(
         Dictionary<string, string[]> errors, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        var start = Local("from", from);
-        var end = Local("to", to);
+        var start = Bound("from", from);
+        var end = Bound("to", to);
         var pageNumber = QueryValues.Number("page", page, int.MaxValue / MovementEndpoints.MaxPageSize, errors) ?? 1;
         var size = QueryValues.Number("pageSize", pageSize, MovementEndpoints.MaxPageSize, errors)
             ?? MovementEndpoints.MaxPageSize;
@@ -126,22 +126,22 @@ public sealed class GetMovementHistoryHandler(
         var now = clock.GetUtcNow().UtcDateTime;
         var day = TimeSpan.FromDays(1);
 
-        var toUtc = end is { } e ? FarmLocalTime.ToUtc(e.Value, zone, isEnd: true)
-            : start is { } s ? FarmLocalTime.ToUtc(s.Value, zone, isEnd: false) + day
+        var toUtc = end is { } e ? Utc(e, isEnd: true)
+            : start is { } s ? Utc(s, isEnd: false) + day
             : now;
-        var fromUtc = start is { } b ? FarmLocalTime.ToUtc(b.Value, zone, isEnd: false) : toUtc - day;
+        var fromUtc = start is { } b ? Utc(b, isEnd: false) : toUtc - day;
         var before = toUtc + (end?.Precision ?? TimeSpan.FromTicks(1));
 
-        if (start is { } first && end is { } last && first.Value > last.Value)
+        // Two farm-clock ends are compared as the clock shows them; with an instant, as instants.
+        if (start is { } first && end is { } last
+            && (first.IsInstant || last.IsInstant ? fromUtc > toUtc : first.Value > last.Value))
         {
             errors["to"] = ["The end of the range must not be before its start."];
             return null;
         }
 
         // Measured on the farm's clock, so that a month across a clock change is still a month.
-        if ((end?.Value ?? TimeZoneInfo.ConvertTimeFromUtc(toUtc, zone))
-            - (start?.Value ?? TimeZoneInfo.ConvertTimeFromUtc(fromUtc, zone))
-            > TimeSpan.FromDays(MovementEndpoints.MaxRangeDays))
+        if (Clock(end, toUtc) - Clock(start, fromUtc) > TimeSpan.FromDays(MovementEndpoints.MaxRangeDays))
         {
             errors["to"] = [$"Choose at most {MovementEndpoints.MaxRangeDays} days at a time."];
             return null;
@@ -149,16 +149,27 @@ public sealed class GetMovementHistoryHandler(
 
         return new MovementQuery(zone, fromUtc, toUtc, before, (int)pageNumber, (int)size);
 
-        (DateTime Value, TimeSpan Precision)? Local(string field, string? text)
+        DateTime Utc((DateTime Value, TimeSpan Precision, bool IsInstant) bound, bool isEnd) =>
+            bound.IsInstant ? bound.Value : FarmLocalTime.ToUtc(bound.Value, zone, isEnd);
+
+        DateTime Clock((DateTime Value, TimeSpan Precision, bool IsInstant)? bound, DateTime utc) =>
+            bound is { IsInstant: false } local ? local.Value : TimeZoneInfo.ConvertTimeFromUtc(utc, zone);
+
+        (DateTime Value, TimeSpan Precision, bool IsInstant)? Bound(string field, string? text)
         {
             if (QueryValues.Blank(text) is not { } value)
             {
                 return null;
             }
 
+            if (FarmLocalTime.TryParseInstant(value, out var instant))
+            {
+                return (instant, TimeSpan.FromTicks(1), true);
+            }
+
             if (FarmLocalTime.TryParse(value, out var local, out var precision))
             {
-                return (local, precision);
+                return (local, precision, false);
             }
 
             errors[field] = ["Use a farm-local date and time such as 2027-01-31T14:30, without an offset."];
