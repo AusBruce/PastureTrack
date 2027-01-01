@@ -1,7 +1,7 @@
 namespace PastureTrack.Api.Infrastructure;
 
 /// <summary>What this server lets a client change.</summary>
-/// <param name="LivestockWrites">Animals can be registered and edited.</param>
+/// <param name="LivestockWrites">Animals can be registered, edited and archived.</param>
 /// <param name="DeviceWrites">Collars can be registered and their labels edited.</param>
 /// <param name="AssignmentWrites">Collars can be put on animals and taken off.</param>
 public sealed record CapabilitiesResponse(bool LivestockWrites, bool DeviceWrites, bool AssignmentWrites);

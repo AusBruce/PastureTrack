@@ -311,6 +311,20 @@ public sealed class LatestStateTests
     }
 
     [Fact]
+    public void Archiving_keeps_the_first_time_stales_the_location_and_never_restores()
+    {
+        var at = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var animal = new Livestock(1, "LV-1", LivestockType.Cattle);
+        animal.ApplyLocation(new GeoCoordinate(-37, 145), at.AddHours(-1), 1);
+
+        animal.Archive(at, 2);
+        animal.Archive(at.AddDays(1), 3);
+
+        Assert.Equal((at, true, 2L, 0), (animal.ArchivedAt, animal.LocationStale, animal.LiveRevision, animal.Version));
+        Assert.Throws<InvalidOperationException>(() => animal.Update("x", LivestockType.Sheep));
+    }
+
+    [Fact]
     [Trait("Rule", "BR-014")]
     public void Acknowledging_an_alert_does_not_resolve_it()
     {
