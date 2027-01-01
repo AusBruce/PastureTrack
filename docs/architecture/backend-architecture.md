@@ -264,8 +264,8 @@ With one transaction per batch the write rate is manageable. Growth is the real 
 | Livestock | `GET /livestock`, `GET /livestock/{id}`, `POST /livestock`, `PUT /livestock/{id}`, `POST /livestock/{id}/archive`, `GET /livestock/{id}/movements?from&to` |
 | Devices | `GET /devices`, `GET /devices/{id}`, `POST /devices`, `PUT /devices/{id}` |
 | Device assignments | `GET /device-assignments?livestockId` or `?deviceId`, `POST /device-assignments` (explicit `replaceExisting` with `expectedAssignmentId`), `POST /device-assignments/{id}/end` |
-| Paddocks | `GET /paddocks`, `POST /paddocks`, `PUT /paddocks/{id}`, `DELETE /paddocks/{id}` |
-| Paddock assignments | `POST /paddock-assignments` (one or many animals), `POST /paddock-assignments/{id}/end` |
+| Paddocks | `GET /paddocks`, `GET /paddocks/{id}`, `POST /paddocks`, `PUT /paddocks/{id}`, `DELETE /paddocks/{id}` (retires) |
+| Paddock assignments | `POST /paddock-assignments` (one or many animals), `POST /paddock-assignments/end` (many), `POST /paddock-assignments/{id}/end` |
 | Map | `GET /map/positions` |
 | Alerts | `GET /alerts?type&status`, `POST /alerts/{id}/acknowledge` |
 | Simulator (operator only) | `GET /simulator`, `POST /simulator/start`, `POST /simulator/stop`, `POST /simulator/scenarios` |
@@ -321,14 +321,14 @@ No Outbox or message broker is used: one instance, simulated data and a periodic
 
 ## Map and geofencing
 
-The implemented reads are described in [farm map](../engineering/map-api.md), and telemetry in [simulator and ingestion](../engineering/telemetry.md). NetTopologySuite is not installed yet.
+The implemented reads are described in [farm map](../engineering/map-api.md), and telemetry in [simulator and ingestion](../engineering/telemetry.md). NetTopologySuite validates paddock boundaries (see [paddocks](../engineering/paddocks-api.md)); breach detection is not built.
 
 | Topic | Decision |
 | --- | --- |
 | Library | Leaflet 1.9. Coordinates in the API are library-neutral, so MapLibre remains possible |
 | Markers | SVG icons whose shape and text differ when stale. Measure 500 markers in PT-014 |
 | Clustering | Deferred: it hides individual animals |
-| Polygon editing | Geoman free edition, with a coordinate table form as the accessible equivalent; PT-018 checks licence and accessibility |
+| Polygon editing | The application's own editor on the Leaflet map, with numbered coordinate fields as the accessible equivalent. PT-018 did not add Geoman: adding and dragging corners needs little code and no new dependency |
 | Coordinate order | Named `latitude` and `longitude` everywhere. Conversion to Leaflet (latitude, longitude) and NetTopologySuite (x = longitude, y = latitude) happens in one function on each side |
 | Validation | Client and server check range, at least three distinct points and self-intersection; the server is authoritative |
 | Tiles | Provider URL and attribution are configuration. OpenStreetMap standard tiles suit light development use, with attribution, no SLA and no bulk download. Confirm the provider before public deployment |

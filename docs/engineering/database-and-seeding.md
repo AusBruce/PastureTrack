@@ -28,7 +28,7 @@ erDiagram
 - Latest position and health are kept on `Livestock` and `Devices`, updated with the reading that changes them.
 - Paddock boundaries are a JSON array of `latitude` and `longitude` vertices.
 - Livestock types are `Cattle` or `Sheep` (decides open question Q15), enforced by a check constraint.
-- Paddocks have no retirement column yet; that depends on open question Q8.
+- A paddock is retired by setting `RetiredAt`, never deleted (Q8, as proposed). The `PaddockRetirement` migration adds that one nullable column, which keeps all existing data; it runs at startup in `Development`. To go back, stop the API and restore a copy of the database file taken beforehand.
 
 ## Constraints and business rules
 
@@ -142,6 +142,6 @@ ORDER BY d.DeviceIdentifier LIMIT 5;
 
 - Endpoints change only livestock (PT-030) and collar (PT-032) records and [collar assignments](assignments-api.md) (PT-033), and only in `Development`. [Archiving an animal](livestock-api.md#archiving) (PT-031) also ends its paddock assignment and resolves its own alerts. Nothing else changes paddocks, paddock assignments or alerts after seeding, and nothing changes telemetry.
 - Nothing raises, resolves or re-evaluates alerts; seeded alerts are fixed examples.
-- Boundaries are not checked for self-intersection; that arrives with paddock editing.
+- Boundaries are checked for self-intersection when a [paddock is saved](paddocks-api.md#boundaries), not by the database.
 - One farm is assumed. The schema does not stop an assignment joining records of different farms.
 - Overlapping ended assignment periods are not prevented by the database, only active duplicates.

@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 4; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, and placeholder Paddocks and Alerts pages; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator` and `/capabilities`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end` and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only) in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 5; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, paddock creation, editing and retirement, livestock paddock assignment, and a placeholder Alerts page; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/paddocks/{id}`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator` and `/capabilities`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end`, `POST`/`PUT`/`DELETE` for paddocks, `POST /api/v1/paddock-assignments` with `/end` and `/{id}/end`, and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only) in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -69,6 +69,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - Device list, detail and writes: `docs/engineering/devices-api.md`
 - Collar assignment and history: `docs/engineering/assignments-api.md`
 - Farm map, paddock display and movement history: `docs/engineering/map-api.md`
+- Paddocks and paddock assignment: `docs/engineering/paddocks-api.md`
 - Telemetry simulator and ingestion: `docs/engineering/telemetry.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
