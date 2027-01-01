@@ -38,8 +38,7 @@
         @if (conflict.saved; as saved) {
           <p>
             Saved now: <strong>{{ saved.name }}</strong>, with
-            {{ saved.boundary?.length ?? 0 }} points, version {{ saved.version }}. Its outline is on
-            the map as “Saved now”.
+            {{ saved.boundary?.length ?? 0 }} points. Its outline is on the map as “Saved now”.
           </p>
           @if (entriesMatchSaved()) {
             <p>

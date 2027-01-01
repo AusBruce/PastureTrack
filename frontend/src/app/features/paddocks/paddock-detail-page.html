@@ -139,8 +139,8 @@
               @for (corner of corners; track $index) {
                 <tr>
                   <th scope="row">{{ $index + 1 }}</th>
-                  <td>{{ corner.latitude }}</td>
-                  <td>{{ corner.longitude }}</td>
+                  <td>{{ corner.latitude | number: '1.6-6' }}</td>
+                  <td>{{ corner.longitude | number: '1.6-6' }}</td>
                 </tr>
               }
             </tbody>

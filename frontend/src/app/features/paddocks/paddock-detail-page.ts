@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -28,7 +29,7 @@ import { PaddockNotice } from './paddock-notice';
 /** One paddock: its boundary, who is assigned to it, and retiring it (AC-008.4, AC-008.5). */
 @Component({
   selector: 'app-paddock-detail-page',
-  imports: [MapCanvas, MatButtonModule, PageHeader, RouterLink],
+  imports: [DecimalPipe, MapCanvas, MatButtonModule, PageHeader, RouterLink],
   templateUrl: './paddock-detail-page.html',
   styleUrl: './paddock-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

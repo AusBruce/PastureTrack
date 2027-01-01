@@ -95,6 +95,8 @@ td {
   padding: var(--pt-space-2) var(--pt-space-3);
   border-bottom: 1px solid var(--pt-border);
   text-align: right;
+  // A number or heading broken in the middle cannot be read.
+  white-space: nowrap;
 }
 
 th:first-child {

@@ -167,7 +167,7 @@ describe('paddock pages', () => {
       await give(page, 1, 0, 2);
 
       const button = (label: string) => page.find(`button[aria-label="${label}"]`);
-      button('Insert a point after point 1').click();
+      button('Insert after point 1').click();
       await page.settle();
 
       expect(values(page)).toEqual([
@@ -296,7 +296,7 @@ describe('paddock pages', () => {
 
       await page.submit();
 
-      for (const label of ['Remove point 1', 'Insert a point after point 1']) {
+      for (const label of ['Remove point 1', 'Insert after point 1']) {
         const button = page.find(`button[aria-label="${label}"]`);
         expect(button.getAttribute('aria-disabled'), label).toBe('true');
         button.click();
