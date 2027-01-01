@@ -216,7 +216,10 @@ export class LivestockDetailPage {
         if (result === 'archived') {
           this.archivedId.set(animal.id);
           this.resource.reload();
-          // The button that opened the dialog is about to go.
+        }
+        // The button that opened the dialog is gone, or about to go, so focus cannot return to it.
+        const now = this.animal();
+        if (result === 'archived' || !now || now.archivedAt) {
           this.content().nativeElement.focus();
         }
       });

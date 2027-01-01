@@ -209,6 +209,7 @@ describe('Archiving an animal', () => {
     expect(flat(dialog())).toContain('the animal appears to have been archived');
     await press(page, 'Close');
     expect(opener(page)).toBeUndefined();
+    expect(page.focused()).toBe(page.find('.content'));
     expect(page.open('POST', COMMAND)).toHaveLength(0);
   });
 });
