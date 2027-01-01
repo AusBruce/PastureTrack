@@ -178,7 +178,7 @@ SQLite allows **one writer at a time**. Write-ahead logging (enabled on database
 
 The two `409` cases use different Problem Details types so that the client can respond correctly.
 
-**Constraint exceptions.** A constraint violation fails the whole `SaveChanges`, including a telemetry batch. Ingestion therefore removes already stored readings, and reads active alerts, inside the transaction before inserting. If an alert or telemetry unique index is still violated, roll back and rerun the batch **once**, so that valid readings are not lost.
+**Constraint exceptions.** A constraint violation fails the whole `SaveChanges`, including a telemetry batch. Ingestion therefore removes already stored readings, and reads active alerts, inside the transaction before inserting. Because the write lock is held from the first read, PT-016 could not have such a violation for telemetry and wrote no retry for it. For alerts, if a unique index is still violated, roll back and rerun the batch **once**, so that valid readings are not lost.
 
 ### Busy timeout and retries
 
@@ -186,7 +186,7 @@ The two `409` cases use different Problem Details types so that the client can r
 - Set it much shorter than the default, so that lock waits and outer retries have a known upper bound.
 - The outer retry reruns the **complete** transaction with a new `DbContext`, re-reads and re-validates, and uses backoff with jitter. Never retry a single statement or reuse tracked entities.
 - A retried command may then correctly fail a rule.
-- If retries are exhausted, nothing is written or published. A user command returns `503`; an ingestion batch is logged. Whether the simulator resubmits it is decided in PT-016.
+- If retries are exhausted, nothing is written or published. A user command returns `503`; an ingestion batch is logged. The simulator does not resubmit it: the next report supersedes it (PT-016).
 - Timeout, attempt count and backoff values are technical settings chosen and tested in PT-008.
 
 ### Asynchronous calls and cancellation
@@ -223,7 +223,7 @@ So a delayed reading from a collar that has since moved or been removed appears 
 | Collar replaced | Old readings remain attributed; only the new collar advances the current position |
 | Collar removed | Stored last location is kept and no new readings advance it. The detail view shows the animal's own newest reading as stale (Q13). What happens to an active breach alert is undecided |
 | Device goes offline | The offline monitor marks the location stale (BR-013) |
-| Device reports again | Connectivity returns at once. The stale mark clears only when a **current** location arrives, which depends on Q3 |
+| Device reports again | Connectivity returns at once. The stale mark clears only when a **current** location arrives: recorded within the proposed freshness limit (Q3) |
 
 A location is shown as stale if the device is offline when read, or the stored stale mark is set.
 
@@ -321,6 +321,8 @@ No Outbox or message broker is used: one instance, simulated data and a periodic
 
 ## Map and geofencing
 
+The implemented reads are described in [farm map](../engineering/map-api.md), and telemetry in [simulator and ingestion](../engineering/telemetry.md). NetTopologySuite is not installed yet.
+
 | Topic | Decision |
 | --- | --- |
 | Library | Leaflet 1.9. Coordinates in the API are library-neutral, so MapLibre remains possible |
@@ -374,5 +376,5 @@ stateDiagram-v2
 
 - **Concurrency:** each evaluation reads the active alert and writes within one transaction. The partial unique indexes are the final guard; see [constraint exceptions](#failure-handling).
 - **Offline without telemetry:** the offline monitor checks on a timer. Connectivity shown in the interface is calculated when read, so an alert can lag it by up to one check. The check interval is a technical setting.
-- **Current location:** one named policy with **no default value** until Q3 is decided.
+- **Current location:** one named policy, `LocationPolicy`, with a proposed, configurable limit of 5 minutes (Q3).
 - **Framework-independent tests:** geofence, battery, offline, alert decisions, identifier normalisation, assignment periods and time-based attribution.

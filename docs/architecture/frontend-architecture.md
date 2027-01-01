@@ -89,6 +89,10 @@ One service in `core/` owns the SignalR connection, its retry policy and the rec
 
 `reload()` on a resource does nothing while it is already loading, so a notice received during a load must be remembered and followed by one more reload.
 
+## Map
+
+Leaflet is touched only by `shared/map/map-canvas.ts`, which takes points, areas and tracks as inputs and changes only what differs. The map and movement history pages load it lazily; it is not in the initial bundle. The map polls with `timer`, paused while the tab is hidden, through `exhaustMap`. See [farm map](../engineering/map-api.md).
+
 ## State management library
 
 NgRx and SignalStore are **not used**: state is mostly server data owned by one feature. Revisit if several features must write the same client-side state.

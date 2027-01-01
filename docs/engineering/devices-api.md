@@ -56,7 +56,7 @@ Anything else is a `400` validation problem naming the parameter. A page past th
     "latitude": -36.709341,
     "longitude": 144.203157,
     "recordedAt": "2026-12-30T22:00:00Z",
-    "freshness": "Unknown"
+    "freshness": "Current"
   },
   "timeZone": "Australia/Melbourne"
 }
@@ -79,23 +79,23 @@ A collar that has never reported is `AwaitingFirstSignal` when unassigned, or as
 
 `lastLocation` is where the **collar** last reported from, whoever wore it then. It is not the current animal's location; the [livestock detail view](livestock-api.md) shows that, from the animal's own telemetry.
 
-It is read from the position cached on the device, which only a newer recording replaces, so a delayed or out-of-order upload moves `lastReceivedAt` but not the position. This relies on ingestion (PT-016) updating the cache in the same transaction as the reading.
+It is read from the position cached on the device, which only a newer recording replaces, so a delayed or out-of-order upload moves `lastReceivedAt` but not the position. [Ingestion](telemetry.md#ingestion) updates the cache in the same transaction as the reading.
 
 Freshness is separate from connectivity.
 
 | `freshness` | When |
 | --- | --- |
-| `Stale` | The collar is offline (AC-007.4); or it has been offline since it sent this position, although it has since uploaded older readings (BR-013); or this reading is an animal's stored position and is marked stale |
-| `Unknown` | Otherwise. The recording time is shown so that it can be judged |
+| `Stale` | The collar is offline (AC-007.4); or it has been offline since it sent this position, although it has since uploaded older readings (BR-013); or this reading is an animal's stored position and is marked stale; or it was recorded longer ago than the [freshness limit](map-api.md#freshness) |
+| `Current` | Otherwise |
 
-No position is reported as current: how recent that must be is undecided (Q3).
+The freshness limit is a proposed setting (Q3).
 
 A newer recording replaces the position and so ends the marking. The silence is worked out from the receipt times of stored readings, with the farm's offline threshold; nothing extra is stored.
 
 ### Limitations
 
-- No position is ever shown as current, so what a newer one becomes is `Unknown` until Q3 is decided.
-- Silence is judged with the threshold in force now, and only from stored readings. Ingestion (PT-016) must store every accepted reading; if old readings were ever removed, a position could be marked stale or lose its mark wrongly.
+- The freshness limit is proposed, not confirmed (Q3).
+- Silence is judged with the threshold in force now, and only from stored readings. Ingestion stores every accepted reading; if old readings were ever removed, a position could be marked stale or lose its mark wrongly.
 
 ## Registration and editing
 
@@ -159,7 +159,7 @@ The requests have no members for telemetry or assignment, so such values in a bo
 - Writes use the same `BEGIN IMMEDIATE` transactions as [livestock](livestock-api.md#uniqueness-and-concurrency). The unique index alone decides whether an identifier is free; the existing collar is looked up only after it has refused.
 - `version` is compared inside the write lock before anything else is decided. A stale version is refused even when the label sent matches the saved one.
 - `version` counts label changes. Telemetry and assignments never move it, so a reading that arrives during an edit causes no conflict, and an edit writes only the label and version, so the reading is kept.
-- **For ingestion (PT-016).** `Version` is an EF Core concurrency token, so every update of a `Devices` row checks it. Ingestion must load and save the collar inside `SqliteTransactionRunner`; outside it, a label edit in between would make the update fail.
+- **Ingestion.** `Version` is an EF Core concurrency token, so every update of a `Devices` row checks it. Ingestion loads and saves the collar inside `SqliteTransactionRunner`; outside it, a label edit in between would make the update fail.
 - `LiveRevision` does not move. No migration was needed.
 
 ### Limitations

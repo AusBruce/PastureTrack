@@ -142,7 +142,7 @@ These rules are planned behaviour. BR-001 to BR-005 are enforced by the domain m
 
 **Definitions (proposed)**
 - **Valid:** latitude within −90 to 90, longitude within −180 to 180, from a known device with a recorded time that is not in the future beyond a small clock tolerance.
-- **Current:** not yet defined. The freshness limit is open question Q3.
+- **Current:** recorded within 5 minutes. This is the proposed, configurable demonstration value for open question Q3, not yet confirmed.
 
 **Edge cases**
 - No paddock assignment means no evaluation.

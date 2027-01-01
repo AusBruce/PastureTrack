@@ -51,7 +51,7 @@ A database with no records returns `200` with every value zero. A failure return
 
 ### Why collar health and alert counts differ
 
-`deviceHealth` is calculated at each request. Alert counts are stored records, and nothing raises or resolves them yet (the simulator is PT-016 and alert processing is Sprint 6). Fifteen minutes after seeding, for example, every reporting collar is offline while the stored offline alerts still number 35. The dashboard reports both as they are.
+`deviceHealth` is calculated at each request. Alert counts are stored records, and nothing raises or resolves them yet ([the simulator](telemetry.md) produces readings, and alert processing is Sprint 6). Fifteen minutes after seeding, for example, every reporting collar is offline while the stored offline alerts still number 35. The dashboard reports both as they are.
 
 - One database holds one farm, so there is no farm filter.
 - Alert counts come from stored alerts, which are fixed seed examples until alert processing exists (Sprint 6).

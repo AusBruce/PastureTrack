@@ -1,0 +1,69 @@
+# Telemetry simulator and ingestion
+
+Implemented by PT-016 (FR-010, and AC-022.5 of FR-022). All telemetry is simulated. **There is no HTTP endpoint that accepts telemetry**: the simulator calls the ingestion service in process.
+
+## Ingestion
+
+`TelemetryIngestion.IngestAsync` takes a batch of at most 1,000 readings, each a device identifier, latitude, longitude, battery percentage and UTC `RecordedAt`. The server sets `ReceivedAt`. One batch is one write transaction through `SqliteTransactionRunner` (`BEGIN IMMEDIATE`), so nothing it reads can change before it commits.
+
+1. **Check** each reading. A refused reading is logged as a warning with its reason and does not affect the others.
+2. **Find the collar** by identifier, ignoring case and outer spaces. An unknown identifier is refused; no collar is created (BR-002).
+3. **Remove duplicates** of (`DeviceId`, `RecordedAt`), within the batch and against stored rows. The first wins. An identical repeat is counted and ignored; one with a different payload is logged. Neither counts as a receipt.
+4. **Attribute** each reading to whoever wore the collar at `RecordedAt`, using half-open assignment periods (BR-004). The attribution is stored with the reading and never rewritten.
+5. **Apply**, in recorded order. The collar's `LastReceivedAt` always advances; its battery and position only for a newer recording. An animal moves only for the assignment that is **still open**, only forward in time, and never when archived.
+6. **Stamp** `LiveRevision` once for a batch that stored anything, and commit. A batch that stores nothing writes nothing.
+
+| Refused as | When |
+| --- | --- |
+| `InvalidIdentifier` | Missing, blank or longer than 50 characters |
+| `UnknownDevice` | No such collar |
+| `InvalidPosition` | Outside ±90 latitude or ±180 longitude, or not a number |
+| `InvalidBattery` | Outside 0 to 100, or not a number |
+| `InvalidTime` | Not UTC, or not set |
+| `FutureTime` | More than `Monitoring:FutureToleranceSeconds` (60, proposed) ahead of the server. BR-008 asks for a small tolerance without giving its value |
+
+Old readings are accepted however late. The stale mark on an animal clears only when the position that moved it is also current (see [freshness](map-api.md#freshness)), so a late upload moves the marker and leaves it stale.
+
+### Concurrency and failure
+
+- A label edit, an assignment change or an archive either commits before the batch reads or waits until it has committed. Ingestion never moves `Version`, so it causes no edit conflict.
+- Because the write lock is held from the first read, the constraint violation retry described in the architecture is not needed and was not written.
+- If the database stays busy, or anything fails, the whole batch rolls back, including the revision. The simulator logs it and does **not** resend: the next report supersedes it.
+- A reading stamped ahead of the server, within the tolerance, is attributed with the assignments known when it arrives.
+- Logs name the collar, time and reason, never coordinates.
+
+Nothing raises or resolves alerts yet (Sprint 6).
+
+## Simulator
+
+A `BackgroundService` on one application instance. It is **stopped when the application starts**, and its state is in memory only, so a restart forgets it.
+
+| Endpoint | Effect |
+| --- | --- |
+| `GET /api/v1/simulator` | Running, interval and its limits, counts since the start, scenarios |
+| `POST /api/v1/simulator/start` `{ "intervalSeconds": 30 }` | Reports at once, then on a `PeriodicTimer`. Repeating it adds no second loop; another interval replaces the timer |
+| `POST /api/v1/simulator/stop` `{}` | Returns only after any cycle in progress has finished or been cancelled, so nothing is stored afterwards |
+| `POST /api/v1/simulator/scenarios` `{ "deviceIdentifier": "COL-1001", "scenario": "Offline" }` | `Normal`, `BoundaryBreach`, `LowBattery` or `Offline`. All but `Offline` report once at once |
+
+The `POST` routes exist only in `Development` with `ReadOnly:Enabled` set to `false` (ADR 0008); `GET /api/v1/capabilities` says so as `simulatorControl`. `404` is an unknown collar, `409` (`scenario-not-applicable`) a breach for a collar with no paddock to leave.
+
+- The interval is 5 to 600 seconds, 30 by default (`Simulator:IntervalSeconds`, proposed, Q9).
+- Cycles and scenario reports take turns, so they never overlap. A failed cycle is logged and the next one runs.
+- `Simulator:Seed` makes the random choices repeatable.
+
+**Which collars report.** Every collar on an animal, and every collar that has reported before. A spare that never has stays silent. Starting the simulator therefore also brings back the seeded offline collars; the seeded offline alerts stay, as nothing resolves alerts yet.
+
+**Movement.** Steps of about 4 to 15 metres inside the animal's assigned paddock; an animal outside walks back; one without a paddock stays within the farm's paddocks. Battery falls slowly.
+
+| Scenario | Behaviour |
+| --- | --- |
+| `BoundaryBreach` | Reports from beyond the paddock. No breach is detected or alerted yet |
+| `LowBattery` | Reports 5 points below the farm's low battery threshold |
+| `Offline` | Sends nothing. Shown as pending until more than 15 minutes after the last receipt, the usual rule (BR-007, Q18). No timestamp is altered |
+| `Normal` | Ends the scenario; after `LowBattery` the battery is recharged |
+
+## Storage and performance
+
+**Nothing is ever deleted (Q6, proposed).** Measured: about 198 bytes a reading including indexes. With the 505 reporting collars of the demonstration farm at 30 seconds, the database grows by about **1.45 million rows, roughly 285 MB, a day**. Stop the simulator when it is not needed; to reclaim space, delete the database and seed again.
+
+Measured on an 8 GB, 8 core Mac, Release build, local SQLite holding 1.5 million readings (298 MB), with other programs running: one simulator cycle of 505 readings took 0.2 to 0.8 s over five runs.

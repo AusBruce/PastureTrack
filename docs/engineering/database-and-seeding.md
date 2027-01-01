@@ -73,7 +73,7 @@ The first migration is `InitialSchema`. SQLite rebuilds a table for some changes
 
 ### Fresh demonstration data
 
-Times are relative to the moment of seeding and are never refreshed. **All reporting collars are offline 15 minutes after seeding**, until a simulator exists. To start again, stop the API and keep the old files aside, then seed:
+Times are relative to the moment of seeding and are never refreshed. **All reporting collars are offline 15 minutes after seeding** unless the [simulator](telemetry.md#simulator) is started; it is stopped by default and its readings are [never deleted](telemetry.md#storage-and-performance). To start again, stop the API and keep the old files aside, then seed:
 
 ```bash
 cd src/PastureTrack.Api
