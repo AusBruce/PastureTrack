@@ -117,6 +117,12 @@ export const routes: Routes = [
       import('./features/paddocks/paddock-new-page').then((m) => m.PaddockNewPage),
   },
   {
+    path: 'paddocks/assign',
+    title: 'Assign animals',
+    loadComponent: () =>
+      import('./features/paddocks/paddock-assign-page').then((m) => m.PaddockAssignPage),
+  },
+  {
     path: 'paddocks/:id/edit',
     title: 'Edit paddock',
     canDeactivate: [unsavedChangesGuard],

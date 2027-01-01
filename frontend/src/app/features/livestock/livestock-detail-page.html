@@ -96,6 +96,11 @@
               <dt>Paddock</dt>
               <dd [class.missing]="!animal.paddock">
                 {{ animal.paddock?.name ?? 'No paddock assigned' }}
+                @if (movable()) {
+                  <a class="move" routerLink="/paddocks/assign" [queryParams]="moveParams()">
+                    {{ animal.paddock ? 'Change paddock' : 'Assign a paddock' }}
+                  </a>
+                }
               </dd>
             </dl>
           </section>

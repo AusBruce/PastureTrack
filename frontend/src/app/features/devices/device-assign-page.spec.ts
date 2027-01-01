@@ -44,6 +44,7 @@ const ANIMALS = {
       collarIdentifier: null,
       collarStatus: 'Unassigned',
       activeAlertCount: 0,
+      paddockAssignmentId: null,
     },
   ],
   page: 1,

@@ -18,6 +18,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   canManageAssignments,
+  canManagePaddocks,
   canWriteLivestock,
   CapabilitiesApi,
 } from '../../api/capabilities-api';
@@ -107,6 +108,12 @@ export class LivestockDetailPage {
   protected readonly assignable = computed(
     () => canManageAssignments(this.capabilities) && this.animal()?.archivedAt === null,
   );
+
+  protected readonly movable = computed(
+    () => canManagePaddocks(this.capabilities) && this.animal()?.archivedAt === null,
+  );
+  /** Carries the list query, so that the way back from moving the animal leads where this one does. */
+  protected readonly moveParams = computed(() => ({ ...this.listParams(), animal: this.id() }));
 
   protected readonly animal = computed(() =>
     this.resource.hasValue() ? this.resource.value() : undefined,

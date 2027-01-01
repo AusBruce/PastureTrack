@@ -1,0 +1,239 @@
+@if (animalId(); as animal) {
+  <a class="back" [routerLink]="['/livestock', animal]" [queryParams]="backParams()">
+    <span aria-hidden="true">←</span> Back to the animal
+  </a>
+} @else {
+  <a class="back" routerLink="/paddocks"><span aria-hidden="true">←</span> Back to paddocks</a>
+}
+
+<app-page-header
+  heading="Assign animals"
+  description="Choose animals, then put them in a paddock or take them out."
+/>
+
+@switch (view()) {
+  @case ('loading') {
+    <p class="panel" role="status">Loading…</p>
+  }
+  @case ('unavailable') {
+    <p class="panel" role="status">
+      Moving animals between paddocks is not available on this server.
+    </p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p role="alert">This page could not be loaded. Check the connection.</p>
+      <button matButton="filled" type="button" (click)="capabilities.reload()">Retry</button>
+    </div>
+  }
+  @case ('form') {
+    <p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+    @if (done()) {
+      <div #outcomePanel class="panel saved" tabindex="-1">
+        <p role="alert">{{ done() }}</p>
+      </div>
+    }
+    @if (failure(); as failure) {
+      <div #outcomePanel class="panel problem" tabindex="-1" role="alert">
+        @switch (failure.kind) {
+          @case ('refused') {
+            <p><strong>Nothing was changed.</strong> All the animals move, or none does.</p>
+            <ul>
+              @for (line of refused(); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+            <p>Your selection has been read again. Check it, then confirm again.</p>
+          }
+          @case ('paddock-gone') {
+            <p>The paddock you chose is no longer in use. Nothing was changed. Choose another.</p>
+          }
+          @case ('time') {
+            <p>
+              The assignment history is ahead of the server’s clock. Nothing was changed. Try again
+              shortly.
+            </p>
+          }
+          @case ('busy') {
+            <p>The system is busy. Nothing was changed. Try again.</p>
+          }
+          @case ('unavailable') {
+            <p>Moving animals is not available on this server. Nothing was changed.</p>
+          }
+          @case ('unknown') {
+            <p>
+              The server did not confirm the change, so it may already have been made. Your
+              selection has been read again: check where the animals are before trying again.
+            </p>
+          }
+          @default {
+            <p>The server could not accept this. Nothing was changed.</p>
+          }
+        }
+      </div>
+    }
+
+    <div class="panel">
+      <mat-form-field class="wide">
+        <mat-label>Paddock to assign to</mat-label>
+        <mat-select
+          [value]="destination()?.id ?? null"
+          [disabled]="submitting()"
+          (selectionChange)="chooseTarget($event.value)"
+        >
+          @for (paddock of options(); track paddock.id) {
+            <mat-option [value]="paddock.id">
+              {{ paddock.name }} ({{ paddock.assignedAnimals }} assigned)
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (paddocks.error()) {
+        <p role="alert">The paddocks could not be loaded.</p>
+        <button matButton="outlined" type="button" (click)="paddocks.reload()">
+          Retry paddocks
+        </button>
+      } @else if (paddocks.hasValue() && !options().length) {
+        <p>There are no paddocks yet. <a routerLink="/paddocks/new">Create one</a>.</p>
+      }
+    </div>
+
+    <div class="columns">
+      <section class="panel" aria-labelledby="choose-heading">
+        <h2 id="choose-heading">Choose animals</h2>
+        <div class="filters">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Search by ID or name</mat-label>
+            <input matInput type="search" [formControl]="searchBox" autocomplete="off" />
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Currently in</mat-label>
+            <mat-select [value]="current()" (selectionChange)="filterBy($event.value)">
+              <mat-option [value]="null">Any paddock or none</mat-option>
+              @for (paddock of options(); track paddock.id) {
+                <mat-option [value]="paddock.id">{{ paddock.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (searchFailed()) {
+          <p role="alert">The animals could not be loaded.</p>
+          <button matButton="outlined" type="button" (click)="retrySearch()">Retry search</button>
+        } @else if (items().length) {
+          <label class="row all">
+            <input
+              type="checkbox"
+              [checked]="pageChosen() === items().length"
+              [indeterminate]="pageChosen() > 0 && pageChosen() < items().length"
+              [disabled]="submitting()"
+              (change)="togglePage()"
+            />
+            <span>Select all {{ items().length }} on this page</span>
+          </label>
+          <ul class="animals" aria-label="Animals">
+            @for (animal of items(); track animal.id) {
+              <li>
+                <label class="row">
+                  <input
+                    type="checkbox"
+                    [checked]="isChosen(animal.id)"
+                    [disabled]="submitting()"
+                    (change)="toggle(animal)"
+                  />
+                  <span class="id">{{ animal.identifier }}</span>
+                  <span class="animal-name">{{ animal.name ?? 'No name' }}</span>
+                  <span class="where">{{ animal.paddockName ?? 'No paddock' }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+        } @else if (searching()) {
+          <p>Searching…</p>
+        } @else {
+          <p>No animals match. Archived animals cannot be assigned and are not listed.</p>
+        }
+
+        @if (total() > pageSize) {
+          <mat-paginator
+            aria-label="Pages of animals"
+            [length]="total()"
+            [pageIndex]="page() - 1"
+            [pageSize]="pageSize"
+            [hidePageSize]="true"
+            (page)="turnPage($event)"
+          />
+        }
+      </section>
+
+      <section class="panel" aria-labelledby="selected-heading">
+        <h2 id="selected-heading">Selected: {{ selected().length }}</h2>
+        @if (selected().length) {
+          <p>{{ summary() }}</p>
+          @if (tooMany()) {
+            <p role="alert">Choose at most {{ maxSelected }} animals at a time.</p>
+          }
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="button"
+              [disabled]="submitting() || tooMany() || !moving().length"
+              disabledInteractive
+              (click)="confirm('assign')"
+            >
+              @if (destination(); as destination) {
+                Assign {{ moving().length }} to {{ destination.name }}
+              } @else {
+                Choose a paddock to assign
+              }
+            </button>
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="submitting() || tooMany() || !removable().length"
+              disabledInteractive
+              (click)="confirm('remove')"
+            >
+              Remove {{ removable().length }} from paddocks
+            </button>
+            <button
+              matButton="text"
+              type="button"
+              [disabled]="submitting()"
+              disabledInteractive
+              (click)="clear()"
+            >
+              Clear selection
+            </button>
+          </div>
+          <p class="hint">
+            Chosen animals stay chosen when you search or change page. All of them are listed here.
+          </p>
+          <ul class="chosen" aria-label="Selected animals">
+            @for (animal of selected(); track animal.id) {
+              <li>
+                <span>
+                  <strong>{{ animal.identifier }}</strong>
+                  · {{ animal.paddockName ?? 'No paddock' }}
+                </span>
+                <button
+                  matButton="text"
+                  type="button"
+                  [attr.aria-label]="'Deselect ' + animal.identifier"
+                  [disabled]="submitting()"
+                  disabledInteractive
+                  (click)="drop(animal.id)"
+                >
+                  Deselect
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>No animals are selected.</p>
+        }
+      </section>
+    </div>
+  }
+}
