@@ -243,7 +243,7 @@ Until FR-018 is delivered there is no sign-in, so the Farm Manager and Farm Oper
 
 - AC-015.1: A user can select an animal and a date range and see its path in time order.
 - AC-015.2: The date range is interpreted in local time and queried in UTC.
-- AC-015.3: Gaps in telemetry are not drawn as continuous movement. What counts as a gap is undecided (Q3).
+- AC-015.3: Gaps in telemetry are not drawn as continuous movement. A gap is proposed as more than 10 minutes, for confirmation (Q3).
 - AC-015.4: A range with no data shows an empty state.
 - AC-015.5: History follows the animal across collar replacements.
 
