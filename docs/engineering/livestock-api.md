@@ -88,6 +88,8 @@ Tests: `LivestockListTests.cs`, `livestock-query.spec.ts`, `livestock-page.spec.
   "collar": {
     "id": 1,
     "identifier": "COL-1001",
+    "label": "Red strap",
+    "assignmentId": 1,
     "status": "Online",
     "batteryPercent": 82,
     "lastReceivedAt": "2026-12-30T12:03:00Z"
@@ -117,7 +119,7 @@ The values are illustrative.
 
 ### Rules
 
-- **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current.
+- **Current assignments only** (BR-003, BR-005). Ended assignments are never shown as current. `collar.assignmentId` identifies the one shown, for [replacing or removing it](assignments-api.md).
 - **Collar status** is the list's rule (BR-007, A7, Q17).
 - **Location ownership** (BR-004). The position is the newest reading by GPS time among those attributed to this animal when they were stored, from any collar it has worn; ties go to the later receipt, then the later row. The collar's own last position is never used, because it may be a previous wearer's.
 - **Stale** (BR-013, Q13). `isStale` is `false` only if the collar worn now recorded the reading during the current assignment, that collar is online and the animal's stored stale mark is not set. No freshness limit is applied while Q3 is open.
@@ -142,7 +144,7 @@ Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.sp
 
 ### Availability
 
-There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true }`, or `false` for both; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
+There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true, "assignmentWrites": true }`, or `false` for all; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
 
 ### Contract
 

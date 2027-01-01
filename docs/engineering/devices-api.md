@@ -10,8 +10,10 @@ The list and detail views were introduced in PT-013 (FR-007, AC-007.1 to AC-007.
 | --- | --- | --- |
 | `page` | 1 to 1,000,000 | 1 |
 | `pageSize` | 1 to 100 | 25 |
+| `search` | Part of the device ID or label, ignoring case; 1 to 100 characters | none |
+| `assignment` | `Unassigned` or `Assigned` | both |
 
-Anything else is a `400` validation problem naming the parameter. A page past the end is empty. There is no search, filter or sort option.
+Anything else is a `400` validation problem naming the parameter. A page past the end is empty. `totalCount` counts the matches. There is no sort option.
 
 ```json
 {
@@ -36,7 +38,7 @@ Anything else is a `400` validation problem naming the parameter. A page past th
 
 ## Detail
 
-`GET /api/v1/devices/{id}` returns the same fields, `version`, `timeZone` and `lastLocation`. An unknown or non-numeric `id` is a `404` problem.
+`GET /api/v1/devices/{id}` returns the same fields, `version`, `timeZone`, `lastLocation` and `assignmentId` (the active [assignment](assignments-api.md), or `null`). An unknown or non-numeric `id` is a `404` problem.
 
 ```json
 {
@@ -45,6 +47,7 @@ Anything else is a `400` validation problem naming the parameter. A page past th
   "label": null,
   "version": 0,
   "livestock": null,
+  "assignmentId": null,
   "batteryPercent": 82,
   "isLowBattery": false,
   "connectivity": "Online",
@@ -137,7 +140,7 @@ As for livestock: `POST` and `PUT` exist only in `Development` with `ReadOnly:En
 | `409` | Registration before a farm exists | `urn:pasturetrack:problem:farm-missing` |
 | `503` | The database stayed locked through every attempt; `Retry-After: 1`. Nothing was written | `urn:pasturetrack:problem:database-busy` |
 
-`existingDeviceId` is the key of the collar that has the identifier, because the device list has no search to find it with.
+`existingDeviceId` is the key of the collar that has the identifier, so that the user can be taken to it.
 
 ### Who owns what
 
@@ -147,7 +150,7 @@ As for livestock: `POST` and `PUT` exist only in `Development` with `ReadOnly:En
 | Label | Registration and editing |
 | Battery, position, recording and receipt times | Telemetry only (AC-021.4) |
 | Connectivity, low battery, freshness | Nobody: worked out when read |
-| Wearer and assignment history | Assignment (PT-033) |
+| Wearer and assignment history | [Assignment](assignments-api.md) |
 
 The requests have no members for telemetry or assignment, so such values in a body are ignored, like any unknown member. A new collar has no battery level, position or times and no wearer. It is therefore `AwaitingFirstSignal`: it adds one to the dashboard's total and awaiting counts, and nothing to online, offline or low battery.
 
