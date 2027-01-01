@@ -279,6 +279,80 @@ describe('PaddockAssignPage', () => {
     expect(page.open('POST', ASSIGN)).toHaveLength(0);
   });
 
+  it('never lets a list answer replace what was read for a chosen animal', async () => {
+    await setup();
+    await tick(page, 'LV-1');
+    await press(page, /^Assign 1 to South$/);
+    await inDialog(page, 'Assign');
+    await page.answer(
+      'POST',
+      ASSIGN,
+      {
+        type: 'urn:pasturetrack:problem:paddock-assignments-refused',
+        animals: [{ livestockId: 1, reason: 'Changed' }],
+      },
+      409,
+    );
+    const now = animal(1, null);
+
+    // The animal's own record answers first; the list, read before the last change, comes after.
+    await page.answer('GET', '/api/v1/livestock/1', detail(now));
+    await answerRefresh(page, [animal(1), animal(2, 2)]);
+
+    expect(selected(page)).toEqual(['LV-1 · No paddock']);
+    await press(page, /^Assign 1 to South$/);
+    await inDialog(page, 'Assign');
+    expect(page.one('POST', ASSIGN).request.body).toEqual({
+      paddockId: 2,
+      animals: [{ livestockId: 1, expectedAssignmentId: null }],
+    });
+  });
+
+  it('sends the animals shown as already there too, so that the server checks them', async () => {
+    await setup();
+    await tick(page, 'LV-1', 'LV-2');
+
+    await press(page, /^Assign 1 to South$/);
+    await inDialog(page, 'Assign');
+
+    expect(page.one('POST', ASSIGN).request.body).toEqual({
+      paddockId: 2,
+      animals: [
+        { livestockId: 1, expectedAssignmentId: 11 },
+        { livestockId: 2, expectedAssignmentId: 22 },
+      ],
+    });
+  });
+
+  it('offers no row while the list is being read again after a move', async () => {
+    await setup();
+    await tick(page, 'LV-1');
+    await press(page, /^Assign 1 to South$/);
+    await inDialog(page, 'Assign');
+
+    await page.answer('POST', ASSIGN, { assigned: [{}], unchanged: [] });
+
+    expect(box(page, 'LV-1').disabled).toBe(true);
+    expect((page.find('.row.all input') as HTMLInputElement).disabled).toBe(true);
+    await answerRefresh(page);
+    expect(box(page, 'LV-1').disabled).toBe(false);
+  });
+
+  it('keeps the row the user chose over a slower read of the animal the visit came from', async () => {
+    page = await openForm(
+      [{ path: 'paddocks/assign', component: PaddockAssignPage }],
+      '/paddocks/assign?animal=1',
+    );
+    await page.answer('GET', '/api/v1/capabilities', { paddockWrites: true });
+    await page.answer('GET', '/api/v1/paddocks', OPTIONS);
+    await answerList(page, [animal(1, 2)]);
+
+    await tick(page, 'LV-1');
+    await page.answer('GET', '/api/v1/livestock/1', detail(animal(1)));
+
+    expect(selected(page)).toEqual(['LV-1 · South']);
+  });
+
   it('asks for another paddock when the chosen one has been retired', async () => {
     await setup();
     await tick(page, 'LV-1');

@@ -32,13 +32,6 @@ export const fromDetail = (animal: LivestockDetail): Chosen => ({
   assignmentId: animal.paddock?.assignmentId ?? null,
 });
 
-export const sameChoice = (a: Chosen, b: Chosen): boolean =>
-  a.identifier === b.identifier &&
-  a.name === b.name &&
-  a.paddockId === b.paddockId &&
-  a.paddockName === b.paddockName &&
-  a.assignmentId === b.assignmentId;
-
 export interface Refusal {
   readonly livestockId: number | null;
   readonly reason: 'NotFound' | 'Archived' | 'Changed' | 'Ended';

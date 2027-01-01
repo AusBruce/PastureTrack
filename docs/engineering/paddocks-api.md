@@ -93,7 +93,7 @@ The browser never resends a write by itself. After a refusal or an unanswered re
 
 The editor is the existing Leaflet component with a draft shape: click to add a corner and drag to move one. Every corner is also a pair of numbered fields, with buttons to add, insert, remove and clear, so no step needs the map. The form is the only copy of the boundary. No editing plug-in is used. Leaving with unsaved changes asks first.
 
-On the assignment page, animals stay chosen across searches and pages and are all listed beside the results, and "select all" covers only the page shown. Archived animals are not listed.
+On the assignment page, animals stay chosen across searches and pages and are all listed beside the results, and "select all" covers only the page shown. Archived animals are not listed. The selection holds what was shown when each animal was chosen, and only a read of that animal replaces it; a later page of the list never does, since it may be older. An assignment sends every chosen animal, those shown as already there included, so the server checks them all.
 
 ## Other features
 

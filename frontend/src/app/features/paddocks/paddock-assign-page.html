@@ -127,7 +127,7 @@
               type="checkbox"
               [checked]="pageChosen() === items().length"
               [indeterminate]="pageChosen() > 0 && pageChosen() < items().length"
-              [disabled]="submitting()"
+              [disabled]="submitting() || refreshing()"
               (change)="togglePage()"
             />
             <span>Select all {{ items().length }} on this page</span>
@@ -139,7 +139,7 @@
                   <input
                     type="checkbox"
                     [checked]="isChosen(animal.id)"
-                    [disabled]="submitting()"
+                    [disabled]="submitting() || refreshing()"
                     (change)="toggle(animal)"
                   />
                   <span class="id">{{ animal.identifier }}</span>

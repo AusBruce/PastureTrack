@@ -37,6 +37,7 @@ import {
   of,
   Subject,
   switchMap,
+  takeUntil,
   tap,
   toArray,
 } from 'rxjs';
@@ -54,7 +55,6 @@ import {
   MAX_SELECTED,
   MoveFailure,
   moveFailureOf,
-  sameChoice,
 } from './selection';
 
 export const ASSIGN_PAGE_SIZE = 25;
@@ -84,6 +84,10 @@ const REASONS = {
 /**
  * Puts one or more animals in a paddock, or takes them out (AC-009.1, AC-009.2, AC-009.4). Animals
  * stay chosen across searches and pages, and all of them are listed, so that nothing unseen is sent.
+ *
+ * The selection holds what the user was shown when choosing, and only a read of the animal itself
+ * replaces it. A page of the list never does: it may be older. The server refuses a move from what
+ * is no longer so.
  */
 @Component({
   selector: 'app-paddock-assign-page',
@@ -165,6 +169,8 @@ export class PaddockAssignPage {
     },
   });
   protected readonly searching = this.results.isLoading;
+  /** The rows on screen are being read again, and may still say where an animal was. */
+  protected readonly refreshing = computed(() => this.results.status() === 'reloading');
   protected readonly searchFailed = computed(() => this.results.status() === 'error');
   protected readonly pageSize = ASSIGN_PAGE_SIZE;
 
@@ -244,30 +250,18 @@ export class PaddockAssignPage {
         this.show({ find: find || null, pg: null }, true);
       });
 
-    // The animal the visit came from is chosen to begin with.
+    // The animal the visit came from is chosen to begin with. A row chosen meanwhile stands, and a
+    // move ends the read, so that it cannot bring the animal back afterwards.
     this.route.queryParamMap
       .pipe(
         map((params) => recordKey(params.get('animal'))),
         distinctUntilChanged(),
-        switchMap((id) => (id === null ? EMPTY : this.reread([id]))),
+        switchMap((id) =>
+          id === null ? EMPTY : this.reread([id], 'keep').pipe(takeUntil(this.moves)),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe();
-
-    // What a newly read page says about a chosen animal is now what the user has been shown.
-    effect(() => {
-      const items = this.items();
-      untracked(() => {
-        this.update((chosen) => {
-          for (const item of items) {
-            const held = chosen.get(item.id);
-            if (held && !sameChoice(held, item)) {
-              chosen.set(item.id, item);
-            }
-          }
-        });
-      });
-    });
 
     // A page past the end, after animals have moved out of the filter, goes to the last one.
     effect(() => {
@@ -318,7 +312,7 @@ export class PaddockAssignPage {
   }
 
   protected toggle(animal: Chosen): void {
-    if (!this.submitting()) {
+    if (!this.submitting() && !this.refreshing()) {
       this.update((chosen) => {
         if (!chosen.delete(animal.id)) {
           chosen.set(animal.id, animal);
@@ -329,7 +323,7 @@ export class PaddockAssignPage {
 
   /** Only the animals on screen. */
   protected togglePage(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.refreshing()) {
       return;
     }
     const all = this.pageChosen() === this.items().length;
@@ -358,6 +352,8 @@ export class PaddockAssignPage {
 
   protected confirm(kind: 'assign' | 'remove'): void {
     const animals = kind === 'assign' ? this.moving() : this.removable();
+    // Those shown as already there are sent too: if one has since left, the server says so.
+    const sent = kind === 'assign' ? this.selected() : animals;
     const paddock = kind === 'assign' ? (this.destination() ?? null) : null;
     if (
       this.submitting() ||
@@ -390,7 +386,7 @@ export class PaddockAssignPage {
       .afterClosed()
       .pipe(filter((confirmed) => confirmed === true))
       .subscribe(() => {
-        this.moves.next({ kind, paddock, animals });
+        this.moves.next({ kind, paddock, animals: sent });
       });
   }
 
@@ -444,7 +440,10 @@ export class PaddockAssignPage {
    * Reads these animals again and chooses them as they are now. One that is archived or gone is
    * dropped; one that cannot be read is left as it was, and the server checks it again.
    */
-  private reread(ids: readonly number[]): Observable<unknown> {
+  private reread(
+    ids: readonly number[],
+    held: 'replace' | 'keep' = 'replace',
+  ): Observable<unknown> {
     return from(ids).pipe(
       mergeMap(
         (id) =>
@@ -461,7 +460,9 @@ export class PaddockAssignPage {
         this.update((chosen) => {
           for (const { id, now } of read) {
             if (now) {
-              chosen.set(id, now);
+              if (held === 'replace' || !chosen.has(id)) {
+                chosen.set(id, now);
+              }
             } else {
               chosen.delete(id);
             }
