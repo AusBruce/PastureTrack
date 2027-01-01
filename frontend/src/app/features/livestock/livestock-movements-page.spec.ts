@@ -173,6 +173,29 @@ describe('LivestockMovementsPage', () => {
     expect([params.get('from'), params.get('to')]).toEqual(['2027-01-14T14:00:45', null]);
   });
 
+  it('names each landmark once and keeps the readings table scrollable by keyboard', async () => {
+    page = await setup();
+    await page.answer();
+
+    const element = page.element();
+    const names = Array.from(
+      element.querySelectorAll('section[aria-labelledby], section[aria-label], [role="region"]'),
+      (region) =>
+        region.getAttribute('aria-label') ??
+        element
+          .querySelector(`#${region.getAttribute('aria-labelledby') ?? ''}`)
+          ?.textContent.trim(),
+    );
+    expect(names).toContain('Readings');
+    expect(new Set(names).size).toBe(names.length);
+
+    const scroller = page.find('.scroll');
+    expect(scroller.getAttribute('tabindex')).toBe('0');
+    expect(scroller.getAttribute('role')).toBe('group');
+    expect(scroller.getAttribute('aria-label')).toBe('Readings table');
+    expect(scroller.querySelectorAll('table th[scope="col"]')).toHaveLength(4);
+  });
+
   it('keeps history available for an archived animal', async () => {
     page = await setup();
     await page.answer(
