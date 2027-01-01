@@ -9,7 +9,7 @@ Implemented by PT-016 (FR-010, and AC-022.5 of FR-022). All telemetry is simulat
 1. **Check** each reading. A refused reading is logged as a warning with its reason and does not affect the others.
 2. **Find the collar** by identifier, ignoring case and outer spaces. An unknown identifier is refused; no collar is created (BR-002).
 3. **Remove duplicates** of (`DeviceId`, `RecordedAt`), within the batch and against stored rows. The first wins. An identical repeat is counted and ignored; one with a different payload is logged. Neither counts as a receipt.
-4. **Attribute** each reading to whoever wore the collar at `RecordedAt`, using half-open assignment periods (BR-004). The attribution is stored with the reading and never rewritten.
+4. **Attribute** each reading to whoever wore the collar at `RecordedAt`, using half-open assignment periods (BR-004). The attribution is stored with the reading and never rewritten. The simulator also says whom it worked a position out for (`MadeFor`); if someone else wore the collar then, because it changed hands while the reading was being made, the reading is discarded. The next report replaces it.
 5. **Apply**, in recorded order. The collar's `LastReceivedAt` always advances; its battery and position only for a newer recording. An animal moves only for the assignment that is **still open**, only forward in time, and never when archived.
 6. **Stamp** `LiveRevision` once for a batch that stored anything, and commit. A batch that stores nothing writes nothing.
 
@@ -20,6 +20,7 @@ Implemented by PT-016 (FR-010, and AC-022.5 of FR-022). All telemetry is simulat
 | `InvalidPosition` | Outside ±90 latitude or ±180 longitude, or not a number |
 | `InvalidBattery` | Outside 0 to 100, or not a number |
 | `InvalidTime` | Not UTC, or not set |
+| `WearerChanged` | A simulated position made for one animal, for a time when the collar was not on it |
 | `FutureTime` | More than `Monitoring:FutureToleranceSeconds` (60, proposed) ahead of the server. BR-008 asks for a small tolerance without giving its value |
 
 Old readings are accepted however late. The stale mark on an animal clears only when the position that moved it is also current (see [freshness](map-api.md#freshness)), so a late upload moves the marker and leaves it stale.

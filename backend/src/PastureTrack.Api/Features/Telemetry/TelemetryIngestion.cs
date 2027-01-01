@@ -119,7 +119,7 @@ public sealed partial class TelemetryIngestion(
             return new Outcome(0, duplicates, refused, conflicts);
         }
 
-        await StoreAsync(context, devices.Values.ToDictionary(d => d.Id), fresh, now, cancellationToken);
+        await StoreAsync(context, devices.Values.ToDictionary(d => d.Id), fresh, refused, now, cancellationToken);
         return new Outcome(fresh.Count, duplicates, refused, conflicts);
 
         void Repeated(Device device, TelemetryReading reading, double latitude, double longitude, double battery)
@@ -139,6 +139,7 @@ public sealed partial class TelemetryIngestion(
         PastureTrackDbContext context,
         Dictionary<long, Device> devices,
         Dictionary<(long Device, DateTime At), TelemetryReading> fresh,
+        List<Refusal> refused,
         DateTime now,
         CancellationToken cancellationToken)
     {
@@ -150,6 +151,22 @@ public sealed partial class TelemetryIngestion(
                 .Where(a => ids.Contains(a.DeviceId) && (a.EndedAt == null || a.EndedAt > earliest))
                 .ToListAsync(cancellationToken))
             .ToLookup(a => a.DeviceId);
+
+        // Judged here, under the write lock, where no assignment can change before the insert.
+        foreach (var ((deviceId, recordedAt), incoming) in fresh.ToList())
+        {
+            if (incoming.MadeFor is { } owner
+                && owner.LivestockId != DeviceAssignment.WearerAt(periods[deviceId], recordedAt))
+            {
+                fresh.Remove((deviceId, recordedAt));
+                refused.Add(new Refusal(incoming.DeviceIdentifier, recordedAt, TelemetryRejection.WearerChanged));
+            }
+        }
+
+        if (fresh.Count == 0)
+        {
+            return;
+        }
 
         var worn = periods.SelectMany(p => p).Where(a => a.EndedAt == null).Select(a => a.LivestockId).ToList();
         var animals = await context.Livestock

@@ -506,6 +506,27 @@ public sealed class TelemetryIngestionTests : TelemetryFixture
             Assert.Equal(DeviceAssignment.WearerAt(periods, reading.RecordedAt), reading.LivestockId);
         }
     }
+
+    [Fact]
+    [Trait("Rule", "BR-004")]
+    public async Task APositionMadeForSomeoneElseIsRefusedAndTheRestOfTheBatchIsStored()
+    {
+        var revision = await RevisionAsync();
+        var wrong = Reading("COL-A", Start.AddSeconds(-2)) with { MadeFor = new PositionOwner(B) };
+
+        Assert.Equal(new IngestionResult(0, 0, 0, 1), await IngestAsync(wrong));
+        Assert.Equal(revision, await RevisionAsync()); // nothing stored, so nothing changed
+
+        var result = await IngestAsync(
+            wrong,
+            Reading("COL-A", Start.AddSeconds(-1)) with { MadeFor = new PositionOwner(A) },
+            Reading("COL-B", Start) with { MadeFor = new PositionOwner(null) },
+            Reading("COL-C", Start));
+
+        Assert.Equal(new IngestionResult(3, 0, 0, 1), result);
+        Assert.Equal([(long?)A, null, B], (await ReadingsAsync()).Select(t => t.LivestockId));
+        Assert.Contains(Logs.Entries, e => e.Message.Contains("WearerChanged", StringComparison.Ordinal));
+    }
 }
 
 /// <summary>FR-010 simulator: AC-010.1, AC-010.2 and AC-010.5.</summary>
@@ -780,6 +801,47 @@ public sealed class TelemetrySimulatorTests : TelemetryFixture
         Low((await CollarAsync(ColA)).LastBatteryPercent!.Value);
 
         Recharged(await BatteryAfterAsync("COL-A", "Normal"));
+    }
+
+    /// <summary>
+    /// A position is placed from whoever wears the collar when it is read, but stored against whoever
+    /// wore it at the time stamped on it. A change between the two must not mix them.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Rule", "BR-004")]
+    public async Task AReadingPlacedForOneWearerIsNeverStoredAgainstAnother(bool movedToAnother)
+    {
+        var revision = await RevisionAsync();
+
+        // The collar changes hands just after the simulator takes the time, before it reads who wears it.
+        Clock.OnRead = () =>
+        {
+            Clock.OnRead = null;
+            using var context = Context();
+            var at = Clock.Now.AddSeconds(1);
+            foreach (var held in context.DeviceAssignments.Where(a => a.EndedAt == null).ToList())
+            {
+                held.End(at);
+            }
+
+            context.SaveChanges();
+            if (movedToAnother)
+            {
+                context.Add(new DeviceAssignment(ColA, B, at));
+                context.SaveChanges();
+            }
+        };
+        await Simulator.SetScenarioAsync("COL-A", SimulatorScenario.Normal, Token);
+
+        Assert.Empty(await ReadingsAsync());
+        Assert.Null((await AnimalAsync(A)).LastLatitude);
+        Assert.Equal(revision, await RevisionAsync());
+
+        Clock.Now = Start.AddMinutes(1);
+        await Simulator.SetScenarioAsync("COL-A", SimulatorScenario.Normal, Token);
+        Assert.Equal(movedToAnother ? B : null, Assert.Single(await ReadingsAsync()).LivestockId);
     }
 
     [Fact]

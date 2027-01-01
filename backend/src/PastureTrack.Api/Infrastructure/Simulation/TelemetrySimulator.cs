@@ -309,8 +309,8 @@ public sealed partial class TelemetrySimulator : BackgroundService
     /// <summary>Generates and stores a reading for one collar, or for every collar that reports.</summary>
     private async Task ReportAsync(long? only, CancellationToken cancellationToken)
     {
-        // Stamped before anything is read, so that a collar moved after this is attributed to
-        // the wearer the position was made for.
+        // The collar may change hands between this and the read below, so each reading says whom
+        // its position was made for, and ingestion discards it if that is not who wore it then.
         var at = _clock.GetUtcNow().UtcDateTime;
         var (sources, farm, lowBelow) = await LoadAsync(only, cancellationToken);
 
@@ -337,7 +337,10 @@ public sealed partial class TelemetrySimulator : BackgroundService
                     Math.Round(collar.Position.Latitude, 6),
                     Math.Round(collar.Position.Longitude, 6),
                     Math.Round(collar.Battery, 1),
-                    at));
+                    at)
+                {
+                    MadeFor = new PositionOwner(source.WearerId),
+                });
             }
         }
 
