@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 3 – livestock and devices.** The dashboard shows livestock, alert and collar health counts, the livestock list can be searched, filtered, sorted and paged, each animal has a detail page, GPS collars can be listed and opened to check battery, connectivity and last known location, and animals and collars can be registered and edited when the API runs locally in Development, all read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The map, paddocks and alerts are placeholder pages; the remaining features below are planned.
+> **Status: Sprint 3 – livestock and devices.** The dashboard shows livestock, alert and collar health counts, the livestock list can be searched, filtered, sorted and paged, each animal has a detail page, GPS collars can be listed and opened to check battery, connectivity and last known location, and animals and collars can be registered, edited and assigned, and animals archived, when the API runs locally in Development; collar assignment history can always be browsed, all read from a SQLite database of simulated farm data through an ASP.NET Core Web API. The map, paddocks and alerts are placeholder pages; the remaining features below are planned.
 
 ## Project overview
 
@@ -147,7 +147,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | --- | --- |
 | Current sprint | Sprint 3 – Livestock and devices |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); livestock registration and editing (PT-030); collar list and detail (PT-013); collar registration and label editing (PT-032); collar assignment, replacement and removal (PT-033) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); livestock registration and editing (PT-030); collar list and detail (PT-013); collar registration and label editing (PT-032); collar assignment, replacement and removal (PT-033); livestock archiving (PT-031); collar assignment history (PT-034) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -167,7 +167,7 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Database and seeding](docs/engineering/database-and-seeding.md) | Schema, migrations, seed data and queries |
 | [Dashboard API](docs/engineering/dashboard-api.md) | Contract, counting rules and consistency |
 | [Devices](docs/engineering/devices-api.md) | Collar contracts, health rules, device location and freshness, registration and label editing |
-| [Collar assignment](docs/engineering/assignments-api.md) | Assign, replace and remove contracts, rules and pages |
+| [Collar assignment and history](docs/engineering/assignments-api.md) | Assign, replace, remove and history contracts, rules and pages |
 | [Livestock list and detail](docs/engineering/livestock-api.md) | Query parameters, filter and sort rules, detail contract, address state |
 | [Decision records](docs/architecture/architecture-overview.md#architecture-decision-records) | ADR 0001 to 0008 |
 | [GitHub workflow](docs/engineering/github-workflow.md) | Statuses, Pull Requests, repository and board settings |
