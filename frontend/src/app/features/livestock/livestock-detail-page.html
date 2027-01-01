@@ -192,6 +192,13 @@
             } @else {
               <p class="missing">Location unavailable</p>
             }
+            <a
+              class="history"
+              [routerLink]="['/livestock', animal.id, 'movements']"
+              [queryParams]="fromMap() ? { via: 'map' } : {}"
+            >
+              View movement history
+            </a>
           </section>
 
           <section aria-labelledby="alerts-heading">

@@ -123,6 +123,13 @@
             >
               View details
             </a>
+            <a
+              matButton="outlined"
+              [routerLink]="['/livestock', animal.id, 'movements']"
+              [queryParams]="{ via: 'map' }"
+            >
+              Movement history
+            </a>
           </div>
         } @else {
           <p>

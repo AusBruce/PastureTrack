@@ -46,6 +46,12 @@ export const routes: Routes = [
       import('./features/livestock/livestock-history-page').then((m) => m.LivestockHistoryPage),
   },
   {
+    path: 'livestock/:id/movements',
+    title: 'Movement history',
+    loadComponent: () =>
+      import('./features/livestock/livestock-movements-page').then((m) => m.LivestockMovementsPage),
+  },
+  {
     path: 'livestock/:id',
     title: 'Livestock detail',
     loadComponent: () =>

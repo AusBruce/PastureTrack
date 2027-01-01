@@ -15,6 +15,8 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import {
+  circleMarker,
+  divIcon,
   latLngBounds,
   LayerGroup,
   layerGroup,
@@ -24,6 +26,7 @@ import {
   marker,
   Polygon,
   polygon,
+  polyline,
   SVG,
   tileLayer,
   TileLayer,
@@ -45,6 +48,11 @@ export interface MapArea {
   readonly id: number;
   readonly name: string;
   readonly vertices: readonly GeoPoint[];
+}
+
+/** One unbroken stretch of movement, in the order it happened. */
+export interface MapTrack {
+  readonly points: readonly GeoPoint[];
 }
 
 /** Distinct from each other and legible over the background; each area is also labelled. */
@@ -91,6 +99,8 @@ export class MapCanvas {
   readonly areas = input<readonly MapArea[]>([]);
   readonly selectedAreaId = input<number | null>(null);
   readonly showAreas = input(true);
+  /** Movement to draw. Nothing joins one track to the next. */
+  readonly tracks = input<readonly MapTrack[]>([]);
   /** False until the data has arrived, so that the first fit is to real data. */
   readonly ready = input(true);
   /** Where to look first. Without one the map fits what it is given. */
@@ -111,6 +121,7 @@ export class MapCanvas {
   private readonly markers = new Map<number, { marker: Marker; point: MapPoint; icon: string }>();
   private readonly areaLayer: LayerGroup = layerGroup();
   private readonly polygons = new Map<number, Polygon>();
+  private readonly trackLayer: LayerGroup = layerGroup();
   private background: TileLayer | null = null;
   private fitted = false;
 
@@ -188,11 +199,27 @@ export class MapCanvas {
       }
     });
 
+    // New tracks are a new question, so the view moves to them.
+    effect(() => {
+      const map = this.map();
+      const tracks = this.tracks();
+      if (!map) {
+        return;
+      }
+      untracked(() => {
+        this.drawTracks(map, tracks);
+        if (this.fitted && tracks.length) {
+          this.fit();
+        }
+      });
+    });
+
     // The first view: where it was left, or else fitted to the first data.
     effect(() => {
       const map = this.map();
       this.points();
       this.areas();
+      this.tracks();
       if (!map || !this.ready() || this.fitted) {
         return;
       }
@@ -237,10 +264,52 @@ export class MapCanvas {
     map.fitBounds(latLngBounds(all), { padding: [12, 12], maxZoom: 17, animate: false });
   }
 
+  /** Tracks are what was asked about, so when there are any the view is of them alone. */
   private bounds(): [number, number][] {
-    return [...this.points(), ...this.areas().flatMap((area) => area.vertices)]
+    const moved = this.tracks().flatMap((track) => track.points);
+    return (moved.length ? moved : [...this.points(), ...this.areas().flatMap((a) => a.vertices)])
       .filter(isPlottable)
       .map(toLatLng);
+  }
+
+  private drawTracks(map: LeafletMap, tracks: readonly MapTrack[]): void {
+    this.trackLayer.clearLayers().addTo(map);
+    const drawn = tracks
+      .map((track) => track.points.filter(isPlottable).map(toLatLng))
+      .filter((points) => points.length > 0);
+    for (const points of drawn) {
+      this.trackLayer.addLayer(
+        polyline(points, { color: '#123d32', weight: 3, className: 'pt-map-track' }),
+      );
+      // Where each stretch begins and ends, so that a break is seen and a lone reading is not lost.
+      for (const point of [points[0], points[points.length - 1]]) {
+        this.trackLayer.addLayer(
+          circleMarker(point, { radius: 4, color: '#123d32', fillColor: '#fff', fillOpacity: 1 }),
+        );
+      }
+    }
+    const first = drawn[0]?.[0];
+    const last = drawn.at(-1)?.at(-1);
+    for (const [at, word, above] of [
+      [first, 'Start', true],
+      [last, 'End', false],
+    ] as const) {
+      if (at) {
+        this.trackLayer.addLayer(
+          marker(at, {
+            // The two sit on opposite sides, so that a track that returns shows both.
+            icon: divIcon({
+              html: `<span>${word}</span>`,
+              className: `pt-map-end ${above ? 'is-above' : 'is-below'}`,
+              iconSize: [48, 22],
+              iconAnchor: [24, above ? 30 : -8],
+            }),
+            keyboard: false,
+            interactive: false,
+          }),
+        );
+      }
+    }
   }
 
   private drawAreas(areas: readonly MapArea[]): void {

@@ -64,6 +64,17 @@ app-map-canvas {
     }
   }
 
+  .pt-map-end span {
+    display: block;
+    border-radius: 11px;
+    background: var(--pt-primary);
+    color: var(--pt-on-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 22px;
+    text-align: center;
+  }
+
   // Finger-sized zoom controls.
   .leaflet-touch .leaflet-bar a {
     width: 40px;
