@@ -37,12 +37,10 @@
         <div [attr.aria-busy]="loading()" [class.stale]="loading()">
           @if (compact()) {
             <ul aria-label="Assignment history">
-              @for (period of history.items; track period.id) {
+              @for (period of rows(); track period.id) {
                 <li>
                   <h2>
-                    <ng-container
-                      *ngTemplateOutlet="party; context: { $implicit: other(period) }"
-                    />
+                    <ng-container *ngTemplateOutlet="party; context: { $implicit: period.other }" />
                   </h2>
                   <dl>
                     <dt>Status</dt>
@@ -84,11 +82,11 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (period of history.items; track period.id) {
+                  @for (period of rows(); track period.id) {
                     <tr>
                       <th scope="row">
                         <ng-container
-                          *ngTemplateOutlet="party; context: { $implicit: other(period) }"
+                          *ngTemplateOutlet="party; context: { $implicit: period.other }"
                         />
                       </th>
                       <td>

@@ -20,12 +20,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import {
-  AssignmentHistory,
-  AssignmentPeriod,
-  AssignmentsApi,
-  HistorySubjectKind,
-} from '../api/assignments-api';
+import { AssignmentHistory, AssignmentsApi, HistorySubjectKind } from '../api/assignments-api';
 import { FarmTimePipe } from './farm-time';
 import { PageHeader } from './page-header';
 
@@ -168,6 +163,25 @@ export class AssignmentHistoryView {
     this.kind() === 'livestock' ? 'Collar' : 'Animal',
   );
 
+  /** Each period with its other party: the collar an animal wore, or who wore a collar. */
+  protected readonly rows = computed(() => {
+    const livestock = this.kind() === 'livestock';
+    return (this.history()?.items ?? []).map((period) => ({
+      ...period,
+      other: livestock
+        ? {
+            link: ['/devices', period.deviceId],
+            identifier: period.deviceIdentifier,
+            name: period.deviceLabel ?? 'No label',
+          }
+        : {
+            link: ['/livestock', period.livestockId],
+            identifier: period.livestockIdentifier,
+            name: period.livestockName ?? 'Name unavailable',
+          },
+    }));
+  });
+
   protected readonly summary = computed(() => {
     if (this.view() === 'loading') {
       return 'Loading history…';
@@ -208,21 +222,6 @@ export class AssignmentHistoryView {
         }
       }
     });
-  }
-
-  /** The other party of one period: the collar an animal wore, or the animal that wore a collar. */
-  protected other(period: AssignmentPeriod) {
-    return this.kind() === 'livestock'
-      ? {
-          link: ['/devices', period.deviceId],
-          identifier: period.deviceIdentifier,
-          name: period.deviceLabel ?? 'No label',
-        }
-      : {
-          link: ['/livestock', period.livestockId],
-          identifier: period.livestockIdentifier,
-          name: period.livestockName ?? 'Name unavailable',
-        };
   }
 
   protected turnPage({ pageIndex }: PageEvent): void {
