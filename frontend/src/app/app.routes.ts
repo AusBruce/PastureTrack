@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from './shared/unsaved-changes';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -107,6 +108,26 @@ export const routes: Routes = [
     path: 'paddocks',
     title: 'Paddocks',
     loadComponent: () => import('./features/paddocks/paddocks-page').then((m) => m.PaddocksPage),
+  },
+  {
+    path: 'paddocks/new',
+    title: 'New paddock',
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./features/paddocks/paddock-new-page').then((m) => m.PaddockNewPage),
+  },
+  {
+    path: 'paddocks/:id/edit',
+    title: 'Edit paddock',
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./features/paddocks/paddock-edit-page').then((m) => m.PaddockEditPage),
+  },
+  {
+    path: 'paddocks/:id',
+    title: 'Paddock detail',
+    loadComponent: () =>
+      import('./features/paddocks/paddock-detail-page').then((m) => m.PaddockDetailPage),
   },
   {
     path: 'alerts',

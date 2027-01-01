@@ -17,6 +17,7 @@ import {
 import {
   circleMarker,
   divIcon,
+  LatLng,
   latLngBounds,
   LayerGroup,
   layerGroup,
@@ -55,6 +56,9 @@ export interface MapTrack {
   readonly points: readonly GeoPoint[];
 }
 
+/** One corner of a shape being drawn; null until both of its coordinates are given. */
+export type DraftPoint = GeoPoint | null;
+
 /** Distinct from each other and legible over the background; each area is also labelled. */
 export const AREA_COLOURS = [
   '#123d32',
@@ -75,6 +79,13 @@ export interface MapView extends GeoPoint {
 /** Shown when there is nothing to fit: the whole of Australia. */
 const NOWHERE: MapView = { latitude: -25.5, longitude: 134, zoom: 4 };
 const STYLESHEET = 'leaflet-css';
+
+/** Six decimal places, about a tenth of a metre, and longitude kept within -180 to 180. */
+function rounded(at: LatLng): GeoPoint {
+  const { lat, lng } = at.wrap();
+  const round = (value: number) => Math.round(value * 1e6) / 1e6;
+  return { latitude: round(Math.max(-90, Math.min(90, lat))), longitude: round(lng) };
+}
 
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0).toString()};`);
@@ -101,6 +112,13 @@ export class MapCanvas {
   readonly showAreas = input(true);
   /** Movement to draw. Nothing joins one track to the next. */
   readonly tracks = input<readonly MapTrack[]>([]);
+  /**
+   * A boundary being drawn, or null when nothing is being edited. Each corner has a marker that can
+   * be dragged, and a click on the map is reported.
+   */
+  readonly draft = input<readonly DraftPoint[] | null>(null);
+  readonly draftInvalid = input(false);
+  readonly draftSelected = input<number | null>(null);
   /** False until the data has arrived, so that the first fit is to real data. */
   readonly ready = input(true);
   /** Where to look first. Without one the map fits what it is given. */
@@ -110,6 +128,9 @@ export class MapCanvas {
 
   readonly picked = output<number>();
   readonly areaPicked = output<number>();
+  readonly mapClicked = output<GeoPoint>();
+  readonly cornerMoved = output<{ index: number; point: GeoPoint }>();
+  readonly cornerPicked = output<number>();
   readonly viewChanged = output<MapView>();
   /** True when some of the background could not be loaded. */
   readonly tilesFailed = output<boolean>();
@@ -124,6 +145,7 @@ export class MapCanvas {
   private readonly areaLayer: LayerGroup = layerGroup();
   private readonly polygons = new Map<number, Polygon>();
   private readonly trackLayer: LayerGroup = layerGroup();
+  private readonly draftLayer: LayerGroup = layerGroup();
   private background: TileLayer | null = null;
   private fitted = false;
   /** The selection the view has already answered to. */
@@ -203,6 +225,18 @@ export class MapCanvas {
       }
     });
 
+    effect(() => {
+      const map = this.map();
+      const draft = this.draft();
+      const invalid = this.draftInvalid();
+      const selected = this.draftSelected();
+      if (map) {
+        untracked(() => {
+          this.drawDraft(map, draft, invalid, selected);
+        });
+      }
+    });
+
     // New tracks are a new question, so the view moves to them.
     effect(() => {
       const map = this.map();
@@ -224,6 +258,7 @@ export class MapCanvas {
       this.points();
       this.areas();
       this.tracks();
+      this.draft();
       if (!map || !this.ready() || this.fitted) {
         return;
       }
@@ -278,12 +313,68 @@ export class MapCanvas {
     map.fitBounds(latLngBounds(all), { padding: [12, 12], maxZoom: 17, animate: false });
   }
 
-  /** Tracks are what was asked about, so when there are any the view is of them alone. */
+  /**
+   * Tracks, or a shape being edited, are what was asked about, so when there are any the view is of
+   * them alone.
+   */
   private bounds(): [number, number][] {
-    const moved = this.tracks().flatMap((track) => track.points);
+    const drawn = (this.draft() ?? []).filter((point) => point !== null);
+    const moved = drawn.length ? drawn : this.tracks().flatMap((track) => track.points);
     return (moved.length ? moved : [...this.points(), ...this.areas().flatMap((a) => a.vertices)])
       .filter(isPlottable)
       .map(toLatLng);
+  }
+
+  /** The outline and one marker per corner, numbered as the fields beside the map are. */
+  private drawDraft(
+    map: LeafletMap,
+    draft: readonly DraftPoint[] | null,
+    invalid: boolean,
+    selected: number | null,
+  ): void {
+    this.draftLayer.clearLayers().addTo(map);
+    const corners = (draft ?? []).flatMap((point, index) =>
+      point && isPlottable(point) ? [{ index, at: toLatLng(point) }] : [],
+    );
+    const style = {
+      color: invalid ? '#a33b20' : '#123d32',
+      weight: 3,
+      dashArray: invalid ? '8 6' : undefined,
+      interactive: false,
+    };
+    const path = corners.map((corner) => corner.at);
+    const outline =
+      path.length > 2
+        ? polygon(path, { ...style, fillOpacity: 0.15, className: 'pt-map-draft' })
+        : polyline(path, { ...style, className: 'pt-map-draft' });
+    this.draftLayer.addLayer(outline);
+
+    corners.forEach(({ index, at }, position) => {
+      const handle = marker(at, {
+        icon: divIcon({
+          html: `<span>${(index + 1).toString()}</span>`,
+          className: `pt-map-corner${index === selected ? ' is-selected' : ''}`,
+          iconSize: [28, 28],
+        }),
+        draggable: true,
+        // The numbered fields are the keyboard route to the same corners.
+        keyboard: false,
+        title: `Point ${(index + 1).toString()}`,
+      });
+      handle
+        .on('click', () => {
+          this.cornerPicked.emit(index);
+        })
+        // The outline follows the finger; the fields learn of it when it is let go.
+        .on('drag', () => {
+          const { lat, lng } = handle.getLatLng();
+          outline.setLatLngs(path.map((p, i) => (i === position ? [lat, lng] : p)));
+        })
+        .on('dragend', () => {
+          this.cornerMoved.emit({ index, point: rounded(handle.getLatLng()) });
+        });
+      this.draftLayer.addLayer(handle);
+    });
   }
 
   private drawTracks(map: LeafletMap, tracks: readonly MapTrack[]): void {
@@ -364,6 +455,11 @@ export class MapCanvas {
     map.attributionControl.setPrefix(false);
     this.loadStylesheet(() => map.invalidateSize());
     this.settled = this.initialView() ? this.initialSelection() : null;
+    map.on('click', (event) => {
+      if (this.draft()) {
+        this.mapClicked.emit(rounded(event.latlng));
+      }
+    });
     map.on('moveend', () => {
       if (this.fitted) {
         const { lat, lng } = map.getCenter();

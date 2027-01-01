@@ -1,0 +1,123 @@
+<a class="back" [routerLink]="detailLink()">
+  <span aria-hidden="true">←</span> {{ id() === null ? 'Back to paddocks' : 'Back to the paddock' }}
+</a>
+
+<app-page-header heading="Edit paddock" description="Change the name and boundary of a paddock." />
+
+@switch (view()) {
+  @case ('loading') {
+    <p class="panel" role="status">Loading the paddock…</p>
+  }
+  @case ('not-found') {
+    <div class="panel">
+      <p role="alert">This paddock could not be found. The address may be wrong or out of date.</p>
+      <a matButton="filled" routerLink="/paddocks">Return to the paddocks</a>
+    </div>
+  }
+  @case ('retired') {
+    <div class="panel">
+      <p role="alert">This paddock has been retired, so it cannot be edited. Nothing was saved.</p>
+      <a matButton="filled" routerLink="/paddocks">Return to the paddocks</a>
+    </div>
+  }
+  @case ('unavailable') {
+    <p class="panel" role="status">
+      Editing paddocks is not available on this server. Paddocks can be viewed but not changed.
+    </p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p role="alert">This paddock could not be loaded for editing. Check the connection.</p>
+      <button matButton="filled" type="button" (click)="retry()">Retry</button>
+    </div>
+  }
+  @case ('form') {
+    @if (conflict(); as conflict) {
+      <div #conflictPanel class="panel problem" tabindex="-1" role="alert">
+        <h2>Someone else changed this paddock</h2>
+        @if (conflict.saved; as saved) {
+          <p>
+            Saved now: <strong>{{ saved.name }}</strong>, with
+            {{ saved.boundary?.length ?? 0 }} points, version {{ saved.version }}. Its outline is on
+            the map as “Saved now”.
+          </p>
+          @if (entriesMatchSaved()) {
+            <p>
+              What is saved is the same as yours. An earlier attempt of yours may have been saved.
+            </p>
+          } @else {
+            <p>
+              Your changes are still in the form.
+              <strong>Save my changes instead</strong> replaces the saved name and boundary with
+              yours.
+            </p>
+          }
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="submitting()"
+            disabledInteractive
+            (click)="useSaved()"
+          >
+            Use the saved values
+          </button>
+        } @else {
+          <p>
+            Your changes have not been confirmed, and what is saved now could not be read. Your
+            entries are kept.
+          </p>
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="submitting()"
+            disabledInteractive
+            (click)="readSaved()"
+          >
+            Show the saved values
+          </button>
+        }
+      </div>
+    }
+
+    @if (problem(); as problem) {
+      <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+        @switch (problem) {
+          @case ('invalid') {
+            <p>Nothing was saved. Correct what is marked below.</p>
+          }
+          @case ('duplicate') {
+            <p>Nothing was saved: another paddock has this name.</p>
+          }
+          @case ('busy') {
+            <p>The system is busy. Nothing was saved. Try again.</p>
+          }
+          @case ('unavailable') {
+            <p>Editing paddocks is not available on this server. Nothing was saved.</p>
+          }
+          @case ('unknown') {
+            <p>
+              The server did not confirm the change, so it may already have been saved. Your entries
+              are kept. If you try again and it had been saved, you will be shown what is saved
+              first.
+            </p>
+          }
+          @default {
+            <p>The server could not accept this. Nothing was saved.</p>
+          }
+        }
+      </div>
+    }
+
+    <div class="panel">
+      <app-paddock-editor
+        [form]="form"
+        [submitLabel]="conflict()?.saved ? 'Save my changes instead' : 'Save changes'"
+        [submitting]="submitting()"
+        [cancelLink]="detailLink()"
+        [areas]="areas()"
+        [tiles]="tiles()"
+        (submitted)="submit()"
+      />
+    </div>
+  }
+}
