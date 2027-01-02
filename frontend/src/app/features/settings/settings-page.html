@@ -1,0 +1,143 @@
+<app-page-header
+  heading="Settings"
+  description="When the farm is told about a collar's battery or silence."
+/>
+
+<p class="pt-visually-hidden" role="status">{{ savedMessage() }}</p>
+
+@if (loadFailed()) {
+  <div class="panel">
+    <p role="alert">The settings could not be loaded. Check the connection and retry.</p>
+    <button matButton="filled" type="button" (click)="load()">Retry</button>
+  </div>
+} @else if (reviewed(); as settings) {
+  @if (savedMessage()) {
+    <p class="panel" aria-hidden="true">{{ savedMessage() }}</p>
+  }
+
+  @if (conflict(); as conflict) {
+    <div #conflictPanel class="panel problem" tabindex="-1" role="alert">
+      <h2>Someone else changed the thresholds</h2>
+      @if (conflict.saved; as saved) {
+        <p>Your changes have not been saved. This is what is saved now:</p>
+        <dl>
+          <dt>Low battery below</dt>
+          <dd>{{ saved.lowBatteryPercent }} %</dd>
+          <dt>Offline after more than</dt>
+          <dd>{{ saved.offlineMinutes }} minutes</dd>
+        </dl>
+        <p>
+          Your entries are still in the form. <strong>Save my values instead</strong> replaces the
+          saved values shown above with yours.
+        </p>
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="submitting()"
+          disabledInteractive
+          (click)="useSaved()"
+        >
+          Use the saved values
+        </button>
+      } @else {
+        <p>
+          Your changes have not been saved, and what is saved now could not be read. Your entries
+          are kept.
+        </p>
+        <button matButton="outlined" type="button" (click)="readSaved()">
+          Show the saved values
+        </button>
+      }
+    </div>
+  }
+
+  @if (problem(); as problem) {
+    <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+      @switch (problem) {
+        @case ('invalid') {
+          <p>Nothing was saved. Correct the fields marked below.</p>
+        }
+        @case ('busy') {
+          <p>The system is busy. Nothing was saved. Try again.</p>
+        }
+        @case ('unavailable') {
+          <p>Changing settings is not available on this server. Nothing was saved.</p>
+        }
+        @case ('unknown') {
+          <p>
+            The server did not confirm the change, so it may already have been saved. Your entries
+            are kept.
+          </p>
+          <p>
+            You can try again. If the earlier attempt was saved, you will be shown what is saved
+            before anything else changes.
+          </p>
+        }
+        @default {
+          <p>The server could not accept this change. Nothing was saved.</p>
+        }
+      }
+    </div>
+  }
+
+  <form class="panel" [formGroup]="form" novalidate (ngSubmit)="submit()">
+    <h2>Alert thresholds</h2>
+    @if (readOnly()) {
+      <p>The thresholds can be viewed on this server but not changed.</p>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Low battery threshold (%)</mat-label>
+      <input
+        matInput
+        id="lowBatteryPercent"
+        type="number"
+        inputmode="numeric"
+        formControlName="lowBatteryPercent"
+        required
+        [readonly]="!writable() || submitting()"
+        [min]="settings.lowBatteryRange.minimum"
+        [max]="settings.lowBatteryRange.maximum"
+        step="1"
+      />
+      <span matTextSuffix aria-hidden="true">%</span>
+      <mat-hint>
+        A battery below this is low. Default {{ settings.lowBatteryRange.default }} %.
+      </mat-hint>
+      <mat-error>{{ message('lowBatteryPercent', settings.lowBatteryRange) }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Offline after (minutes)</mat-label>
+      <input
+        matInput
+        id="offlineMinutes"
+        type="number"
+        inputmode="numeric"
+        formControlName="offlineMinutes"
+        required
+        [readonly]="!writable() || submitting()"
+        [min]="settings.offlineRange.minimum"
+        [max]="settings.offlineRange.maximum"
+        step="1"
+      />
+      <span matTextSuffix aria-hidden="true">min</span>
+      <mat-hint>
+        A collar silent for longer than this is offline. Default
+        {{ settings.offlineRange.default }} minutes.
+      </mat-hint>
+      <mat-error>{{ message('offlineMinutes', settings.offlineRange) }}</mat-error>
+    </mat-form-field>
+
+    @if (writable()) {
+      <div class="actions">
+        <button matButton="filled" type="submit" [disabled]="submitting()" disabledInteractive>
+          {{
+            submitting() ? 'Saving…' : conflict()?.saved ? 'Save my values instead' : 'Save changes'
+          }}
+        </button>
+      </div>
+    }
+  </form>
+} @else {
+  <p class="panel" role="status">Loading the settings…</p>
+}

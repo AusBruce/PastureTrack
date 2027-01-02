@@ -8,6 +8,8 @@ export interface Capabilities {
   readonly assignmentWrites: boolean;
   readonly simulatorControl: boolean;
   readonly paddockWrites: boolean;
+  readonly alertWrites: boolean;
+  readonly settingsWrites: boolean;
 }
 
 /** Only a clear "yes" from the server counts; how this application was built says nothing. */
@@ -34,6 +36,15 @@ export const canControlSimulator = (
 export const canManagePaddocks = (
   capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
 ): boolean => capabilities.hasValue() && capabilities.value().paddockWrites === true;
+
+export const canAcknowledgeAlerts = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().alertWrites === true;
+
+/** Changing the alert thresholds. */
+export const canChangeSettings = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().settingsWrites === true;
 
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesApi {

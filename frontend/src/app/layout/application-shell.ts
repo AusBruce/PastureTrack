@@ -13,6 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
+import { LiveUpdates } from '../core/live-updates';
 import { Sidebar } from './sidebar';
 import { TopToolbar } from './top-toolbar';
 
@@ -47,6 +48,7 @@ export class ApplicationShell {
   });
 
   constructor() {
+    inject(LiveUpdates).connect();
     this.compactLayout.pipe(skip(1), takeUntilDestroyed()).subscribe((compact) => {
       this.keepFocusVisible(compact);
     });

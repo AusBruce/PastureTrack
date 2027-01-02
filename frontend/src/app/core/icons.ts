@@ -14,6 +14,8 @@ const ICONS = {
   paddocks: '<path d="m12 4 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/>',
   alerts: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   farm: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-6h6v6M9 14l6 6M15 14l-6 6"/>',
+  settings:
+    '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   offline: '<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>',

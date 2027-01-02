@@ -1,0 +1,167 @@
+:host {
+  display: block;
+}
+
+.explain {
+  margin: 0 0 var(--pt-space-4);
+  color: var(--pt-text-secondary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pt-space-3);
+  margin-bottom: var(--pt-space-4);
+
+  mat-form-field {
+    flex: 1 1 14rem;
+    max-width: 20rem;
+  }
+}
+
+.count {
+  margin: 0 0 var(--pt-space-3);
+  font: var(--pt-font-section-title);
+}
+
+.panel,
+.surface,
+.card,
+.notice {
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+  background: var(--pt-surface);
+}
+
+.panel {
+  padding: var(--pt-space-5);
+
+  p {
+    margin: 0 0 var(--pt-space-3);
+  }
+}
+
+.notice {
+  margin: 0 0 var(--pt-space-3);
+  padding: var(--pt-space-3) var(--pt-space-4);
+  border-left: 4px solid var(--pt-success-strong);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  border-left-color: var(--pt-warning-strong);
+}
+
+.surface {
+  overflow-x: auto;
+  padding: 0 var(--pt-space-2);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--pt-space-3) var(--pt-space-2);
+  border-bottom: 1px solid var(--pt-border);
+  text-align: left;
+}
+
+thead th {
+  color: var(--pt-text-secondary);
+  font: var(--pt-font-metric-label);
+}
+
+tbody th {
+  font-weight: 600;
+}
+
+a {
+  display: inline-block;
+  min-height: 1.5rem;
+  padding-block: var(--pt-space-1);
+  color: var(--pt-secondary);
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  color: var(--pt-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.missing {
+  color: var(--pt-text-secondary);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pt-space-2);
+}
+
+// The word says which; the shape supports it without relying on colour.
+.dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--pt-warning-strong);
+  border-radius: 50%;
+}
+
+.Open .dot {
+  background: var(--pt-warning-strong);
+}
+
+.Resolved .dot {
+  border-color: var(--pt-success-strong);
+  border-radius: 0;
+}
+
+.cards {
+  display: grid;
+  gap: var(--pt-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: var(--pt-space-4);
+
+  h2 {
+    margin: 0 0 var(--pt-space-2);
+    font: var(--pt-font-section-title);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    gap: var(--pt-space-1) var(--pt-space-4);
+    margin: 0 0 var(--pt-space-3);
+  }
+
+  dt {
+    color: var(--pt-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  button {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+}
+
+.stale {
+  opacity: 0.6;
+}
+
+mat-paginator {
+  margin-top: var(--pt-space-3);
+  border-radius: var(--pt-radius-card);
+}

@@ -31,6 +31,7 @@ describe('routes', () => {
     ['/map', 'Farm map'],
     ['/paddocks', 'Paddocks'],
     ['/alerts', 'Alerts'],
+    ['/settings', 'Settings'],
   ])('lazy loads %s with its heading and document title', async (url, heading) => {
     const { element } = await visit(url);
 

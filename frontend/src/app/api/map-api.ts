@@ -47,6 +47,10 @@ export class MapApi {
     return httpResource<MapPaddock[]>(() => '/api/v1/map/paddocks');
   }
 
+  paddocks(): Observable<MapPaddock[]> {
+    return this.http.get<MapPaddock[]>('/api/v1/map/paddocks');
+  }
+
   /** Unsubscribing cancels the request. */
   positions(): Observable<MapPositions> {
     return this.http.get<MapPositions>('/api/v1/map/positions');

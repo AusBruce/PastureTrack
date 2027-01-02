@@ -14,6 +14,12 @@
   </div>
 }
 
+@if (outdated() && !failed()) {
+  <p class="notice" role="status">
+    The latest figures could not be loaded. Those shown may be out of date.
+  </p>
+}
+
 @if (isEmpty()) {
   <p class="notice">
     There is no livestock, collar or alert data yet. Counts will appear once records exist.

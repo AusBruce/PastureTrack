@@ -20,6 +20,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
 import { DEVICE_PAGE_SIZES, DeviceList, DeviceQuery, DevicesApi } from '../../api/devices-api';
+import { liveRefresh } from '../../core/live-refresh';
 import { PageHeader } from '../../shared/page-header';
 import { DeviceCards } from './device-cards';
 import { needsCorrection, parseQuery, sameQuery, toParams } from './device-query';
@@ -109,6 +110,12 @@ export class DevicesPage {
   });
 
   constructor() {
+    liveRefresh({
+      resource: this.results,
+      params: () => this.query(),
+      fetch: (query) => this.api.list(query),
+      kinds: ['records', 'alerts'],
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const query = parseQuery(params);
       if (needsCorrection(params, query)) {
