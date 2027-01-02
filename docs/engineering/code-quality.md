@@ -64,7 +64,7 @@ describe('BR-012 farm time display', () => { /* … */ });
 - Run the backend tests for a rule: `dotnet test --filter "Rule=BR-006"`
 - A Pull Request that implements a rule adds its tests and names the rule.
 
-No business rule is implemented yet, so no test carries a rule ID. The planned test level for each rule is in the [testing strategy](../architecture/testing-strategy.md#rule-mapping). PT-025 completes the rule-to-test mapping (NFR-007).
+Which tests check which rule, with the gaps, is in [business rule traceability](business-rule-traceability.md) (NFR-007). The planned test level for each rule is in the [testing strategy](../architecture/testing-strategy.md#rule-mapping).
 
 ## Committed secrets
 

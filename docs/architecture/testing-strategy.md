@@ -2,7 +2,7 @@
 
 Related: [Overview](architecture-overview.md) · [Frontend](frontend-architecture.md) · [Backend](backend-architecture.md) · [Business rules](../product/business-rules.md)
 
-Planned approach. So far only the application shell and routing tests (PT-007), the API health and diagnostics tests (PT-004), the Domain dependency test (PT-005) the domain, persistence, concurrency and seed tests (PT-008) and the dashboard API and page tests, including BR-006 and BR-007 boundaries with a controlled clock (PT-009, PT-010), and the livestock list query, paging and address-state tests (PT-011) the livestock detail API, page and farm-time tests (PT-012) the device API and page tests (PT-013) and the livestock and device registration and update tests, including concurrent writes (PT-030, PT-032), and the collar assignment tests, including concurrent commands, rollback and read-only routes (PT-033), and the archiving and assignment history tests (PT-031, PT-034), and the map, paddock display, ingestion, simulator and movement history tests (PT-014 to PT-017), exist. Browser journeys are run by hand and are not in the repository or CI.
+Domain, API (real SQLite), SignalR, frontend and browser tests exist at every level below. The browser journeys are described in [end-to-end testing](../engineering/end-to-end-testing.md), and which test checks which business rule in [traceability](../engineering/business-rule-traceability.md).
 
 ## Levels
 
@@ -97,5 +97,5 @@ Tests carry rule IDs so that the NFR-007 mapping stays traceable; see [testing c
 | --- | --- |
 | Local | Tests relevant to the change, then the full suite before a Pull Request |
 | CI (since PT-006) | Build, lint, frontend, domain and API tests, and a secret scan, on every Pull Request and push to `main`. A test project that discovers no tests fails the run |
-| CI (from PT-025) | Adds Playwright |
-| Local only | NFR-001 timing, measured in the environment defined by the requirement |
+| CI (since PT-027) | Adds the Playwright journeys and axe scans (`e2e` job) |
+| Local only | NFR-001 and NFR-005 timing (`npm run perf`), measured in the environment the requirement defines |

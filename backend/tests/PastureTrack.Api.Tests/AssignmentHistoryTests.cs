@@ -209,7 +209,7 @@ public sealed class AssignmentHistoryTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("Production", "false")]
+    [InlineData("Production", "true")] // the usual deployed setting
     [InlineData("Development", "true")]
     public async Task AReadOnlyServerStillShowsHistory(string environment, string readOnly)
     {

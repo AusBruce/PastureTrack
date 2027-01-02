@@ -458,8 +458,8 @@ public sealed class DeviceCommandTests : LivestockApiFixture
     // Write access
 
     [Theory]
-    [InlineData("Production", "false")] // the setting alone cannot make it writable
-    [InlineData("Staging", "false")]
+    [InlineData("Production", "true")] // the usual deployed setting
+    [InlineData("Staging", "")]
     [InlineData("Development", "true")] // nor can the environment alone (ADR 0008)
     [InlineData("Development", "")]
     public async Task NothingCanBeWrittenWithoutBothDevelopmentAndAnExplicitOptIn(string environment, string readOnly)
@@ -482,8 +482,8 @@ public sealed class DeviceCommandTests : LivestockApiFixture
         var post = await client.PostAsJsonAsync(Collection, new { identifier = "COL-2001" }, Token);
         var put = await client.PutAsJsonAsync($"{Collection}/{device.Id}", new { label = "X", version = 0 }, Token);
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, post.StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, put.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, put.StatusCode);
         Assert.False(await DeviceWritesAsync(client));
         context.ChangeTracker.Clear();
         var row = Assert.Single(await context.Devices.ToListAsync(Token));

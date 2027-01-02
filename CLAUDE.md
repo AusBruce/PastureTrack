@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 6; application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, paddock creation, editing and retirement, livestock paddock assignment, the alert centre with acknowledgement, alert threshold settings, and live updates; boundary breach, low battery and offline detection; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/paddocks/{id}`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator`, `/capabilities`, `/alerts` and `/settings/thresholds`, the `/hubs/monitoring` SignalR hub, `POST /api/v1/alerts/{id}/acknowledge`, `PUT /api/v1/settings/thresholds`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end`, `POST`/`PUT`/`DELETE` for paddocks, `POST /api/v1/paddock-assignments` with `/end` and `/{id}/end`, and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only) in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 7; Playwright journeys, recorded performance and accessibility, the read-only demonstration mode (DA-001) and release packaging (container, archive, manual release workflow; nothing deployed); application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, paddock creation, editing and retirement, livestock paddock assignment, the alert centre with acknowledgement, alert threshold settings, and live updates; boundary breach, low battery and offline detection; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/paddocks/{id}`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator`, `/capabilities`, `/alerts` and `/settings/thresholds`, the `/hubs/monitoring` SignalR hub, `POST /api/v1/alerts/{id}/acknowledge`, `PUT /api/v1/settings/thresholds`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end`, `POST`/`PUT`/`DELETE` for paddocks, `POST /api/v1/paddock-assignments` with `/end` and `/{id}/end`, and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only, enforced by one guard), plus `/health/ready` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -24,6 +24,7 @@ Run from `frontend/` with Node.js 24.15 or later (24 LTS). Use the project's CLI
 - Serve: `npm start` (http://localhost:4200/; forwards `/api` to the backend on port 5228)
 - Build: `npm run build`
 - Test: `npm test -- --watch=false`
+- Browser journeys: `scripts/e2e.sh` from the repository root (builds both; `--no-build` reuses them); timings: `npm run perf`
 
 ## Backend commands
 
@@ -42,7 +43,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the `frontend`, `backend` and `secrets` checks on Pull Requests and `main`. It reuses `scripts/quality.sh`. Keep the job IDs, pin actions by commit SHA and never add deployment or secrets to it.
+`.github/workflows/ci.yml` runs the `frontend`, `backend`, `secrets` and `e2e` checks on Pull Requests and `main`. It reuses `scripts/quality.sh` and `scripts/e2e.sh`. Keep the job IDs, pin actions by commit SHA and never add deployment or secrets to it. `release.yml` runs by hand only and publishes and deploys nothing.
 
 ## Architecture rules
 
@@ -73,6 +74,9 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - Telemetry simulator and ingestion: `docs/engineering/telemetry.md`
 - Alerts and thresholds: `docs/engineering/alerts.md`
 - Live updates: `docs/engineering/live-updates.md`
+- End-to-end tests and rule traceability: `docs/engineering/end-to-end-testing.md`, `business-rule-traceability.md`
+- Performance and accessibility: `docs/engineering/performance.md`, `accessibility.md`
+- Release, deployment and demonstration: `docs/engineering/release.md`, `demo-guide.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`

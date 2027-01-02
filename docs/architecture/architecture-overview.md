@@ -159,11 +159,11 @@ One guard at the start of the API pipeline, before routing.
 **Other rules**
 
 7. `GET` endpoints never change data, and HTTP method override is not enabled.
-8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In public mode the simulator is to start from configuration (PT-035; today it only starts on command); its control endpoints are refused.
-9. The interface reads the mode from `GET /api/v1/config`, hides change actions and shows a banner. This is presentation, not protection.
+8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In a public demonstration the simulator starts from `Simulator:AutoStart`; its control endpoints are refused. `Simulator:MaxStoredReadings` stops it before an unattended run fills the disk.
+9. The interface reads the mode from `readOnly` in `GET /api/v1/config` and shows a banner; `GET /api/v1/capabilities` tells it which actions to hide. This is presentation, not protection.
 10. Backend tests [cover every external write surface](testing-strategy.md#read-only-mode-da-001).
 
-The guard is delivered in PT-035; rules 6 and 7 apply from PT-004 onwards. No authentication or middleware exists yet. Until then, the livestock (including archive), device and assignment write routes are registered only in `Development` with `ReadOnly:Enabled` set to `false`, and `GET /api/v1/capabilities` tells the interface whether they are ([PT-030](../engineering/livestock-api.md#registration-and-editing), [PT-032](../engineering/devices-api.md#registration-and-editing), [PT-033](../engineering/assignments-api.md), [PT-031](../engineering/livestock-api.md#archiving)); rule 9 may extend or replace it. See [ADR 0008](decisions/0008-read-only-demonstration.md).
+Implemented in PT-035 (`Infrastructure/ReadOnlyGuard.cs`, verified by `ReadOnlyTests` and the read-only browser journey). The write routes are also registered only in writable mode, as a second line behind the guard. A browser that reaches Kestrel directly over HTTP/2 would open a WebSocket with `CONNECT`, which the guard refuses, and SignalR falls back to another transport; the release package listens on HTTP/1.1. See [ADR 0008](decisions/0008-read-only-demonstration.md).
 
 ### Other controls
 
@@ -173,9 +173,9 @@ The guard is delivered in PT-035; rules 6 and 7 apply from PT-004 onwards. No au
 | Configuration | `appsettings` for non-secrets; user secrets or environment variables otherwise. No secrets are currently needed |
 | Input | Validated on client and server (NFR-008) |
 | Errors | No stack traces or internals outside development |
-| Abuse | Page size caps; rate limiting considered in PT-027 |
+| Abuse | Page size caps. Rate limiting was considered in PT-027 and left to the platform edge |
 | Authentication and roles (FR-018) | Deferred. Route groups are where policies would attach; no identity tables or placeholder users |
-| Demonstration hosting | Deferred to PT-027. Intended: one instance, database on local disk, reseeded at start. SQLite on App Service's network storage is reported to be unreliable; verify before choosing |
+| Demonstration hosting | One instance, database on local disk, nothing provisioned; see [release and deployment](../engineering/release.md) |
 
 ## Delivery and AI-assisted workflow
 

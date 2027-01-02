@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
+using PastureTrack.Api.Infrastructure;
 using PastureTrack.Api.Infrastructure.Monitoring;
 
 namespace PastureTrack.Api.Features.Map;
@@ -37,6 +38,9 @@ public static class MapEndpoints
             .WithSummary("Paddock boundaries and how many animals are assigned to each")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
+        var readOnly = !WriteAccess.IsAllowed(
+            routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
+            routes.ServiceProvider.GetRequiredService<IConfiguration>());
         routes.MapGet("/api/v1/config", Ok<ConfigResponse> (
                 IOptions<MapSettings> map, IOptions<MonitoringSettings> monitoring) =>
             {
@@ -46,11 +50,12 @@ public static class MapEndpoints
                         ? null
                         : new MapTiles(tiles.TileUrl, tiles.Attribution, tiles.AttributionUrl, tiles.MaxZoom),
                     monitoring.Value.MapRefreshSeconds,
-                    monitoring.Value.ReconcileSeconds));
+                    monitoring.Value.ReconcileSeconds,
+                    readOnly));
             })
             .WithTags("Configuration")
             .WithName("GetConfig")
-            .WithSummary("The background map and how often to refresh it");
+            .WithSummary("The background map, how often to refresh it, and whether this is a read-only demonstration");
         return routes;
     }
 }

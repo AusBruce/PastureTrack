@@ -61,7 +61,7 @@ An offline alert can therefore be up to one interval behind the collar status sh
 
 Saving thresholds judges every collar in the same transaction (AC-017.3), so stored alerts never disagree with stored settings. Stored readings are untouched. Saving the current values writes nothing.
 
-The two writes exist only in `Development` with `ReadOnly:Enabled` set to `false` (ADR 0008). Elsewhere they answer `404` or `405`, and `GET /api/v1/capabilities` reports `alertWrites` and `settingsWrites` as `false`.
+The two writes exist only in `Development` with `ReadOnly:Enabled` set to `false` (ADR 0008). Elsewhere they are refused with `403`, and `GET /api/v1/capabilities` reports `alertWrites` and `settingsWrites` as `false`.
 
 ## Concurrency
 
@@ -85,17 +85,7 @@ The seed's alerts are now judged like any other. On a freshly seeded database th
 
 ## Demonstration
 
-With the API and `npm start` running locally on a freshly seeded database, and two browser windows (one on `/alerts?status=Active`, one on `/map`):
-
-1. Check the top bar says **Live**. Take an animal that has a paddock and a collar, for example one shown on the map.
-2. Start the simulator on the map, then choose `BoundaryBreach` for its collar. A breach appears in both windows without a refresh.
-3. Acknowledge it. It stays active.
-4. Choose `Normal`. It resolves once a report is back inside, which can take several cycles.
-5. Choose `LowBattery`, then `Normal`: a battery alert is raised and resolved.
-6. Set **Offline after** to 1 minute on `/settings`, then choose `Offline`. The alert appears after a little over a minute.
-7. Stop the API, watch the status change, start it again: the page reconnects and catches up.
-
-Set `Monitoring__OfflineCheckSeconds=5` before starting the API to shorten the wait.
+See the [demonstration guide](demo-guide.md): breach, acknowledgement, automatic resolution, low battery and offline.
 
 ## Working decisions
 

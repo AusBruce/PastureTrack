@@ -539,8 +539,8 @@ public sealed class AssignmentCommandTests : IAsyncLifetime
     // Write access
 
     [Theory]
-    [InlineData("Production", "false")]
-    [InlineData("Staging", "false")]
+    [InlineData("Production", "true")] // the usual deployed setting
+    [InlineData("Staging", "")]
     [InlineData("Development", "true")]
     [InlineData("Development", "")]
     public async Task NothingCanBeAssignedWithoutBothDevelopmentAndAnExplicitOptIn(string environment, string readOnly)
@@ -555,8 +555,7 @@ public sealed class AssignmentCommandTests : IAsyncLifetime
         var assign = await client.PostAsJsonAsync(Collection, new { livestockId = _b, deviceId = _y }, Token);
         var end = await client.PostAsJsonAsync($"{Collection}/{first.Id}/end", new { }, Token);
 
-        // The collection still answers reads, so a write to it is a method that does not exist there.
-        Assert.Equal((HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotFound), (assign.StatusCode, end.StatusCode));
+        Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden), (assign.StatusCode, end.StatusCode));
         var history = await client.GetAsync($"{Collection}?livestockId={_a}", Token);
         Assert.Equal(HttpStatusCode.OK, history.StatusCode);
         var capabilities = await client.GetFromJsonAsync<CapabilitiesResponse>("/api/v1/capabilities", Token);

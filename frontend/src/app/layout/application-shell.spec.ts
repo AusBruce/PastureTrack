@@ -1,14 +1,23 @@
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { vi } from 'vitest';
 import { Router } from '@angular/router';
 import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
 import { ApplicationShell } from './application-shell';
 import { provideFakeApi } from '../testing/fake-api';
 
-async function setup({ compact = false } = {}) {
+async function setup({ compact = false, config = undefined as object | undefined } = {}) {
   const breakpoints = provideFakeBreakpoints(compact);
   TestBed.configureTestingModule({
-    providers: [appConfig.providers, provideFakeApi(), breakpoints.provider],
+    providers: [
+      appConfig.providers,
+      provideFakeApi(config ? { '/api/v1/config': config } : {}),
+      breakpoints.provider,
+      // jsdom runs no CSS transitions, but Material takes animations to be on. A drawer older
+      // than 200 ms would then wait for a "transitionend" that never comes.
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+    ],
   });
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(ApplicationShell);
@@ -65,6 +74,21 @@ describe('ApplicationShell', () => {
     expect(query('header').textContent).toContain('Willow Creek Farm');
     expect(query('nav').getAttribute('aria-label')).toBe('Primary');
     expect(query('main#main-content').textContent).toContain('Farm overview');
+  });
+
+  it('says so when the server is a read-only demonstration, and only then (DA-001)', async () => {
+    const writable = await setup();
+    expect(writable.element.querySelector('.demo-notice')).toBeNull();
+    TestBed.resetTestingModule();
+    document.body.replaceChildren();
+
+    const { query } = await setup({
+      config: { tiles: null, refreshSeconds: 10, reconcileSeconds: 30, readOnly: true },
+    });
+
+    const notice = query('aside[aria-label="About this demonstration"]');
+    expect(notice.textContent).toContain('Read-only demo');
+    expect(notice.textContent).toContain('All livestock and GPS data is simulated.');
   });
 
   it('lists the seven areas in order with their destinations', async () => {
@@ -199,6 +223,14 @@ describe('ApplicationShell', () => {
       const shell = await setup({ compact: true });
       shell.menu().focus();
       await shell.click(shell.menu());
+      // MatSidenav moves focus in from timers of its own, which whenStable() does not wait for.
+      // Going on before it has would let it take focus back after the drawer is dismissed.
+      await vi.waitFor(
+        () => {
+          expect(shell.query('mat-sidenav').contains(document.activeElement)).toBe(true);
+        },
+        { timeout: 5000 },
+      );
       shell.link('Livestock').focus();
       return shell;
     }

@@ -41,7 +41,7 @@ public static class LivestockEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        // Elsewhere the routes do not exist, so a write is a 405 and reaches no code (PT-035 will guard).
+        // Elsewhere the routes do not exist: a second line behind the read-only guard.
         if (WriteAccess.IsAllowed(
             routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
             routes.ServiceProvider.GetRequiredService<IConfiguration>()))

@@ -23,5 +23,6 @@ public static class ProblemTypes
     public const string PaddockAssignmentsRefused = "urn:pasturetrack:problem:paddock-assignments-refused";
     public const string AlertNotFound = "urn:pasturetrack:problem:alert-not-found";
     public const string AlertResolved = "urn:pasturetrack:problem:alert-resolved";
+    public const string ReadOnly = "urn:pasturetrack:problem:read-only";
     public const string DatabaseBusy = "urn:pasturetrack:problem:database-busy";
 }

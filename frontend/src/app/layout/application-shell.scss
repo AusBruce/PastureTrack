@@ -43,6 +43,19 @@ mat-sidenav-content {
   overflow: visible;
 }
 
+.demo-notice {
+  padding: var(--pt-space-2) var(--pt-content-padding);
+  border-bottom: 1px solid var(--pt-border);
+  background: var(--pt-accent);
+  color: var(--pt-primary);
+  font: var(--pt-font-support);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
 main {
   flex: 1;
   min-width: 0;

@@ -942,8 +942,8 @@ public sealed class TelemetrySimulatorTests : TelemetryFixture
 
     [Theory]
     [InlineData("Development", "true")]
-    [InlineData("Production", "false")]
-    public async Task WhereWritesAreNotAllowedTheCommandsDoNotExist(string environment, string readOnly)
+    [InlineData("Production", "true")] // the usual deployed setting
+    public async Task WhereWritesAreNotAllowedTheCommandsAreRefused(string environment, string readOnly)
     {
         using var factory = new ApiFactory();
         var host = factory.WithWebHostBuilder(builder =>
@@ -962,7 +962,7 @@ public sealed class TelemetrySimulatorTests : TelemetryFixture
         {
             var response = await client.PostAsJsonAsync($"/api/v1/simulator/{command}",
                 new { intervalSeconds = 5, deviceIdentifier = "COL-A", scenario = "Offline" }, Token);
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         var state = await client.GetFromJsonAsync<SimulatorResponse>("/api/v1/simulator", Token);

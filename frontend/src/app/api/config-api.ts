@@ -16,6 +16,8 @@ export interface AppSettings {
   readonly refreshSeconds: number;
   /** How often other open views read again, in case a notice was missed. */
   readonly reconcileSeconds: number;
+  /** Nothing can be changed on this server (DA-001). It enforces that itself; this is to say so. */
+  readonly readOnly: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

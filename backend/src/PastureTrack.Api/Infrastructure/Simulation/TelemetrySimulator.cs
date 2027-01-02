@@ -72,6 +72,8 @@ public sealed partial class TelemetrySimulator : BackgroundService
     private CancellationTokenSource _changed = new();
     private bool _running;
     private int _intervalSeconds;
+    private readonly bool _autoStart;
+    private readonly long _maxStoredReadings;
     private DateTime? _startedAt;
     private DateTime? _lastCycleAt;
     private bool _lastCycleFailed;
@@ -91,6 +93,7 @@ public sealed partial class TelemetrySimulator : BackgroundService
         _clock = clock;
         _logger = logger;
         _intervalSeconds = settings.Value.IntervalSeconds;
+        (_autoStart, _maxStoredReadings) = (settings.Value.AutoStart, settings.Value.MaxStoredReadings);
 #pragma warning disable CA5394 // Pretend movement, not security.
         _random = settings.Value.Seed is { } seed ? new Random(seed) : new Random();
 #pragma warning restore CA5394
@@ -224,6 +227,11 @@ public sealed partial class TelemetrySimulator : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (_autoStart)
+        {
+            Start();
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             bool running;
@@ -284,6 +292,18 @@ public sealed partial class TelemetrySimulator : BackgroundService
                 }
             }
 
+            if (await IsFullAsync(cancellationToken))
+            {
+                lock (_sync)
+                {
+                    (_running, _startedAt) = (false, null);
+                    Wake();
+                }
+
+                LogFull(_logger, _maxStoredReadings);
+                return;
+            }
+
             await ReportAsync(null, cancellationToken);
             Finished(failed: false);
         }
@@ -296,6 +316,19 @@ public sealed partial class TelemetrySimulator : BackgroundService
         {
             _cycle.Release();
         }
+    }
+
+    /// <summary>Ids only grow and nothing is deleted, so the newest one counts the readings.</summary>
+    private async Task<bool> IsFullAsync(CancellationToken cancellationToken)
+    {
+        if (_maxStoredReadings <= 0)
+        {
+            return false;
+        }
+
+        await using var scope = _scopes.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<PastureTrackDbContext>();
+        return await context.Telemetry.MaxAsync(t => (long?)t.Id, cancellationToken) >= _maxStoredReadings;
     }
 
     private void Finished(bool failed)
@@ -504,6 +537,10 @@ public sealed partial class TelemetrySimulator : BackgroundService
             latitude is { } north && longitude is { } east ? new GeoCoordinate(north, east) : null;
     }
 #pragma warning restore CA5394
+
+    [LoggerMessage(LogLevel.Warning,
+        "The simulator stopped: {Limit} readings are stored, its configured limit. Reset the database to go on.")]
+    private static partial void LogFull(ILogger logger, long limit);
 
     [LoggerMessage(LogLevel.Error, "A simulator cycle failed. Its readings are not resent.")]
     private partial void CycleFailed(Exception exception);

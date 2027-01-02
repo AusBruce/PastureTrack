@@ -145,7 +145,7 @@ Tests: `LivestockDetailTests.cs`, `livestock-detail-page.spec.ts`, `farm-time.sp
 
 ### Availability
 
-There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise the `POST` and `PUT` routes do not exist and answer `405`, and the archive route answers `404`. `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true, "assignmentWrites": true }`, or `false` for all; the application offers a change only after a `true`, whatever way the frontend was built. PT-035 replaces this with the fail-closed guard of DA-001.
+There is no sign-in, so the API is read-only unless configuration sets `ReadOnly:Enabled` to `false`, and that is honoured **only in `Development`** (ADR 0008). `appsettings.Development.json` sets it, so `dotnet run` accepts changes locally. A missing or unreadable value means read-only. Otherwise every change is refused with `403` ([read-only mode](../architecture/architecture-overview.md#read-only-enforcement-da-001)). `GET /api/v1/capabilities` returns `{ "livestockWrites": true, "deviceWrites": true, "assignmentWrites": true }`, or `false` for all; the application offers a change only after a `true`, whatever way the frontend was built.
 
 ### Contract
 

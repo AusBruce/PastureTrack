@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using PastureTrack.Api.Features.Telemetry;
 using PastureTrack.Api.Infrastructure.Live;
 using PastureTrack.Domain;
@@ -137,6 +138,32 @@ public sealed class LiveUpdateTests : AlertFixture
         Assert.Single(await AlertsAsync());
     }
 
+    [Fact]
+    public async Task A_message_that_cannot_be_sent_is_logged_and_the_write_stands()
+    {
+        using var host = Host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<HubLifetimeManager<MonitoringHub>, UnreachableClients>()));
+        Clock.Now = Start.AddMinutes(1);
+
+        await host.Services.GetRequiredService<TelemetryIngestion>()
+            .IngestAsync([Reading("COL-A", Clock.Now, Outside)], Token);
+
+        Assert.Single(await ReadingsAsync());
+        var warnings = Logs.Entries
+            .Where(entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Publishing ", StringComparison.Ordinal))
+            .Select(entry => entry.Message.Split(' ')[1])
+            .Order();
+        Assert.Equal(["alertsChanged", "devicesChanged", "positionsChanged"], warnings);
+    }
+
+    private sealed class UnreachableClients(ILogger<DefaultHubLifetimeManager<MonitoringHub>> logger)
+        : DefaultHubLifetimeManager<MonitoringHub>(logger)
+    {
+        public override Task SendAllAsync(
+            string methodName, object?[] args, CancellationToken cancellationToken = default) =>
+            Task.FromException(new IOException("The network is down."));
+    }
+
     [Theory]
     [InlineData("AcknowledgeAlert")]
     [InlineData("SendAsync")]
@@ -154,8 +181,8 @@ public sealed class LiveUpdateTests : AlertFixture
 
     [Theory]
     [InlineData("Development", "true")]
-    [InlineData("Production", "false")]
-    public async Task A_read_only_server_connects_clients_and_offers_no_alert_or_settings_writes(
+    [InlineData("Production", "true")] // the usual deployed setting
+    public async Task A_read_only_server_connects_clients_and_refuses_alert_and_settings_writes(
         string environment, string readOnly)
     {
         await ReportAsync(Outside);
@@ -175,10 +202,10 @@ public sealed class LiveUpdateTests : AlertFixture
         Assert.False(capabilities.GetProperty("alertWrites").GetBoolean());
         Assert.False(capabilities.GetProperty("settingsWrites").GetBoolean());
         using var acknowledged = await client.PostAsJsonAsync($"/api/v1/alerts/{id}/acknowledge", new { }, Token);
-        Assert.Equal(HttpStatusCode.NotFound, acknowledged.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, acknowledged.StatusCode);
         using var saved = await client.PutAsJsonAsync("/api/v1/settings/thresholds",
             new { lowBatteryPercent = 50, offlineMinutes = 15, version = 0 }, Token);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, saved.StatusCode);
         Assert.Null((await AlertsAsync())[0].AcknowledgedAt);
         using var read = await client.GetAsync(new Uri("/api/v1/alerts", UriKind.Relative), Token);
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);

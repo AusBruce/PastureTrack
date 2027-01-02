@@ -14,8 +14,8 @@ public sealed record CapabilitiesResponse(
 
 /// <summary>
 /// There is no sign-in, so the server is read-only unless configuration explicitly says otherwise,
-/// and that is accepted only in Development (ADR 0008). PT-035 replaces this with the fail-closed
-/// guard over every write (DA-001).
+/// and that is accepted only in Development (ADR 0008). <see cref="ReadOnlyGuard"/> enforces it;
+/// the write routes are also left unregistered, as a second line.
 /// </summary>
 public static class WriteAccess
 {
@@ -24,6 +24,20 @@ public static class WriteAccess
     /// <summary>A missing or unreadable setting means read-only.</summary>
     public static bool IsAllowed(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() && bool.TryParse(configuration[Setting], out var readOnly) && !readOnly;
+
+    /// <summary>
+    /// Refuses to start when writing is asked for where it is never allowed, so one stray setting
+    /// cannot pass unnoticed on a deployed server (AC-DA1.5, ADR 0008).
+    /// </summary>
+    public static void RefuseWritableOutsideDevelopment(IHostEnvironment environment, IConfiguration configuration)
+    {
+        if (!environment.IsDevelopment() && bool.TryParse(configuration[Setting], out var readOnly) && !readOnly)
+        {
+            throw new InvalidOperationException(
+                $"{Setting} is false in the {environment.EnvironmentName} environment. Writing is allowed only in "
+                + "Development; remove the setting to start read-only.");
+        }
+    }
 
     public static IEndpointRouteBuilder MapCapabilities(this IEndpointRouteBuilder routes)
     {
