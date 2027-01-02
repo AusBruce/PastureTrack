@@ -59,7 +59,7 @@ Assigning, replacing and removing collars (PT-033, FR-022, BR-003, BR-004, BR-01
 
 - Telemetry is not written. A reading belongs to whoever wore the collar when it was recorded (BR-004); [ingestion](telemetry.md#ingestion) does this and is tested against it (AC-022.5).
 - The animal's stored position, if any, is marked stale (Q13). The collar's own position is never copied to an animal.
-- No alert is raised, resolved or moved. What happens to an active breach alert when its collar is removed is undecided.
+- No alert is raised, resolved or moved. An active breach alert stays until there is evidence of recovery (a working decision; see [alerts](alerts.md#boundary-breaches)).
 - A collar that has never reported restarts its first-signal wait (A7) when assigned again.
 
 ## History

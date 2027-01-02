@@ -178,7 +178,7 @@ SQLite allows **one writer at a time**. Write-ahead logging (enabled on database
 
 The two `409` cases use different Problem Details types so that the client can respond correctly.
 
-**Constraint exceptions.** A constraint violation fails the whole `SaveChanges`, including a telemetry batch. Ingestion therefore removes already stored readings, and reads active alerts, inside the transaction before inserting. Because the write lock is held from the first read, PT-016 could not have such a violation for telemetry and wrote no retry for it. For alerts, if a unique index is still violated, roll back and rerun the batch **once**, so that valid readings are not lost.
+**Constraint exceptions.** A constraint violation fails the whole `SaveChanges`, including a telemetry batch. Ingestion therefore removes already stored readings, and reads active alerts, inside the transaction before inserting. Because the write lock is held from the first read, PT-016 could not have such a violation for telemetry and wrote no retry for it. Alerts are read under the same lock, so no rerun was written for them either.
 
 ### Busy timeout and retries
 
@@ -221,7 +221,7 @@ So a delayed reading from a collar that has since moved or been removed appears 
 | Change | Effect on live state |
 | --- | --- |
 | Collar replaced | Old readings remain attributed; only the new collar advances the current position |
-| Collar removed | Stored last location is kept and no new readings advance it. The detail view shows the animal's own newest reading as stale (Q13). What happens to an active breach alert is undecided |
+| Collar removed | Stored last location is kept and no new readings advance it. The detail view shows the animal's own newest reading as stale (Q13). An active breach alert stays until there is evidence of recovery (working decision) |
 | Device goes offline | The offline monitor marks the location stale (BR-013) |
 | Device reports again | Connectivity returns at once. The stale mark clears only when a **current** location arrives: recorded within the proposed freshness limit (Q3) |
 
@@ -267,7 +267,8 @@ With one transaction per batch the write rate is manageable. Growth is the real 
 | Paddocks | `GET /paddocks`, `GET /paddocks/{id}`, `POST /paddocks`, `PUT /paddocks/{id}`, `DELETE /paddocks/{id}` (retires) |
 | Paddock assignments | `POST /paddock-assignments` (one or many animals), `POST /paddock-assignments/end` (many), `POST /paddock-assignments/{id}/end` |
 | Map | `GET /map/positions` |
-| Alerts | `GET /alerts?type&status`, `POST /alerts/{id}/acknowledge` |
+| Alerts | `GET /alerts?type&status&page&pageSize`, `POST /alerts/{id}/acknowledge` |
+| Settings | `GET`, `PUT /settings/thresholds` |
 | Simulator (operator only) | `GET /simulator`, `POST /simulator/start`, `POST /simulator/stop`, `POST /simulator/scenarios` |
 
 **There is no HTTP telemetry ingestion endpoint.** The simulator calls ingestion in-process, so there is no external write surface. Add one only if external senders are approved.
@@ -292,7 +293,7 @@ The simulator is a `BackgroundService` driven by a `PeriodicTimer` with a config
 | `devicesChanged` | Notice only | Reload device data, position snapshot and KPIs, coalesced |
 | `alertsChanged` | Notice only | Reload alerts and KPIs, coalesced |
 
-These show intent; PT-023 defines the contracts. The hub broadcasts only and has no client-callable methods.
+The implemented contracts are in [live updates](../engineering/live-updates.md). The hub broadcasts only and has no client-callable methods.
 
 ### Reliability and reconciliation
 
@@ -315,13 +316,13 @@ These show intent; PT-023 defines the contracts. The hub broadcasts only and has
 - A failed refresh keeps the last data, shows that it may be out of date and tries again.
 - Never overwrite a form the user is editing.
 
-No Outbox or message broker is used: one instance, simulated data and a periodic re-read are sufficient. The reconciliation interval and event contracts are decided in PT-023. Until then, no freshness guarantee is claimed (Q9).
+No Outbox or message broker is used: one instance, simulated data and a periodic re-read are sufficient. The reconciliation interval is configurable, 30 seconds by default. No freshness guarantee is claimed (Q9).
 
 **Ingestion:** duplicates and late readings are handled as described under [processing a reading](#processing-a-reading). For 500 animals, use one message and one state update per batch, redraw only changed markers and create no component per marker.
 
 ## Map and geofencing
 
-The implemented reads are described in [farm map](../engineering/map-api.md), and telemetry in [simulator and ingestion](../engineering/telemetry.md). NetTopologySuite validates paddock boundaries (see [paddocks](../engineering/paddocks-api.md)); breach detection is not built.
+The implemented reads are described in [farm map](../engineering/map-api.md), and telemetry in [simulator and ingestion](../engineering/telemetry.md). NetTopologySuite validates paddock boundaries (see [paddocks](../engineering/paddocks-api.md)); breach detection is described in [alerts](../engineering/alerts.md).
 
 | Topic | Decision |
 | --- | --- |
@@ -370,7 +371,7 @@ stateDiagram-v2
 
 | Type | Raise | Resolve |
 | --- | --- | --- |
-| Low battery | Newer reading below the threshold | Newer reading at or above it (margin undecided, Q4) |
+| Low battery | Latest known battery below the threshold | At or above it (no margin, Q4 working decision) |
 | Offline | Time since last received exceeds the threshold | Telemetry accepted |
 | Boundary breach | Valid, current point not inside the assigned paddock | Valid, current point inside, or animal unassigned |
 

@@ -270,7 +270,7 @@ Afterwards the animal is left out of the list, the dashboard total and the colla
 
 ### Limitations
 
-- **Past alerts** are kept but have no page yet, so that part of AC-020.3 waits for the alert views. [Movement history](map-api.md#get-apiv1livestockidmovements) is shown for archived animals (PT-017).
+- **Past alerts** are listed on the [alerts](alerts.md#screens) page. [Movement history](map-api.md#get-apiv1livestockidmovements) is shown for archived animals (PT-017).
 - The [map](map-api.md) leaves archived animals out (AC-020.2).
 - **Paddock assignment** has no write yet. PT-019 must refuse an archived animal (AC-020.5).
 - [Ingestion](telemetry.md#ingestion) gives a new reading no wearer once archiving has ended the assignment, and never moves an archived animal.

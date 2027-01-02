@@ -4,7 +4,7 @@
 
 **Smart Farm Operations Portal** for Australian livestock farms (AgriTech / Livestock Management).
 
-> **Status: Sprint 5 – paddock management.** The dashboard shows livestock, alert and collar health counts; animals and GPS collars can be listed and opened; a farm map shows where the herd was last seen with its paddock boundaries; and each animal's movement history can be drawn for a date range. When the API runs locally in Development, animals and collars can be registered, edited and assigned, animals archived, paddocks drawn, edited and retired, animals moved between them, and a simulator started that reports collar positions and batteries. All data is simulated and kept in SQLite, behind an ASP.NET Core Web API. The alerts page is a placeholder; the remaining features below are planned.
+> **Status: Sprint 6 – real-time monitoring and alerts.** The dashboard shows livestock, alert and collar health counts; animals and GPS collars can be listed and opened; a farm map shows where the herd was last seen with its paddock boundaries; and each animal's movement history can be drawn for a date range. When the API runs locally in Development, animals and collars can be registered, edited and assigned, animals archived, paddocks drawn, edited and retired, animals moved between them, alerts acknowledged, alert thresholds changed, and a simulator started that reports collar positions and batteries. The server raises and resolves boundary breach, low battery and offline alerts, and open pages update without a refresh. All data is simulated and kept in SQLite, behind an ASP.NET Core Web API. The remaining features below are planned.
 
 ## Project overview
 
@@ -75,7 +75,7 @@ Run these from `frontend/`:
 
 npm 11.21 may warn that some packages have unapproved install scripts. The build and tests above passed without approving them.
 
-The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks and Alerts. The Farm overview shows livestock, alert and collar health counts from the API; Livestock lists the animals and opens one in detail; Devices does the same for GPS collars; Farm Map shows positions and paddock boundaries; Paddocks creates, edits and retires paddocks and moves animals between them; Alerts is a placeholder. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
+The application opens on the Farm overview at `/dashboard`, with areas for Livestock, Devices, Farm Map, Paddocks, Alerts and Settings. The Farm overview shows livestock, alert and collar health counts from the API; Livestock lists the animals and opens one in detail; Devices does the same for GPS collars; Farm Map shows positions and paddock boundaries; Paddocks creates, edits and retires paddocks and moves animals between them; Alerts lists and acknowledges boundary, battery and offline alerts; Settings holds the two alert thresholds. Open pages update as the server reports changes. To see figures, seed the database and start the API (see [backend development](#backend-development)) before `npm start`; the development server forwards `/api` to it. See the [design system](docs/design/design-system.md).
 
 ## Backend development
 
@@ -145,9 +145,9 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 
 | Item | State |
 | --- | --- |
-| Current sprint | Sprint 5 – Paddock management and reactive forms |
+| Current sprint | Sprint 6 – Real-time monitoring and alerts |
 | Ticket status | [Project board](https://github.com/users/AusBruce/projects/1) and [issues](https://github.com/AusBruce/PastureTrack/issues) |
-| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); livestock registration and editing (PT-030); collar list and detail (PT-013); collar registration and label editing (PT-032); collar assignment, replacement and removal (PT-033); livestock archiving (PT-031); collar assignment history (PT-034); farm map (PT-014); paddock boundaries (PT-015); telemetry simulator and ingestion (PT-016); movement history (PT-017); paddock management (PT-018) and paddock assignment (PT-019) |
+| Application code | Application shell in `frontend/` (PT-007); domain model, database and seed data in `backend/` (PT-008); dashboard livestock, alert and collar health counts (PT-009, PT-010); livestock list and detail (PT-011, PT-012); livestock registration and editing (PT-030); collar list and detail (PT-013); collar registration and label editing (PT-032); collar assignment, replacement and removal (PT-033); livestock archiving (PT-031); collar assignment history (PT-034); farm map (PT-014); paddock boundaries (PT-015); telemetry simulator and ingestion (PT-016); movement history (PT-017); paddock management (PT-018) and paddock assignment (PT-019); boundary breach, battery and offline alerts (PT-020, PT-021); alert centre (PT-022); live updates (PT-023); alert thresholds (PT-024) |
 | Quality and CI | Local quality script (PT-005) and GitHub Actions CI (PT-006) |
 
 ## Documentation
@@ -168,6 +168,8 @@ CI runs on Ubuntu with Node.js 24 (`frontend/.nvmrc`), the SDK from `backend/glo
 | [Dashboard API](docs/engineering/dashboard-api.md) | Contract, counting rules and consistency |
 | [Farm map and movement history](docs/engineering/map-api.md) | Map, paddock and movement contracts, freshness, tiles, performance |
 | [Telemetry](docs/engineering/telemetry.md) | Simulator, ingestion, attribution and storage growth |
+| [Alerts and thresholds](docs/engineering/alerts.md) | Alert rules and lifecycle, offline monitor, API, demonstration and performance |
+| [Live updates](docs/engineering/live-updates.md) | SignalR messages, reconnection, reconciliation and ordering |
 | [Devices](docs/engineering/devices-api.md) | Collar contracts, health rules, device location and freshness, registration and label editing |
 | [Paddocks and assignment](docs/engineering/paddocks-api.md) | Paddock and assignment contracts, boundary rules, retirement, concurrency |
 | [Collar assignment and history](docs/engineering/assignments-api.md) | Assign, replace, remove and history contracts, rules and pages |
