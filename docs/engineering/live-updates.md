@@ -65,8 +65,8 @@ On an 8 GB, 8 core Mac, Release build, other programs running:
 | Measure | Result |
 | --- | --- |
 | Simulator command sent to `positionsChanged` received | median 4 ms, p95 7 ms (first 95 ms) |
-| Simulator command to the new alert row in a browser | 0.4 to 0.6 s in two runs, including the 250 ms wait |
+| Simulator command to the new alert row in a browser | 0.2 to 0.8 s over five runs, including the 250 ms wait |
 | Reads in 30 s with the simulator reporting every 5 s | Dashboard, lists and animal detail 9; alerts 3; map 13 position reads |
-| Reads of the alert list in 30 idle seconds, reconciling every 10 s | 2 |
+| Reads of the alert list in 30 idle seconds, reconciling every 10 s | 2 or 3 |
 
 These are measurements, not a latency target: none is approved (Q9).
