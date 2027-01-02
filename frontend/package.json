@@ -9,7 +9,8 @@
     "test": "ng test",
     "lint": "prettier --check . && eslint . && depcruise src",
     "format": "prettier --write . && eslint . --fix",
-    "e2e": "playwright test --config e2e/playwright.config.ts"
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "perf": "playwright test --config e2e/performance.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.21.3",
