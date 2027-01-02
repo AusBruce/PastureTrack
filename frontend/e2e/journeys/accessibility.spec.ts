@@ -135,7 +135,10 @@ test.describe('Accessibility and layout (NFR-002, NFR-006)', () => {
     }
   });
 
-  /** The phone widths, narrowest last, so that the page is left there. */
+  /**
+   * The phone widths, narrowest last, so that the page is left there. The page must already be at
+   * a phone width: crossing from desktop slides the sidebar away, which squeezes the bar meanwhile.
+   */
   const oneToolbarRow = async (page: Page) => {
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -154,6 +157,7 @@ test.describe('Accessibility and layout (NFR-002, NFR-006)', () => {
     page,
     problems,
   }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/dashboard');
     const connection = page.locator('app-connection-status');
     await expect(connection).toContainText(/: Live\s*$/);
