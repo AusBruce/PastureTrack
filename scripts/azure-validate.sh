@@ -31,13 +31,13 @@ require_image_digest "$image"
 
 step "Validate against $resource_group"
 az deployment group validate --resource-group "$resource_group" \
-  --template-file "$root/infra/main.bicep" --parameters image="$image" --output none
+  --template-file "$root/infra/main.bicep" --parameters image="$image" appName="$app_name" --output none
 
 step "Preview the changes (what-if)"
 preview="$(mktemp)"
 trap 'rm -f "$preview"' EXIT
 az deployment group what-if --resource-group "$resource_group" \
-  --template-file "$root/infra/main.bicep" --parameters image="$image" \
+  --template-file "$root/infra/main.bicep" --parameters image="$image" appName="$app_name" \
   --no-pretty-print --output json >"$preview"
 python3 -I - "$preview" <<'PY'
 import json, sys

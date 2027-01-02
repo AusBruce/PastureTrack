@@ -24,7 +24,7 @@ require_public_image "$image"
 step "Deploy $image"
 url="$(az deployment group create --name "pasturetrack-app-$(date -u +%Y%m%d%H%M%S)" \
   --resource-group "$resource_group" --template-file "$root/infra/main.bicep" \
-  --parameters image="$image" --query 'properties.outputs.url.value' --output tsv)"
+  --parameters image="$image" appName="$app_name" --query 'properties.outputs.url.value' --output tsv)"
 [[ "$url" == https://* ]] || die "the deployment returned no address"
 
 step "Wait for the new revision to be ready"
