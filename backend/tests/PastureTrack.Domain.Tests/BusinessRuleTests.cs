@@ -301,12 +301,12 @@ public sealed class LatestStateTests
     }
 
     [Fact]
-    public void Acknowledging_a_resolved_alert_is_not_supported_while_Q19_is_open()
+    public void Q19_an_alert_that_resolved_unacknowledged_cannot_be_acknowledged()
     {
         var alert = Alert.Offline(1, Noon);
         alert.Resolve(Noon.AddMinutes(1));
 
-        Assert.Throws<NotSupportedException>(() => alert.Acknowledge(Noon.AddMinutes(2)));
+        Assert.Throws<InvalidOperationException>(() => alert.Acknowledge(Noon.AddMinutes(2)));
         Assert.Null(alert.AcknowledgedAt);
     }
 

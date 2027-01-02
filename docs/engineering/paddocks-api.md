@@ -48,7 +48,7 @@ Refused, each with its own message:
 - points on one line, or an area under 1 × 10⁻¹² square degrees;
 - a boundary that crosses or touches itself, with where it does so.
 
-NetTopologySuite is used with x = longitude and y = latitude. The calculation is planar in degrees, so a paddock across the 180th meridian is not supported. A point on an edge counts as inside (BR-009); testing positions against boundaries is PT-020.
+NetTopologySuite is used with x = longitude and y = latitude. The calculation is planar in degrees, so a paddock across the 180th meridian is not supported. A point on an edge counts as inside (BR-009); positions are tested against boundaries by [alerting](alerts.md#boundary-breaches).
 
 ## Retirement
 
@@ -99,17 +99,9 @@ On the assignment page, animals stay chosen across searches and pages and are al
 
 A committed change moves the farm's `LiveRevision` in the same transaction; a refused or rolled-back one does not. The simulator reads paddocks at each cycle: a moved animal walks to its new paddock in ordinary steps, and a retired paddock is no longer part of the farm. The map shows changes at its next refresh.
 
-## For PT-020
+## Boundary breaches
 
-AC-008.6 and AC-009.5 are not implemented: there is no breach evaluation yet. PT-020 must re-evaluate, in or after the same transaction:
-
-| Change | Where | Animals |
-| --- | --- | --- |
-| Boundary changed | `PaddockWrites.ChangeAsync` | Those assigned to the paddock |
-| Moved or unassigned | `PaddockAssignmentWrites.AssignAsync`, `EndAsync` | Those moved |
-| Archived | Livestock archiving | Already resolves the animal's alerts |
-
-`Paddock.Boundary` is the ring to test.
+Redrawing a boundary, and assigning, moving or unassigning animals, judge those animals again in the same transaction (AC-008.6, AC-009.5). See [alerts](alerts.md#boundary-breaches).
 
 ## Acceptance criteria
 
@@ -117,9 +109,9 @@ AC-008.6 and AC-009.5 are not implemented: there is no breach evaluation yet. PT
 | --- | --- |
 | AC-008.1 to AC-008.3 | `PaddockRuleTests`, `PaddockCommandTests`, `boundary.spec.ts`, `paddock-editor-pages.spec.ts` |
 | AC-008.4, AC-008.5 | `PaddockCommandTests`, `paddock-editor-pages.spec.ts` |
-| AC-008.6 | Deferred to PT-020 |
+| AC-008.6 | `BreachAlertTests` |
 | AC-009.1 to AC-009.4 | `PaddockAssignmentTests`, `paddock-assign-page.spec.ts` |
-| AC-009.5 | Deferred to PT-020 |
+| AC-009.5 | `BreachAlertTests` |
 
 ## Performance
 

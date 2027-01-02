@@ -96,6 +96,9 @@ internal static class Movement
             : Clamp(from.Latitude + (north / distance * HomeStep), from.Longitude + (east / distance * HomeStep));
     }
 
+    // To the precision a reading is sent with, so that what is tested against a fence is what is judged.
     private static GeoCoordinate Clamp(double latitude, double longitude) =>
-        new(Math.Clamp(latitude, -90, 90), Math.Clamp(longitude, -180, 180));
+        new(
+            Math.Round(Math.Clamp(latitude, -90, 90), 6),
+            Math.Round(Math.Clamp(longitude, -180, 180), 6));
 }

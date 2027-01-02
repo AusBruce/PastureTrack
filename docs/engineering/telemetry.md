@@ -33,7 +33,7 @@ Old readings are accepted however late. The stale mark on an animal clears only 
 - A reading stamped ahead of the server, within the tolerance, is attributed with the assignments known when it arrives.
 - Logs name the collar, time and reason, never coordinates.
 
-Nothing raises or resolves alerts yet (Sprint 6).
+Accepted readings also raise and resolve [alerts](alerts.md#when-conditions-are-judged) in the same transaction.
 
 ## Simulator
 
@@ -52,16 +52,16 @@ The `POST` routes exist only in `Development` with `ReadOnly:Enabled` set to `fa
 - Cycles and scenario reports take turns, so they never overlap. A failed cycle is logged and the next one runs.
 - `Simulator:Seed` makes the random choices repeatable.
 
-**Which collars report.** Every collar on an animal, and every collar that has reported before. A spare that never has stays silent. Starting the simulator therefore also brings back the seeded offline collars; the seeded offline alerts stay, as nothing resolves alerts yet.
+**Which collars report.** Every collar on an animal, and every collar that has reported before. A spare that never has stays silent. Starting the simulator therefore also brings back the seeded offline collars, and their offline alerts resolve.
 
 **Movement.** Steps of about 4 to 15 metres inside the animal's assigned paddock; an animal outside walks back; one without a paddock stays within the farm's paddocks. Battery falls slowly.
 
 | Scenario | Behaviour |
 | --- | --- |
-| `BoundaryBreach` | Reports from beyond the paddock. No breach is detected or alerted yet |
+| `BoundaryBreach` | Reports from beyond the paddock, which raises a breach alert |
 | `LowBattery` | Reports 5 points below the farm's low battery threshold |
 | `Offline` | Sends nothing. Shown as pending until more than 15 minutes after the last receipt, the usual rule (BR-007, Q18). No timestamp is altered |
-| `Normal` | Ends the scenario. A battery that `LowBattery` ran down is recharged to about 95%, even if other scenarios came in between. A collar that ran low by itself is left as it is |
+| `Normal` | Ends the scenario. A battery that `LowBattery` ran down is recharged to about 95% (higher if the threshold requires it), even if other scenarios came in between. A collar that ran low by itself is left as it is |
 
 A recharge stays owed until a recharged reading is stored, so a failed or cancelled report is made good by the next one. That memory, like the scenarios, is lost when the application restarts: a collar left low then stays low until it is given `LowBattery` and then `Normal`.
 

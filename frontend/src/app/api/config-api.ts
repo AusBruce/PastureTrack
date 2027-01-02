@@ -14,6 +14,8 @@ export interface AppSettings {
   readonly tiles: MapTiles | null;
   /** How often an open map asks for positions again. */
   readonly refreshSeconds: number;
+  /** How often other open views read again, in case a notice was missed. */
+  readonly reconcileSeconds: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Features.Alerts;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Domain;
 
@@ -25,7 +28,8 @@ public sealed record PaddockResult(
 /// Creates, changes and retires paddocks. Each write holds the database's write lock from its first
 /// read to its commit, so what it checked cannot change before it writes.
 /// </summary>
-public sealed class PaddockWrites(SqliteTransactionRunner transactions, TimeProvider clock)
+public sealed class PaddockWrites(
+    SqliteTransactionRunner transactions, TimeProvider clock, IOptions<MonitoringSettings> settings)
 {
     public Task<PaddockResult> CreateAsync(PaddockValues values, CancellationToken cancellationToken) =>
         RefusingDuplicatesAsync(transactions.RunAsync(
@@ -67,10 +71,22 @@ public sealed class PaddockWrites(SqliteTransactionRunner transactions, TimeProv
                     return new PaddockResult(PaddockOutcome.VersionConflict);
                 }
 
+                var drawn = paddock.BoundaryJson;
                 if (paddock.Revise(values.Name, values.Boundary))
                 {
                     (await context.Farms.SingleAsync(f => f.Id == paddock.FarmId, token)).NextLiveRevision();
                     await context.SaveChangesAsync(token);
+
+                    // AC-008.6: the animals expected here are judged against the new boundary.
+                    if (paddock.BoundaryJson != drawn)
+                    {
+                        var expected = await context.CurrentPaddockAssignments()
+                            .Where(a => a.PaddockId == id)
+                            .Select(a => a.LivestockId)
+                            .ToListAsync(token);
+                        await BreachEvaluation.ReevaluateAsync(
+                            context, expected, clock.GetUtcNow().UtcDateTime, settings.Value.LocationFreshness, token);
+                    }
                 }
 
                 var assigned = await context.AssignedToAsync(id, token);

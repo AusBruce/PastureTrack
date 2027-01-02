@@ -141,6 +141,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/alerts/alerts-page').then((m) => m.AlertsPage),
   },
   {
+    path: 'settings',
+    title: 'Settings',
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () => import('./features/settings/settings-page').then((m) => m.SettingsPage),
+  },
+  {
     path: '**',
     title: 'Page not found',
     loadComponent: () => import('./layout/not-found-page').then((m) => m.NotFoundPage),

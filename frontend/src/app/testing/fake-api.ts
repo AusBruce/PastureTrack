@@ -6,6 +6,8 @@ import {
 } from '@angular/common/http';
 import { of } from 'rxjs';
 import { DashboardSummary } from '../api/dashboard-api';
+import { HUB_LINK } from '../core/hub-link';
+import { FakeHub } from './fake-hub';
 
 export const SUMMARY: DashboardSummary = {
   totalLivestock: 1234,
@@ -25,9 +27,11 @@ const answer: HttpInterceptorFn = (request) => {
       assignmentWrites: true,
       simulatorControl: false,
       paddockWrites: true,
+      alertWrites: true,
+      settingsWrites: true,
     },
     '/api/v1/dashboard': SUMMARY,
-    '/api/v1/config': { tiles: null, refreshSeconds: 10 },
+    '/api/v1/config': { tiles: null, refreshSeconds: 10, reconcileSeconds: 30 },
     '/api/v1/map/paddocks': [],
     '/api/v1/map/positions': {
       dataSetId: 'test',
@@ -41,6 +45,14 @@ const answer: HttpInterceptorFn = (request) => {
     },
     '/api/v1/livestock': EMPTY_LIST,
     '/api/v1/paddocks': [],
+    '/api/v1/alerts': { ...EMPTY_LIST, timeZone: 'UTC' },
+    '/api/v1/settings/thresholds': {
+      lowBatteryPercent: 20,
+      offlineMinutes: 15,
+      version: 0,
+      lowBatteryRange: { minimum: 1, maximum: 99, default: 20 },
+      offlineRange: { minimum: 1, maximum: 1440, default: 15 },
+    },
     '/api/v1/devices': { ...EMPTY_LIST, timeZone: 'UTC' },
     '/api/v1/device-assignments': {
       ...EMPTY_LIST,
@@ -51,5 +63,8 @@ const answer: HttpInterceptorFn = (request) => {
   return of(new HttpResponse({ body: bodies[request.url] }));
 };
 
-/** Answers at once, for tests about something other than the data. */
-export const provideFakeApi = () => provideHttpClient(withInterceptors([answer]));
+/** Answers at once, with a monitoring hub that accepts the connection and says nothing. */
+export const provideFakeApi = () => [
+  provideHttpClient(withInterceptors([answer])),
+  { provide: HUB_LINK, useValue: new FakeHub().create },
+];

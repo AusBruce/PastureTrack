@@ -20,7 +20,7 @@ A position is shown as **stale** (BR-013) if the animal's stored stale mark is s
 
 ## `GET /api/v1/config`
 
-`tiles` (`url`, `attribution`, `attributionUrl`, `maxZoom`, or `null`) and `refreshSeconds` (`Monitoring:MapRefreshSeconds`, 10, proposed, Q9).
+`tiles` (`url`, `attribution`, `attributionUrl`, `maxZoom`, or `null`), `refreshSeconds` (`Monitoring:MapRefreshSeconds`, 10, proposed, Q9) and `reconcileSeconds` (`Monitoring:ReconcileSeconds`, 30; see [live updates](live-updates.md#reconciliation)).
 
 ## `GET /api/v1/livestock/{id}/movements`
 
@@ -34,8 +34,8 @@ Query: `from`, `to` (farm-local `yyyy-MM-ddTHH:mm[:ss]`, no offset; or a UTC ins
 ## Map interface
 
 - Leaflet 1.9.4, loaded only with the map and history pages; its stylesheet is an asset fetched with the first map. One component, `shared/map/map-canvas.ts`, touches Leaflet.
-- **Coordinates** are WGS 84 degrees and always named `latitude` and `longitude` in the API. Leaflet's `[lat, lng]` order is produced only by `toLatLng` in `shared/map/geo.ts`. NetTopologySuite, which uses x = longitude, is not used yet.
-- Positions are read every `refreshSeconds` while the page is open and visible, one request at a time, and not at all elsewhere. Markers are updated by key, so a refresh keeps the view and selection. There is no SignalR yet (PT-023).
+- **Coordinates** are WGS 84 degrees and always named `latitude` and `longitude` in the API. Leaflet's `[lat, lng]` order is produced only by `toLatLng` in `shared/map/geo.ts`. NetTopologySuite, on the server, uses x = longitude.
+- Positions are read every `refreshSeconds` while the page is open and visible, one request at a time, and not at all elsewhere. Markers are updated by key, so a refresh keeps the view and selection. Announced positions and [live updates](live-updates.md) move markers between those reads.
 - Stale markers differ in **shape** (hollow diamond) as well as colour. Markers are not tab stops: the searchable list and paddock list reach the same details by keyboard.
 - The history page draws each unbroken stretch separately with start and end marks, and lists stretches and readings as text.
 

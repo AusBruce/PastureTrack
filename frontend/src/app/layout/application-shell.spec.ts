@@ -67,7 +67,7 @@ describe('ApplicationShell', () => {
     expect(query('main#main-content').textContent).toContain('Farm overview');
   });
 
-  it('lists the six areas in order with their destinations', async () => {
+  it('lists the seven areas in order with their destinations', async () => {
     const { links } = await setup();
 
     expect(links().map((a) => [a.textContent.trim(), a.getAttribute('href')])).toEqual([
@@ -77,6 +77,7 @@ describe('ApplicationShell', () => {
       ['Farm Map', '/map'],
       ['Paddocks', '/paddocks'],
       ['Alerts', '/alerts'],
+      ['Settings', '/settings'],
     ]);
   });
 

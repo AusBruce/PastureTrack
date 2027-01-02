@@ -1,3 +1,4 @@
+using PastureTrack.Api.Features.Alerts;
 using PastureTrack.Api.Features.Assignments;
 using PastureTrack.Api.Features.Dashboard;
 using PastureTrack.Api.Features.Devices;
@@ -5,8 +6,10 @@ using PastureTrack.Api.Features.Livestock;
 using PastureTrack.Api.Features.Map;
 using PastureTrack.Api.Features.Movements;
 using PastureTrack.Api.Features.Paddocks;
+using PastureTrack.Api.Features.Settings;
 using PastureTrack.Api.Features.Simulator;
 using PastureTrack.Api.Infrastructure;
+using PastureTrack.Api.Infrastructure.Live;
 using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Api.Infrastructure.Seeding;
@@ -21,6 +24,13 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddPersistence();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ILiveNotifier, SignalRLiveNotifier>();
+builder.Services.AddAlerts();
+builder.Services.AddFarmSettings();
+// In every mode: it runs in process, and no request can reach it.
+builder.Services.AddSingleton<AlertMonitor>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AlertMonitor>());
 builder.Services.AddDashboard();
 builder.Services.AddLivestock();
 builder.Services.AddDevices();
@@ -57,6 +67,9 @@ app.MapFarmMap();
 app.MapSimulator();
 app.MapMovements();
 app.MapCapabilities();
+app.MapAlerts();
+app.MapFarmSettings();
+app.MapHub<MonitoringHub>(MonitoringHub.Path);
 
 // Locally, pending migrations are applied at start-up. Seeding is always explicit.
 if (app.Environment.IsDevelopment())

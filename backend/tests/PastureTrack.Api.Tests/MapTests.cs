@@ -155,7 +155,7 @@ public sealed class MapTests : LivestockApiFixture
 
         Assert.Equal(
             new ConfigResponse(new MapTiles("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", 19), 10),
+                "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", 19), 10, 30),
             config);
     }
 

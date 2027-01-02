@@ -17,11 +17,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   distinctUntilChanged,
-  exhaustMap,
   filter,
+  finalize,
   fromEvent,
   map,
   merge,
+  Observable,
   of,
   Subject,
   switchMap,
@@ -29,6 +30,9 @@ import {
   timer,
 } from 'rxjs';
 import { canControlSimulator, CapabilitiesApi } from '../../api/capabilities-api';
+import { coalesce } from '../../core/coalesce';
+import { liveRefresh } from '../../core/live-refresh';
+import { LiveUpdates } from '../../core/live-updates';
 import { ConfigApi } from '../../api/config-api';
 import { MapApi, MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
@@ -38,6 +42,7 @@ import { LocationShape } from '../../shared/map/location-shape';
 import { AREA_COLOURS, MapArea, MapCanvas, MapPoint, MapView } from '../../shared/map/map-canvas';
 import { PageHeader } from '../../shared/page-header';
 import { AnimalList } from './animal-list';
+import { applyPositions, mergeSnapshot } from './live-positions';
 import { MapViewMemory } from './map-view-memory';
 import { SimulatorPanel } from './simulator-panel';
 
@@ -73,6 +78,7 @@ const FALLBACK_REFRESH_SECONDS = 10;
 })
 export class MapPage {
   private readonly api = inject(MapApi);
+  private readonly live = inject(LiveUpdates);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -101,6 +107,7 @@ export class MapPage {
   /** Set while a refresh the user asked for is out, so that polling stays quiet. */
   protected readonly refreshing = signal(false);
   private readonly refreshRequests = new Subject<void>();
+  private readonly unknownAnnounced = new Subject<void>();
 
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly selectedId = computed(() => recordKey(this.queryParams().get('animal')));
@@ -108,7 +115,7 @@ export class MapPage {
     this.positions()?.items.find((animal) => animal.id === this.selectedId()),
   );
 
-  /** Read on arrival and on Refresh: paddocks change far less often than positions. */
+  /** Read on arrival, on Refresh and when told that something of the kind changed. */
   private readonly paddockResource = this.api.paddocksResource();
   protected readonly paddocks = computed<readonly MapPaddock[] | undefined>(() =>
     this.paddockResource.hasValue() ? this.paddockResource.value() : undefined,
@@ -171,6 +178,12 @@ export class MapPage {
   });
 
   constructor() {
+    liveRefresh({
+      resource: this.paddockResource,
+      params: () => true,
+      fetch: () => this.api.paddocks(),
+      kinds: ['records'],
+    });
     effect(() => {
       this.memory.selectedId = this.selectedId();
     });
@@ -194,29 +207,52 @@ export class MapPage {
       filter(visible),
     );
 
-    merge(polls, this.refreshRequests)
+    // A poll or a press while a request is out adds nothing. A change announced meanwhile may not be
+    // in the answer on its way, so it is asked for once more.
+    const announced = merge(this.live.changes('records'), this.unknownAnnounced).pipe(
+      map(() => true),
+    );
+    merge(polls.pipe(map(() => false)), this.refreshRequests.pipe(map(() => false)), announced)
       .pipe(
-        // A request still out is left to finish; nothing is queued behind it.
-        exhaustMap(() => {
-          this.requesting.set(true);
-          return this.api.positions().pipe(
-            tap((positions) => {
-              this.positions.set(positions);
-              this.failed.set(false);
-            }),
-            catchError(() => {
-              this.failed.set(true);
-              return of(null);
-            }),
-            map(() => null),
-          );
-        }),
+        filter(() => visible()),
+        coalesce(
+          () => this.readPositions(),
+          (announced) => announced,
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
+      .subscribe();
+
+    // Announced positions move their markers at once. Anything else about them is read again.
+    this.live.positions$.pipe(takeUntilDestroyed()).subscribe((pushed) => {
+      const held = this.positions();
+      if (!held) {
+        return;
+      }
+      const { positions, unknown } = applyPositions(held, pushed);
+      this.positions.set(positions);
+      if (unknown) {
+        this.unknownAnnounced.next();
+      }
+    });
+  }
+
+  private readPositions(): Observable<unknown> {
+    this.requesting.set(true);
+    return this.api.positions().pipe(
+      tap((positions) => {
+        this.positions.set(mergeSnapshot(this.positions(), positions));
+        this.failed.set(false);
+      }),
+      catchError(() => {
+        this.failed.set(true);
+        return of(null);
+      }),
+      finalize(() => {
         this.requesting.set(false);
         this.refreshing.set(false);
-      });
+      }),
+    );
   }
 
   protected refresh(): void {

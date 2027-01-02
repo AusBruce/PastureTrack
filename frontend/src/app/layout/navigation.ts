@@ -13,6 +13,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { label: 'Farm Map', path: '/map', icon: 'map' },
   { label: 'Paddocks', path: '/paddocks', icon: 'paddocks' },
   { label: 'Alerts', path: '/alerts', icon: 'alerts' },
+  { label: 'Settings', path: '/settings', icon: 'settings' },
 ];
 
 export const FARM = { name: 'Willow Creek Farm', location: 'Victoria, AU' } as const;

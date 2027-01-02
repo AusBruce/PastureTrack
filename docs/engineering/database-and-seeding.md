@@ -140,8 +140,8 @@ ORDER BY d.DeviceIdentifier LIMIT 5;
 
 ## Known limitations
 
-- Endpoints change only livestock (PT-030) and collar (PT-032) records and [collar assignments](assignments-api.md) (PT-033), and only in `Development`. [Archiving an animal](livestock-api.md#archiving) (PT-031) also ends its paddock assignment and resolves its own alerts. Nothing else changes paddocks, paddock assignments or alerts after seeding, and nothing changes telemetry.
-- Nothing raises, resolves or re-evaluates alerts; seeded alerts are fixed examples.
+- Endpoints change only livestock (PT-030) and collar (PT-032) records and [collar assignments](assignments-api.md) (PT-033), and only in `Development`. [Archiving an animal](livestock-api.md#archiving) (PT-031) also ends its paddock assignment and resolves its own alerts. Paddocks, paddock assignments, telemetry and [alerts](alerts.md) change as described in their own documents.
+- Seeded alerts are judged like any other once the application runs (see [alerts](alerts.md#seeded-data)).
 - Boundaries are checked for self-intersection when a [paddock is saved](paddocks-api.md#boundaries), not by the database.
 - One farm is assumed. The schema does not stop an assignment joining records of different farms.
 - Overlapping ended assignment periods are not prevented by the database, only active duplicates.

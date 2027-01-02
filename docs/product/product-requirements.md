@@ -450,9 +450,9 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 
 | ID | Question | Current position | Needed by |
 | --- | --- | --- | --- |
-| Q2 | How should GPS accuracy be treated near a boundary? | Undecided. BR-008 and BR-009 apply as written, with no consecutive-sample rule, debounce or added delay. | Sprint 6 |
+| Q2 | How should GPS accuracy be treated near a boundary? | Working decision in Sprint 6, for confirmation: BR-008 and BR-009 apply as written, with only a rounding tolerance and no consecutive-sample rule, debounce or added delay. | Sprint 6 |
 | Q3 | How recent must a location be to count as "current" (BR-008), and what counts as a gap in history? | Proposed in Sprint 4, for confirmation: current within 5 minutes of recording; a gap after more than 10 minutes. Both configurable. | Sprint 4 |
-| Q4 | Should low battery need a recovery margin before resolving? | Proposed: no margin. | Sprint 6 |
+| Q4 | Should low battery need a recovery margin before resolving? | Working decision in Sprint 6, for confirmation: no margin. | Sprint 6 |
 | Q5 | May paddocks overlap? | Proposed: yes; each animal is evaluated only against its own paddock. | Sprint 5 |
 | Q6 | How long is telemetry history kept? | Proposed in Sprint 4, for confirmation: nothing is deleted. | Sprint 4 |
 | Q8 | How are deleted paddocks with past assignments treated? | Proposed: retired (hidden) rather than erased. | Sprint 5 |
@@ -461,9 +461,9 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q11 | Can an archived animal be restored? | Not included. | Sprint 3 |
 | Q12 | How is a faulty or lost collar retired? | Not included; it can be unassigned. | Sprint 3 |
 | Q14 | May public visitors export CSV (FR-016)? | Undecided. | When FR-016 is scheduled |
-| Q16 | Do unassigned collars raise low battery and offline alerts? | Undecided. BR-006 and BR-007 refer to any device. | PT-021 |
+| Q16 | Do unassigned collars raise low battery and offline alerts? | Working decision in Sprint 6, for confirmation: a collar that has reported is watched whether or not it is assigned. | PT-021 |
 | Q18 | How should an offline device be produced on demand (AC-010.3), given the offline threshold? | Proposed in Sprint 4, for confirmation: the simulator silences a chosen collar, shown as pending until the usual threshold passes. | PT-016 |
-| Q19 | Can a resolved alert still be acknowledged? | Undecided. | PT-022 |
+| Q19 | Can a resolved alert still be acknowledged? | Working decision in Sprint 6, for confirmation: a resolved alert cannot be acknowledged for the first time. | PT-022 |
 
 ### Resolved by the Product Owner
 

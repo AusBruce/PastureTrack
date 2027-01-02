@@ -23,6 +23,7 @@ import {
   CapabilitiesApi,
 } from '../../api/capabilities-api';
 import { AlertType, LivestockApi } from '../../api/livestock-api';
+import { liveRefresh } from '../../core/live-refresh';
 import type { ReturnFocus } from '../../shared/assignment-command';
 import { FarmTimePipe } from '../../shared/farm-time';
 import { Failure, failureOf, recordKey } from '../../shared/load-failure';
@@ -74,7 +75,8 @@ export class LivestockDetailPage {
   /** Only what the list understands is carried back, so the link cannot lead anywhere else. */
   protected readonly listParams = computed(() => toParams(parseQuery(this.queryParams())));
 
-  private readonly resource = inject(LivestockApi).detailResource(this.id);
+  private readonly api = inject(LivestockApi);
+  private readonly resource = this.api.detailResource(this.id);
   private readonly capabilities = inject(CapabilitiesApi).resource();
 
   /** Where the visit began, so that the way back leads there. */
@@ -175,6 +177,12 @@ export class LivestockDetailPage {
   protected readonly alertLabels = ALERT_LABELS;
 
   constructor() {
+    liveRefresh({
+      resource: this.resource,
+      params: () => this.id(),
+      fetch: (id) => this.api.detail(id),
+      kinds: ['records', 'alerts', 'positions'],
+    });
     afterRenderEffect(() => {
       const action = this.collarAction()?.nativeElement as HTMLElement | undefined;
       if (this.returnFocus && action) {

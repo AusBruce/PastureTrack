@@ -1,0 +1,205 @@
+<app-page-header
+  heading="Alerts"
+  description="Boundary, battery and connectivity problems, newest first."
+/>
+
+<p class="explain">
+  Acknowledging records that you have seen an alert. It stays active until its condition clears.
+  @if (readOnly()) {
+    Alerts cannot be acknowledged on this server.
+  }
+</p>
+
+<form class="filters" [formGroup]="form" aria-label="Filter alerts">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Type</mat-label>
+    <mat-select formControlName="type">
+      <mat-option value="">All types</mat-option>
+      @for (type of types; track type) {
+        <mat-option [value]="type">{{ typeLabels[type] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Status</mat-label>
+    <mat-select formControlName="status">
+      <mat-option value="">All statuses</mat-option>
+      @for (status of statuses; track status) {
+        <mat-option [value]="status">{{
+          status === 'Active' ? 'Active (open or acknowledged)' : status
+        }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</form>
+
+<p class="pt-visually-hidden" role="status">{{ notice() }}</p>
+@if (notice()) {
+  <p class="notice" aria-hidden="true">{{ notice() }}</p>
+}
+@if (problem()) {
+  <p class="notice problem" role="alert">{{ problem() }}</p>
+}
+@if (outdated() && !failed()) {
+  <p class="notice problem" role="status">
+    The latest alerts could not be loaded. Those shown may be out of date.
+  </p>
+}
+
+<div #region class="results" tabindex="-1" role="region" aria-label="Results">
+  <p class="count" role="status">{{ summary() }}</p>
+
+  @switch (view()) {
+    @case ('error') {
+      <div class="panel">
+        <p role="alert">The alerts could not be loaded. Check the connection and retry.</p>
+        <button matButton="filled" [disabled]="loading()" disabledInteractive (click)="retry()">
+          {{ loading() ? 'Retrying…' : 'Retry' }}
+        </button>
+      </div>
+    }
+    @case ('empty') {
+      <div class="panel">
+        @if (filtered()) {
+          <p>No alerts match these filters.</p>
+          <button matButton="outlined" type="button" (click)="clearFilters()">Clear filters</button>
+        } @else {
+          <p>No alerts have been raised.</p>
+        }
+      </div>
+    }
+    @case ('list') {
+      <div [attr.aria-busy]="loading()" [class.stale]="loading()">
+        @if (compact()) {
+          <ul class="cards">
+            @for (alert of list()?.items; track alert.id) {
+              <li class="card" [attr.data-alert]="alert.id">
+                <h2>{{ typeLabels[alert.type] }}</h2>
+                <dl>
+                  <dt>{{ alert.subject.kind === 'Livestock' ? 'Animal' : 'Collar' }}</dt>
+                  <dd>
+                    <ng-container *ngTemplateOutlet="subject; context: { $implicit: alert }" />
+                  </dd>
+                  <dt>Status</dt>
+                  <dd>
+                    <ng-container *ngTemplateOutlet="state; context: { $implicit: alert }" />
+                  </dd>
+                  <dt>Raised</dt>
+                  <dd>
+                    <time [attr.datetime]="alert.raisedAt">{{
+                      alert.raisedAt | farmTime: list()!.timeZone
+                    }}</time>
+                  </dd>
+                  @if (alert.acknowledgedAt; as at) {
+                    <dt>Acknowledged</dt>
+                    <dd>
+                      <time [attr.datetime]="at">{{ at | farmTime: list()!.timeZone }}</time>
+                    </dd>
+                  }
+                  @if (alert.resolvedAt; as at) {
+                    <dt>Resolved</dt>
+                    <dd>
+                      <time [attr.datetime]="at">{{ at | farmTime: list()!.timeZone }}</time>
+                    </dd>
+                  }
+                </dl>
+                <ng-container *ngTemplateOutlet="action; context: { $implicit: alert }" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="surface">
+            <table>
+              <caption class="pt-visually-hidden">
+                Alerts
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Alert</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Raised</th>
+                  <th scope="col">Acknowledged</th>
+                  <th scope="col">Resolved</th>
+                  <th scope="col"><span class="pt-visually-hidden">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (alert of list()?.items; track alert.id) {
+                  <tr [attr.data-alert]="alert.id">
+                    <th scope="row">{{ typeLabels[alert.type] }}</th>
+                    <td>
+                      <ng-container *ngTemplateOutlet="subject; context: { $implicit: alert }" />
+                    </td>
+                    <td>
+                      <ng-container *ngTemplateOutlet="state; context: { $implicit: alert }" />
+                    </td>
+                    <td>
+                      <time [attr.datetime]="alert.raisedAt">{{
+                        alert.raisedAt | farmTime: list()!.timeZone
+                      }}</time>
+                    </td>
+                    <td [class.missing]="!alert.acknowledgedAt">
+                      @if (alert.acknowledgedAt; as at) {
+                        <time [attr.datetime]="at">{{ at | farmTime: list()!.timeZone }}</time>
+                      } @else {
+                        Not acknowledged
+                      }
+                    </td>
+                    <td [class.missing]="!alert.resolvedAt">
+                      @if (alert.resolvedAt; as at) {
+                        <time [attr.datetime]="at">{{ at | farmTime: list()!.timeZone }}</time>
+                      } @else {
+                        Still active
+                      }
+                    </td>
+                    <td>
+                      <ng-container *ngTemplateOutlet="action; context: { $implicit: alert }" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+      <mat-paginator
+        aria-label="Alert pages"
+        [length]="list()?.totalCount ?? 0"
+        [pageIndex]="query().page - 1"
+        [pageSize]="query().pageSize"
+        [pageSizeOptions]="pageSizes"
+        [showFirstLastButtons]="!compact()"
+        (page)="turnPage($event)"
+      />
+    }
+  }
+</div>
+
+<ng-template #subject let-alert>
+  <a [routerLink]="subjectLink(alert)">{{ alert.subject.identifier }}</a>
+  @if (alert.subject.name) {
+    <span class="name">{{ alert.subject.name }}</span>
+  }
+</ng-template>
+
+<ng-template #state let-alert>
+  <span class="state" [class]="alert.status">
+    <span class="dot" aria-hidden="true"></span>{{ alert.status }}
+  </span>
+</ng-template>
+
+<ng-template #action let-alert>
+  @if (canAcknowledge() && alert.status === 'Open') {
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="pending() !== null"
+      disabledInteractive
+      [attr.aria-label]="'Acknowledge ' + describe(alert)"
+      (click)="acknowledge(alert)"
+    >
+      {{ pending() === alert.id ? 'Acknowledging…' : 'Acknowledge' }}
+    </button>
+  }
+</ng-template>

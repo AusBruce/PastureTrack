@@ -61,7 +61,7 @@ No facades, base components, barrel files or generic CRUD services.
 | Incoming hub events | Private `Subject` exposed as `Observable` | Discrete events with no current value |
 | Connection state | `signal()` | Current value read by the banner |
 | Live positions | Feature `signal` holding a map, updated once per batch and merged by revision | One render per batch; older data never overwrites newer |
-| Live alerts and KPIs | Event → coalesce → resource `reload()` | The server stays authoritative |
+| Live alerts and KPIs | Event → coalesce → fetch → resource `set()` | The server stays authoritative |
 
 `BehaviorSubject` is not planned, because signals cover current values. Use `AsyncPipe` only for a stream consumed solely by a template, and `toObservable()` only when a signal must feed a time-based pipeline.
 
@@ -85,7 +85,7 @@ No facades, base components, barrel files or generic CRUD services.
 
 ## Live connection
 
-One service in `core/` owns the SignalR connection, its retry policy and the reconciliation triggers (timer, tab visible, reconnected). Features reload their own resources in response. See [reliability and reconciliation](backend-architecture.md#reliability-and-reconciliation) and [live state ordering](backend-architecture.md#live-state-ordering).
+One service in `core/` owns the SignalR connection, its retry policy and the reconciliation triggers (timer, tab visible, reconnected). Features re-read their own resources in response, without a loading state (`core/live-refresh.ts`). See [reliability and reconciliation](backend-architecture.md#reliability-and-reconciliation) and [live state ordering](backend-architecture.md#live-state-ordering).
 
 `reload()` on a resource does nothing while it is already loading, so a notice received during a load must be remembered and followed by one more reload.
 

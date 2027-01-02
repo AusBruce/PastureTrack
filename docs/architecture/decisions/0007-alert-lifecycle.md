@@ -1,6 +1,6 @@
 # ADR 0007: Independent acknowledgement and resolution
 
-**Status:** Accepted · **Date:** 29 December 2026 · **Amended:** after architecture review · **Issue:** PT-001
+**Status:** Accepted · **Date:** 29 December 2026 · **Amended:** after architecture review and in PT-020 · **Issue:** PT-001
 
 ## Context
 
@@ -22,6 +22,6 @@ Duplicates are prevented by the database. An alert may resolve without acknowled
 
 ## Trade-offs
 
-No full audit trail of changes. Ingestion does more work per batch, and reruns once if a unique index is still violated.
+No full audit trail of changes. Ingestion does more work per batch. Active alerts are read under the write lock, so the planned single rerun after a unique violation was not needed.
 
 Detail: [Alert processing](../backend-architecture.md#alert-processing)

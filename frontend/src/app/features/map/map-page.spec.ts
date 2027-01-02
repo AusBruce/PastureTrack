@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MapPaddock, MapPosition, MapPositions } from '../../api/map-api';
 import type { SimulatorState } from '../../api/simulator-api';
+import { HUB_LINK } from '../../core/hub-link';
+import { LiveUpdates } from '../../core/live-updates';
+import { FakeHub } from '../../testing/fake-hub';
 import { openForm } from '../../testing/form-harness';
 import { MapPage } from './map-page';
 import { MapViewMemory } from './map-view-memory';
@@ -61,13 +64,15 @@ const HERD = [
 @Component({ template: '<p>Animal record</p>' })
 class Record {}
 
-async function setup(url = '/map') {
+async function setup(url = '/map', providers: Provider[] = []) {
   const page = await openForm(
     [
       { path: 'map', component: MapPage },
       { path: 'livestock/:id', component: Record },
     ],
     url,
+    false,
+    providers,
   );
   const markers = () => [...page.element().querySelectorAll<HTMLElement>('.pt-map-marker')];
   const positions = async (body: MapPositions = map(HERD), status = 200) => {
@@ -210,6 +215,32 @@ describe('MapPage', () => {
     expect(second.isConnected).toBe(false);
     expect(page.url()).toBe('/map?animal=1');
     expect(page.find('.panel').textContent).toContain('-36.900000');
+  });
+
+  it('reads again after a request under way when an announcement names an unknown animal', async () => {
+    const hub = new FakeHub();
+    page = await setup('/map', [{ provide: HUB_LINK, useValue: hub.create }]);
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10 });
+    await page.positions();
+    await page.paddocks();
+    await page.capabilities();
+    TestBed.inject(LiveUpdates).connect();
+    await page.answer('GET', CONFIG, { tiles: null, refreshSeconds: 10, reconcileSeconds: 600 });
+    // The read that connecting asks for.
+    await page.advance(300);
+    await page.positions();
+    await page.paddocks();
+    await page.advance(9700);
+    const outstanding = page.http.match(POSITIONS);
+    expect(outstanding).toHaveLength(1);
+
+    hub.send('positionsChanged', { dataSetId: 'demo', positions: [animal(9)] });
+    await page.advance(0);
+    outstanding[0].flush(map(HERD));
+    await page.advance(0);
+
+    await page.positions(map([...HERD, animal(9)]));
+    expect(page.markers()).toHaveLength(3);
   });
 
   it('keeps what it had when a refresh fails, says it may be out of date, and recovers', async () => {

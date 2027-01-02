@@ -45,7 +45,8 @@ public static class MapEndpoints
                     tiles.TileUrl.Length == 0
                         ? null
                         : new MapTiles(tiles.TileUrl, tiles.Attribution, tiles.AttributionUrl, tiles.MaxZoom),
-                    monitoring.Value.MapRefreshSeconds));
+                    monitoring.Value.MapRefreshSeconds,
+                    monitoring.Value.ReconcileSeconds));
             })
             .WithTags("Configuration")
             .WithName("GetConfig")

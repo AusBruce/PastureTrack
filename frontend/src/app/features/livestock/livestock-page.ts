@@ -28,6 +28,7 @@ import {
   PAGE_SIZES,
 } from '../../api/livestock-api';
 import { PaddocksApi } from '../../api/paddocks-api';
+import { liveRefresh } from '../../core/live-refresh';
 import { PageHeader } from '../../shared/page-header';
 import { LivestockCards } from './livestock-cards';
 import { ALL_PADDOCKS, LivestockFilters, LivestockForm } from './livestock-filters';
@@ -166,6 +167,12 @@ export class LivestockPage {
   });
 
   constructor() {
+    liveRefresh({
+      resource: this.results,
+      params: () => this.query(),
+      fetch: (query) => this.api.list(query),
+      kinds: ['records', 'alerts'],
+    });
     this.followTheAddress();
     this.followTheControls();
 

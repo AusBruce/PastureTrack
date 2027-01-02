@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PastureTrack.Api.Features.Alerts;
 using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Domain;
@@ -173,7 +174,13 @@ public sealed partial class TelemetryIngestion(
             .Where(l => worn.Contains(l.Id))
             .ToDictionaryAsync(l => l.Id, cancellationToken);
 
-        var revision = (await context.Farms.SingleAsync(cancellationToken)).NextLiveRevision();
+        var farm = await context.Farms.SingleAsync(cancellationToken);
+        var revision = farm.NextLiveRevision();
+
+        // Alerts change with the readings that show them to have changed, or not at all.
+        var wearers = animals.Keys.ToList();
+        var ledger = await AlertLedger.OpenAsync(context, wearers, ids, cancellationToken);
+        var expected = await ExpectedPaddocks.ReadAsync(context, wearers, cancellationToken);
 
         foreach (var ((deviceId, recordedAt), incoming) in fresh.OrderBy(f => f.Key.At))
         {
@@ -182,7 +189,14 @@ public sealed partial class TelemetryIngestion(
             var position = new GeoCoordinate(incoming.Latitude, incoming.Longitude);
             var reading = new Domain.Telemetry(deviceId, wearer, position, incoming.BatteryPercent, recordedAt, now);
             context.Telemetry.Add(reading);
-            devices[deviceId].RecordReading(reading);
+
+            // The collar is heard from, however old the reading (BR-007).
+            ledger.Judge(AlertType.Offline, deviceId, false, now);
+            if (devices[deviceId].RecordReading(reading))
+            {
+                ledger.Judge(AlertType.LowBattery, deviceId,
+                    BatteryPolicy.IsLow(reading.BatteryPercent, farm.LowBatteryPercent), now);
+            }
 
             // Only the assignment that is still open moves an animal. An archived animal has none,
             // and is checked again so that nothing can return it to monitoring.
@@ -190,12 +204,17 @@ public sealed partial class TelemetryIngestion(
             if (open is not null && open.Covers(recordedAt)
                 && animals.TryGetValue(open.LivestockId, out var animal) && animal.ArchivedAt is null)
             {
-                animal.ApplyLocation(position, recordedAt, revision,
-                    LocationPolicy.IsCurrent(recordedAt, now, settings.Value.LocationFreshness));
+                var current = LocationPolicy.IsCurrent(recordedAt, now, settings.Value.LocationFreshness);
+                if (animal.ApplyLocation(position, recordedAt, revision, current))
+                {
+                    // BR-008: only a position that says where the animal is now raises or resolves.
+                    ledger.Judge(AlertType.BoundaryBreach, animal.Id,
+                        expected.Breaching(animal.Id, current ? position : null), now);
+                }
             }
         }
 
-        await context.SaveChangesAsync(cancellationToken);
+        await ledger.SaveAsync(cancellationToken);
     }
 
     [LoggerMessage(LogLevel.Warning, "Telemetry rejected: device {Device}, recorded {RecordedAt}, reason {Reason}.")]

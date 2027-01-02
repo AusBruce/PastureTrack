@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { DashboardSummary } from '../../api/dashboard-api';
 import { MetricValue } from './metric-value';
 
 /** Active alert counts: unresolved alerts, whether or not acknowledged (BR-014). */
 @Component({
   selector: 'app-alert-summary',
-  imports: [MatIconModule, MetricValue],
+  imports: [MatIconModule, MetricValue, RouterLink],
   template: `
     <section>
       <div class="header">
@@ -25,11 +26,16 @@ import { MetricValue } from './metric-value';
       <dl class="types">
         @for (type of types(); track type.label) {
           <div>
-            <dt>{{ type.label }}</dt>
+            <dt>
+              <a routerLink="/alerts" [queryParams]="{ type: type.type, status: 'Active' }">{{
+                type.label
+              }}</a>
+            </dt>
             <dd><app-metric-value [value]="type.value" [loading]="loading()" /></dd>
           </div>
         }
       </dl>
+      <a class="all" routerLink="/alerts">View all alerts</a>
     </section>
   `,
   styles: `
@@ -94,6 +100,14 @@ import { MetricValue } from './metric-value';
     .types dd {
       font-weight: 600;
     }
+    a {
+      display: inline-block;
+      min-height: 1.5rem;
+      color: var(--pt-secondary);
+    }
+    .all {
+      align-self: flex-start;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -109,9 +123,9 @@ export class AlertSummary {
   protected readonly types = computed(() => {
     const byType = this.summary()?.alertsByType;
     return [
-      { label: 'Boundary breach', value: byType?.boundaryBreach },
-      { label: 'Low battery', value: byType?.lowBattery },
-      { label: 'Offline collar', value: byType?.offline },
+      { label: 'Boundary breach', type: 'BoundaryBreach', value: byType?.boundaryBreach },
+      { label: 'Low battery', type: 'LowBattery', value: byType?.lowBattery },
+      { label: 'Offline collar', type: 'Offline', value: byType?.offline },
     ];
   });
 }

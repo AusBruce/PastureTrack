@@ -1,5 +1,6 @@
-import { httpResource, HttpResourceRef } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 
 /** `GET /api/v1/dashboard`. All counts come from one snapshot. */
 export interface DashboardSummary {
@@ -23,6 +24,12 @@ export interface DashboardSummary {
 
 @Injectable({ providedIn: 'root' })
 export class DashboardApi {
+  private readonly http = inject(HttpClient);
+
+  summary(): Observable<DashboardSummary> {
+    return this.http.get<DashboardSummary>('/api/v1/dashboard');
+  }
+
   /** Call from an injection context: the request lives as long as the caller. */
   summaryResource(): HttpResourceRef<DashboardSummary | undefined> {
     return httpResource<DashboardSummary>(() => '/api/v1/dashboard');

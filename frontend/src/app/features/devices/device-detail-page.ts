@@ -15,6 +15,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { canManageAssignments, canWriteDevices, CapabilitiesApi } from '../../api/capabilities-api';
 import { DevicesApi } from '../../api/devices-api';
+import { liveRefresh } from '../../core/live-refresh';
 import type { ReturnFocus } from '../../shared/assignment-command';
 import { CollarStatusBadge } from '../../shared/collar-status-badge';
 import { FarmTimePipe } from '../../shared/farm-time';
@@ -53,7 +54,8 @@ export class DeviceDetailPage {
   /** Only what the list understands is carried back, so the link cannot lead anywhere else. */
   protected readonly listParams = computed(() => toParams(parseQuery(this.queryParams())));
 
-  private readonly resource = inject(DevicesApi).detailResource(this.id);
+  private readonly api = inject(DevicesApi);
+  private readonly resource = this.api.detailResource(this.id);
   private readonly capabilities = inject(CapabilitiesApi).resource();
   protected readonly editable = computed(() => canWriteDevices(this.capabilities));
 
@@ -125,6 +127,12 @@ export class DeviceDetailPage {
   });
 
   constructor() {
+    liveRefresh({
+      resource: this.resource,
+      params: () => this.id(),
+      fetch: (id) => this.api.detail(id),
+      kinds: ['records', 'alerts'],
+    });
     afterRenderEffect(() => {
       const action = this.collarAction()?.nativeElement as HTMLElement | undefined;
       if (this.returnFocus && action) {

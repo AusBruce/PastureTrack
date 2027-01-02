@@ -16,6 +16,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { DashboardApi } from '../../api/dashboard-api';
+import { liveRefresh } from '../../core/live-refresh';
 import { EmptyState } from '../../shared/empty-state';
 import { PageHeader } from '../../shared/page-header';
 import { AlertSummary } from './alert-summary';
@@ -47,7 +48,16 @@ export class DashboardPage {
   private retryRequested = false;
 
   /** The one request behind every figure on the page. */
-  private readonly resource = inject(DashboardApi).summaryResource();
+  private readonly api = inject(DashboardApi);
+  private readonly resource = this.api.summaryResource();
+
+  /** Set when the figures shown could not be brought up to date. */
+  protected readonly outdated = liveRefresh({
+    resource: this.resource,
+    params: () => true,
+    fetch: () => this.api.summary(),
+    kinds: ['records', 'alerts'],
+  });
 
   private readonly isMobile = toSignal(
     inject(BreakpointObserver)
