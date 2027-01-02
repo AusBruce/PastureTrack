@@ -74,6 +74,8 @@ public sealed partial class TelemetrySimulator : BackgroundService
     private int _intervalSeconds;
     private readonly bool _autoStart;
     private readonly long _maxStoredReadings;
+    private readonly bool _retains;
+    private bool _waitingForRoom; // Guarded by _cycle.
     private DateTime? _startedAt;
     private DateTime? _lastCycleAt;
     private bool _lastCycleFailed;
@@ -85,9 +87,12 @@ public sealed partial class TelemetrySimulator : BackgroundService
         TelemetryIngestion ingestion,
         TimeProvider clock,
         IOptions<SimulatorSettings> settings,
+        IOptions<TelemetrySettings> telemetry,
         ILogger<TelemetrySimulator> logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(telemetry);
+        _retains = telemetry.Value.RetentionEnabled;
         _scopes = scopes;
         _ingestion = ingestion;
         _clock = clock;
@@ -294,6 +299,18 @@ public sealed partial class TelemetrySimulator : BackgroundService
 
             if (await IsFullAsync(cancellationToken))
             {
+                // Retention makes room again, so the run goes on and this report alone is left out.
+                if (_retains)
+                {
+                    if (!_waitingForRoom)
+                    {
+                        _waitingForRoom = true;
+                        LogWaiting(_logger, _maxStoredReadings);
+                    }
+
+                    return;
+                }
+
                 lock (_sync)
                 {
                     (_running, _startedAt) = (false, null);
@@ -304,6 +321,7 @@ public sealed partial class TelemetrySimulator : BackgroundService
                 return;
             }
 
+            _waitingForRoom = false;
             await ReportAsync(null, cancellationToken);
             Finished(failed: false);
         }
@@ -318,7 +336,7 @@ public sealed partial class TelemetrySimulator : BackgroundService
         }
     }
 
-    /// <summary>Ids only grow and nothing is deleted, so the newest one counts the readings.</summary>
+    /// <summary>Counts the rows held now: ids only grow, and say nothing once readings are removed.</summary>
     private async Task<bool> IsFullAsync(CancellationToken cancellationToken)
     {
         if (_maxStoredReadings <= 0)
@@ -328,7 +346,7 @@ public sealed partial class TelemetrySimulator : BackgroundService
 
         await using var scope = _scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<PastureTrackDbContext>();
-        return await context.Telemetry.MaxAsync(t => (long?)t.Id, cancellationToken) >= _maxStoredReadings;
+        return await context.Telemetry.LongCountAsync(cancellationToken) >= _maxStoredReadings;
     }
 
     private void Finished(bool failed)
@@ -541,6 +559,11 @@ public sealed partial class TelemetrySimulator : BackgroundService
     [LoggerMessage(LogLevel.Warning,
         "The simulator stopped: {Limit} readings are stored, its configured limit. Reset the database to go on.")]
     private static partial void LogFull(ILogger logger, long limit);
+
+    [LoggerMessage(LogLevel.Warning,
+        "The simulator is waiting: {Limit} readings are stored, its configured limit. It reports again once "
+        + "expired readings are removed.")]
+    private static partial void LogWaiting(ILogger logger, long limit);
 
     [LoggerMessage(LogLevel.Error, "A simulator cycle failed. Its readings are not resent.")]
     private partial void CycleFailed(Exception exception);

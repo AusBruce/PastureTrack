@@ -134,6 +134,11 @@ public abstract class TelemetryFixture : IAsyncLifetime
 
     protected static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>Settings a particular set of tests adds.</summary>
+    protected virtual void Configure(IWebHostBuilder builder)
+    {
+    }
+
     public async ValueTask InitializeAsync()
     {
         _host = _factory.WithWebHostBuilder(builder =>
@@ -141,6 +146,7 @@ public abstract class TelemetryFixture : IAsyncLifetime
             builder.UseSetting("Simulator:Seed", "7");
             builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
             builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+            Configure(builder);
         });
         Client = _host.CreateClient();
         await using var context = Context();

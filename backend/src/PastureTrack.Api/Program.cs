@@ -8,6 +8,7 @@ using PastureTrack.Api.Features.Movements;
 using PastureTrack.Api.Features.Paddocks;
 using PastureTrack.Api.Features.Settings;
 using PastureTrack.Api.Features.Simulator;
+using PastureTrack.Api.Features.Telemetry;
 using PastureTrack.Api.Infrastructure;
 using PastureTrack.Api.Infrastructure.Live;
 using PastureTrack.Api.Infrastructure.Monitoring;
@@ -40,6 +41,7 @@ builder.Services.AddPaddocks();
 builder.Services.AddMonitoringSettings();
 builder.Services.AddMap();
 builder.Services.AddSimulator();
+builder.Services.AddTelemetryRetention();
 builder.Services.AddMovements();
 
 var app = builder.Build();
