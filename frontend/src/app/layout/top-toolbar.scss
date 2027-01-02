@@ -127,3 +127,14 @@ mat-toolbar {
     color: var(--pt-primary);
   }
 }
+
+// The demonstration avatar does nothing; on a phone its room goes to the two status labels.
+@media (max-width: 419.98px) {
+  mat-toolbar {
+    gap: var(--pt-space-1);
+  }
+
+  .avatar {
+    display: none;
+  }
+}
