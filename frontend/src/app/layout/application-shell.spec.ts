@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { vi } from 'vitest';
 import { Router } from '@angular/router';
 import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
@@ -8,7 +10,14 @@ import { provideFakeApi } from '../testing/fake-api';
 async function setup({ compact = false } = {}) {
   const breakpoints = provideFakeBreakpoints(compact);
   TestBed.configureTestingModule({
-    providers: [appConfig.providers, provideFakeApi(), breakpoints.provider],
+    providers: [
+      appConfig.providers,
+      provideFakeApi(),
+      breakpoints.provider,
+      // jsdom runs no CSS transitions, but Material takes animations to be on. A drawer older
+      // than 200 ms would then wait for a "transitionend" that never comes.
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+    ],
   });
   const router = TestBed.inject(Router);
   const fixture = TestBed.createComponent(ApplicationShell);
@@ -199,6 +208,14 @@ describe('ApplicationShell', () => {
       const shell = await setup({ compact: true });
       shell.menu().focus();
       await shell.click(shell.menu());
+      // MatSidenav moves focus in from timers of its own, which whenStable() does not wait for.
+      // Going on before it has would let it take focus back after the drawer is dismissed.
+      await vi.waitFor(
+        () => {
+          expect(shell.query('mat-sidenav').contains(document.activeElement)).toBe(true);
+        },
+        { timeout: 5000 },
+      );
       shell.link('Livestock').focus();
       return shell;
     }
