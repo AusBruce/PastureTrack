@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -89,6 +91,26 @@ public sealed class TelemetryRetentionTests : RetentionFixture
     }
 
     [Fact]
+    public async Task AnAnimalKeepsItsLastPositionAfterItsCollarMovesOn()
+    {
+        // COL-A leaves the first animal, and reports unworn long enough for all of it to expire.
+        await IngestAsync(Reading("COL-A", Start.AddMinutes(-10)), Reading("COL-A", Start.AddMinutes(-5)));
+        await EndAssignmentAsync(ColA, Start.AddMinutes(-4));
+        await IngestAsync(Reading("COL-A", Start));
+        Clock.Now = Start.AddHours(48);
+        await IngestAsync(Reading("COL-A", Clock.Now));
+
+        Assert.Equal(2, await CleanAsync());
+
+        Assert.Equal(
+            [((long?)A, Start.AddMinutes(-5)), (null, Clock.Now)],
+            (await ReadingsAsync()).Select(t => (t.LivestockId, t.RecordedAt)));
+        var detail = await Client.GetFromJsonAsync<JsonElement>($"/api/v1/livestock/{A}", Token);
+        Assert.Equal(Start.AddMinutes(-5), detail.GetProperty("lastLocation").GetProperty("recordedAt").GetDateTime());
+        Assert.True(detail.GetProperty("lastLocation").GetProperty("isStale").GetBoolean());
+    }
+
+    [Fact]
     public async Task EverythingExpiredGoesOverAsManyBatchesAsItTakes()
     {
         await IngestAsync([.. Enumerable.Range(0, 7).Select(i => Reading("COL-A", Start.AddDays(-2).AddMinutes(i))),
@@ -141,6 +163,7 @@ public sealed class TelemetryRetentionTests : RetentionFixture
             }
         }
 
+        Assert.Contains(plan, step => step.Contains("IX_Telemetry_LivestockId_RecordedAt", StringComparison.Ordinal));
         Assert.Contains(plan, step => step.StartsWith("SEARCH t USING", StringComparison.Ordinal)
             && step.Contains("IX_Telemetry_DeviceId_RecordedAt (DeviceId=? AND RecordedAt<?)", StringComparison.Ordinal));
         Assert.DoesNotContain(plan, step => step.StartsWith("SCAN t", StringComparison.Ordinal)
@@ -213,16 +236,18 @@ public sealed class TelemetryRetentionTests : RetentionFixture
     }
 
     [Fact]
-    public async Task TheDemonstrationFarmKeepsOneReadingForEachReportingCollarOnceAllIsOld()
+    public async Task TheDemonstrationFarmKeepsTheNewestReadingOfEveryCollarAndAnimalOnceAllIsOld()
     {
         using var database = await new TestDatabase().MigrateAsync();
         await database.SeedAsync(Start);
         await using var context = database.Context();
         var reporting = await context.Telemetry.Select(t => t.DeviceId).Distinct().CountAsync(Token);
-        var newest = await context.Telemetry.GroupBy(t => t.DeviceId)
-            .Select(g => new { g.Key, At = g.Max(t => t.RecordedAt) })
-            .OrderBy(g => g.Key)
-            .ToListAsync(Token);
+        var all = await context.Telemetry.AsNoTracking().ToListAsync(Token);
+        var expected = all.GroupBy(t => t.DeviceId).Select(g => g.MaxBy(t => t.RecordedAt)!.Id)
+            .Union(all.Where(t => t.LivestockId != null).GroupBy(t => t.LivestockId)
+                .Select(g => g.MaxBy(t => t.RecordedAt)!.Id))
+            .Order()
+            .ToList();
 
         var removed = await new TelemetryRetention(
                 database.Runner(),
@@ -232,9 +257,8 @@ public sealed class TelemetryRetentionTests : RetentionFixture
             .CleanAsync(Token);
 
         Assert.True(removed > 5000);
-        var left = await context.Telemetry.OrderBy(t => t.DeviceId).ToListAsync(Token);
-        Assert.Equal(reporting, left.Count);
-        Assert.Equal(newest.Select(n => (n.Key, n.At)), left.Select(t => (t.DeviceId, t.RecordedAt)));
+        Assert.Equal(expected, await context.Telemetry.OrderBy(t => t.Id).Select(t => t.Id).ToListAsync(Token));
+        Assert.True(expected.Count >= reporting);
     }
 
     private async Task<(List<string> Assignments, List<string> Alerts, List<string> Animals, long Revision,

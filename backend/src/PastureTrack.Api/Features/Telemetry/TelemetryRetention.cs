@@ -8,10 +8,10 @@ namespace PastureTrack.Api.Features.Telemetry;
 /// Removes readings older than the retention period, once at start and then on a timer, if a period is
 /// configured. It runs in process in every application mode: no request can start or steer it.
 /// <para>
-/// The newest reading of every collar stays, however old. Readings are the only rows removed: they are
-/// never reattributed (BR-004), and assignments and alert episodes are untouched. Current positions,
-/// batteries and alerts are held on their own rows, so nothing about live state changes and the live
-/// revision does not move.
+/// The newest reading of every collar and of every animal stays, however old. An animal's last known
+/// position is read from its readings, and must survive its collar being removed (Q13). Readings are the
+/// only rows removed: they are never reattributed (BR-004), and assignments and alert episodes are
+/// untouched. Nothing about live state changes, so the live revision does not move.
 /// </para>
 /// </summary>
 public sealed partial class TelemetryRetention(
@@ -31,6 +31,9 @@ public sealed partial class TelemetryRetention(
             WHERE t."DeviceId" = d."Id" AND t."RecordedAt" < {0}
               AND EXISTS (SELECT 1 FROM "Telemetry" AS n
                           WHERE n."DeviceId" = t."DeviceId" AND n."RecordedAt" > t."RecordedAt")
+              AND (t."LivestockId" IS NULL
+                   OR EXISTS (SELECT 1 FROM "Telemetry" AS a
+                              WHERE a."LivestockId" = t."LivestockId" AND a."RecordedAt" > t."RecordedAt"))
             LIMIT {1})
         """;
 

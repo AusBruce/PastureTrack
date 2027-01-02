@@ -81,7 +81,7 @@ Off unless `Telemetry:RetentionHours` is set, so a development database is never
 
 `TelemetryRetention` runs in process once at start and then on its interval. Each batch is one short write transaction, found through the (collar, recorded time) index, with a pause between batches so that other writers get in.
 
-- A reading older than the period is removed, unless it is the newest its collar has. A silent collar keeps its last one.
+- A reading older than the period is removed, unless it is the newest its collar has, or the newest its animal has. A silent collar keeps its last one, and an animal keeps its last known position after its collar is removed (Q13).
 - Only readings are removed. Who a reading belonged to (BR-004), assignments, alert episodes, current positions and the live revision are unchanged, so no client is told to read again.
 - Movement history reaches back only as far as what is kept.
 - A removed reading is no longer there to detect a duplicate by. Only the in-process simulator sends telemetry, and it never resends.

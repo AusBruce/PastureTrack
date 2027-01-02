@@ -17,7 +17,7 @@ param image string
 @maxValue(600)
 param simulatorIntervalSeconds int = 120
 
-@description('Simulated readings older than this are removed. The newest reading of each collar is always kept.')
+@description('Simulated readings older than this are removed, except the newest of each collar and animal.')
 @minValue(1)
 param telemetryRetentionHours int = 24
 

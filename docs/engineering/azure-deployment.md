@@ -59,7 +59,7 @@ az containerapp replica list -g rg-pasturetrack-demo -n ca-pasturetrack-demo --q
 
 - **Cold start.** After about five idle minutes the replica is removed. The next request waits while a new one pulls the image, starts and seeds the farm.
 - **Data.** Each new replica has a fresh simulated farm. Nothing a previous one recorded survives.
-- **Telemetry.** A report every 120 seconds, kept for 24 hours, plus the newest reading of each collar. Cleanup runs every ten minutes. The simulator pauses at 1,000,000 stored readings, a backstop well above a day's readings (about 364,000 with 505 collars).
+- **Telemetry.** A report every 120 seconds, kept for 24 hours, plus the newest reading of each collar and each animal. Cleanup runs every ten minutes. The simulator pauses at 1,000,000 stored readings, a backstop well above a day's readings (about 364,000 with 505 collars).
 - **Open pages.** A visible page keeps a live connection and so keeps the replica running. A page hidden for five minutes disconnects and reconnects when shown.
 
 ## Cost

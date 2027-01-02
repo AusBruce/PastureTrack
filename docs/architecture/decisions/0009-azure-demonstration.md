@@ -19,7 +19,7 @@ The earlier approach in [release.md](../../engineering/release.md) ruled out sca
 
 - One Container Apps app, Consumption profile, Australia East, 0.5 vCPU, 1 GiB, 0 to 1 replicas, single revision, HTTPS on the platform's own host name.
 - The database is a file on the replica's own disk. A new replica creates, migrates and seeds a new one.
-- Simulated telemetry is kept for a rolling 24 hours, and the newest reading of each collar for as long as the database lives. This applies only where `Telemetry:RetentionHours` is set, which the demonstration does. Elsewhere nothing is deleted.
+- Simulated telemetry is kept for a rolling 24 hours, and the newest reading of each collar and of each animal for as long as the database lives. This applies only where `Telemetry:RetentionHours` is set, which the demonstration does. Elsewhere nothing is deleted.
 - The image is public on GitHub Container Registry and deployed by digest. GitHub Actions signs in to Azure with OIDC as a user-assigned identity.
 - No log workspace, registry, database service, storage account, custom domain or keep-alive.
 
