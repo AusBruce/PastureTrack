@@ -93,8 +93,14 @@ mat-toolbar {
     color: var(--pt-on-primary);
   }
 
+  // Takes whatever the status labels leave, and asks only for its mark, so they never wrap for it.
   .brand {
     display: inline-flex;
+    flex: 1 1 2rem;
+  }
+
+  .spacer {
+    display: none;
   }
 
   .farm {

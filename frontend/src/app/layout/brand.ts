@@ -18,18 +18,29 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   styles: `
     :host {
       display: inline-flex;
+      // Where there is no room for the name beside the mark, it wraps out of sight and stays in
+      // the accessible text. This holds for any font rendering and any neighbour's width.
+      flex-wrap: wrap;
+      align-content: flex-start;
       align-items: center;
       gap: var(--pt-space-3);
+      min-width: 2rem;
+      height: 2rem;
+      overflow: hidden;
       color: var(--pt-on-primary);
       font: 700 1.125rem/1 var(--pt-font-family);
+    }
+    .name {
+      line-height: 2rem;
     }
     .accent {
       color: var(--pt-accent);
     }
-    // The toolbar keeps one row on the narrowest phones (320px).
+    // Smaller on the narrowest phones, so that the name still fits while updates are live.
     @media (max-width: 359.98px) {
       :host {
         gap: var(--pt-space-2);
+        min-width: 24px;
         font-size: 1rem;
       }
       svg {

@@ -164,7 +164,7 @@ On an Apple M2 laptop with Chrome 159 and 520 animals (method and full figures i
 | Dashboard figures, cold cache, median of 5 | 106 ms | under 2 s |
 | Search as typed, including 300 ms debounce | 328 ms median | within 500 ms |
 | Filters, sorting and paging on screen | about 35 ms | within 500 ms |
-| Initial bundle | 487.49 kB | 500 kB warning |
+| Initial bundle | 487.68 kB | 500 kB warning |
 
 Accessibility: axe reports no violations on any page at six widths from 1440 to 320 px, and keyboard paths are tested. **Screen readers, physical devices and other browsers have not been tested**, so WCAG conformance is not claimed: [accessibility](docs/engineering/accessibility.md).
 

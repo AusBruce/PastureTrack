@@ -13,13 +13,14 @@ Evidence for NFR-002 and NFR-006 (PT-026). The target is WCAG 2.2 AA for core ta
 | Form errors shown and scanned | Register animal, new paddock, thresholds |
 | Lost connection shown and scanned | Dashboard at 1280 and 320 px |
 | Dialogs at 320 px: fit, focus held, Escape closes, focus returns | Archive animal, acknowledge alert |
-| Skip link, menu drawer by keyboard, one toolbar row at 320 px | Application shell |
+| Skip link, menu drawer by keyboard | Application shell |
+| One toolbar row while live and while reconnecting, at 390, 360 and 320 px | Application shell |
 
 No rule is disabled. Other journeys cover the keyboard routes: a paddock created, edited and retired from coordinate fields alone, and animals found through the list beside the map.
 
 Found and fixed in PT-026:
 
-- At 320 px the toolbar wrapped to a second row. The brand is now smaller below 360 px.
+- The toolbar wrapped to a second row at 320 px, and at up to 390 px while the status read **Reconnecting** (first seen when CI's Linux fonts ran slightly wider). The brand is smaller below 360 px, and its name now gives way to the status labels where there is no room; the mark and the accessible name remain.
 - An intermittent test failure around Escape closing the menu drawer was a race in the test, not in the application: the drawer had not yet taken focus. The test now waits for it.
 
 Already in place and unchanged: a skip link, focus moving to the page heading region on navigation, reduced-motion styles, stale positions shown by shape and words as well as colour, and text alternatives to every map task.

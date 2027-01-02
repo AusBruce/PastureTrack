@@ -135,6 +135,36 @@ test.describe('Accessibility and layout (NFR-002, NFR-006)', () => {
     }
   });
 
+  /** The phone widths, narrowest last, so that the page is left there. */
+  const oneToolbarRow = async (page: Page) => {
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      const rows = await page.locator('mat-toolbar').evaluate((toolbar) => ({
+        height: toolbar.getBoundingClientRect().height,
+        oneRow: parseFloat(getComputedStyle(toolbar).getPropertyValue('--pt-toolbar-height')),
+      }));
+      expect(rows.height, `toolbar height at ${width.toString()}px`).toBeLessThanOrEqual(
+        rows.oneRow,
+      );
+    }
+  };
+
+  test('the top bar keeps one row on a phone, whatever the connection says', async ({
+    app,
+    page,
+    problems,
+  }) => {
+    await page.goto('/dashboard');
+    const connection = page.locator('app-connection-status');
+    await expect(connection).toContainText(/: Live\s*$/);
+    await oneToolbarRow(page);
+
+    await app.stop();
+    await expect(connection).toContainText('Reconnecting');
+    await oneToolbarRow(page);
+    problems.length = 0; // the lost connection is the point
+  });
+
   test('the shell is worked from the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/dashboard');
@@ -157,13 +187,5 @@ test.describe('Accessibility and layout (NFR-002, NFR-006)', () => {
       .toBe(true);
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
-
-    // One toolbar row, even at the narrowest width.
-    await page.setViewportSize({ width: 320, height: 800 });
-    const { height, oneRow } = await page.locator('mat-toolbar').evaluate((toolbar) => ({
-      height: toolbar.getBoundingClientRect().height,
-      oneRow: parseFloat(getComputedStyle(toolbar).getPropertyValue('--pt-toolbar-height')),
-    }));
-    expect(height).toBeLessThanOrEqual(oneRow);
   });
 });
