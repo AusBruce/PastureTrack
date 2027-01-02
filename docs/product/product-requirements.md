@@ -417,7 +417,7 @@ Read-only enforcement (DA-001) is not part of the MVP feature set, but is requir
 | CSV export, authentication and roles | FR-016, FR-018 (Could Have) |
 | System Administrator features | Depends on FR-018 |
 | Multiple farms | Farm exists as a domain concept from the start |
-| Azure deployment | Option for Sprint 7; public access requires DA-001 |
+| Azure deployment | Sprint 8; public access requires DA-001 |
 
 ## 9. Assumptions
 
@@ -454,7 +454,7 @@ Question IDs are stable. Resolved questions are listed below and their IDs are n
 | Q3 | How recent must a location be to count as "current" (BR-008), and what counts as a gap in history? | Proposed in Sprint 4, for confirmation: current within 5 minutes of recording; a gap after more than 10 minutes. Both configurable. | Sprint 4 |
 | Q4 | Should low battery need a recovery margin before resolving? | Working decision in Sprint 6, for confirmation: no margin. | Sprint 6 |
 | Q5 | May paddocks overlap? | Proposed: yes; each animal is evaluated only against its own paddock. | Sprint 5 |
-| Q6 | How long is telemetry history kept? | Proposed in Sprint 4, for confirmation: nothing is deleted. | Sprint 4 |
+| Q6 | How long is telemetry history kept? | Nothing is deleted by default (proposed in Sprint 4). The public demonstration keeps a rolling 24 hours and each collar's newest reading, as approved for Sprint 8. | Sprint 4 |
 | Q8 | How are deleted paddocks with past assignments treated? | Proposed: retired (hidden) rather than erased. | Sprint 5 |
 | Q9 | How often is telemetry sent, and how quickly must views update? | Proposed in Sprint 4, for confirmation: the simulator reports every 30 seconds (5 to 600) and an open map re-reads every 10 seconds. | Sprint 4 |
 | Q10 | Should archiving end active assignments and resolve animal alerts, or be refused until assignments are removed? | Proposed: end and resolve in one operation. Implemented as proposed in PT-031, for review. | Sprint 3 |

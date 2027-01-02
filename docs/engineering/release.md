@@ -1,6 +1,6 @@
 # PastureTrack – Release and deployment
 
-How a release is built, run, checked and rolled back (PT-027). **Nothing is deployed, and no cloud resource exists.** Deploying needs separate authorisation.
+How a release is built, run, checked and rolled back (PT-027). Deploying the public demonstration is described in [azure-deployment.md](azure-deployment.md).
 
 ## What a release is
 
@@ -21,7 +21,7 @@ scripts/smoke.sh http://localhost:8080
 
 ## The release workflow
 
-`.github/workflows/release.yml` runs only when started by hand (Actions, **Release**, **Run workflow**), with a version and optionally the commit, tag or branch. It runs the quality checks, all tests and browser journeys, builds and smoke-tests the archive and the image, records the commit, and keeps the archive and its checksum as a workflow artifact for 30 days. It creates no tag, GitHub Release or registry image, and has no deployment step. GitHub offers a manual workflow only once its file is on the default branch.
+`.github/workflows/release.yml` runs only when started by hand (Actions, **Release**, **Run workflow**), with a version and optionally the commit, tag or branch. It runs the quality checks, all tests and browser journeys, builds and smoke-tests the archive and the image, records the commit, and keeps the archive and its checksum as a workflow artifact for 30 days. It creates no tag, GitHub Release or registry image, and has no deployment step; `deploy.yml` does that [separately](azure-deployment.md#deploying). GitHub offers a manual workflow only once its file is on the default branch.
 
 ## Configuration
 
@@ -34,16 +34,17 @@ Environment variables; `__` separates sections. The image sets the values marked
 | `Database__Path` | `App_Data/pasturetrack.db`; image `/data/pasturetrack.db` | The database file, on a local disk |
 | `Database__InitialiseDemo` | `false`; image `true` | Apply migrations at start and seed the simulated farm **only if the database is empty** |
 | `Simulator__AutoStart` | `false`; image `true` | Start reporting at start-up |
-| `Simulator__IntervalSeconds` | 30; image 60 | 5 to 600 |
-| `Simulator__MaxStoredReadings` | 0 (no limit); image 2,000,000 | The simulator stops at this many readings |
+| `Simulator__IntervalSeconds` | 30; image 120 | 5 to 600 |
+| `Simulator__MaxStoredReadings` | 0 (no limit); image 1,000,000 | The most readings held; see [retention](telemetry.md#retention) |
+| `Telemetry__RetentionHours` | 0 (keep everything); image 24 | Older simulated readings are removed, except each collar's newest |
 | `ReadOnly__Enabled` | read-only | Do not set it. `false` outside `Development` stops the server from starting |
 | `AllowedHosts` | `*` | Set to the public host name |
 | `Map__TileUrl` and `Map__Attribution` | OpenStreetMap | Check the provider's usage policy before a public deployment |
 
 ## The demonstration database
 
-- **First start:** created, migrated and seeded with the simulated farm. **Later starts:** kept as it is; pending migrations are applied. Nothing is ever deleted or reseeded.
-- **Growth:** about 198 bytes a reading. At 60 seconds with some 505 collars, about 145 MB a day. The 2,000,000 limit stops the simulator after about three days, at roughly 400 MB. After that the collars show as offline.
+- **First start:** created, migrated and seeded with the simulated farm. **Later starts:** kept as it is; pending migrations are applied. It is never reseeded.
+- **Size:** about 198 bytes a reading. At 120 seconds with some 505 collars a day is about 364,000 readings, roughly 72 MB, and only that much is kept.
 - **Reset** (deletes the demonstration data): stop the container, remove its volume (`docker volume rm pasturetrack-data`), start again.
 - **Backup:** stop the server and copy `pasturetrack.db` with any `-wal` and `-shm` files, or use SQLite's online backup (`sqlite3 pasturetrack.db ".backup copy.db"`). Do not copy the main file alone while the server runs.
 - **Recovery:** stop the server, put the copy in place without old `-wal` or `-shm` files, start.
@@ -65,20 +66,10 @@ Run `scripts/smoke.sh <address>`. It checks health, the application and a deep l
 2. Run `scripts/smoke.sh` against it.
 3. Migrations only go forward. If the newer release added one and the older build fails against the database, reset the demonstration database or restore the backup taken before the upgrade.
 
-## Azure: an initial approach, not provisioned
+## Azure
 
-A single instance, because SQLite is a local file and SignalR has no backplane here.
-
-| Topic | Intended choice and limit |
-| --- | --- |
-| Host | One Linux container: Azure App Service (custom container) or Azure Container Apps with exactly one replica. No scale-out, no scale-to-zero, which would stop monitoring |
-| Database | The container's own local disk, treated as disposable: a replaced or restarted instance starts a fresh demonstration farm. That disk is not durable. App Service's `/home` and Azure Files are network shares, where SQLite locking and WAL are not reliable; do not put the database there. If history must survive, use a small virtual machine with an attached disk instead |
-| Network | TLS ends at the platform; the app listens on HTTP/1.1. Turn WebSockets on; the fallback transports also work |
-| Probes | Liveness `/health`, readiness `/health/ready` |
-| Logs | Standard output to the platform's log service |
-| Cost | Driven by the always-running instance, outbound traffic, log ingestion and the image registry. Check current prices before choosing; none are quoted here |
-| Abuse | No rate limiting in the application. Add it at the platform edge before publicising an address |
+The demonstration runs on Azure Container Apps, scaling from zero to one replica, with a disposable database: [azure-deployment.md](azure-deployment.md) and [ADR 0009](../architecture/decisions/0009-azure-demonstration.md).
 
 ## Not done
 
-No deployment, cloud resource, registry push, custom domain, TLS certificate, rate limit or monitoring alert. The release workflow has not run on GitHub; its scripts and the image were exercised locally.
+No custom domain, rate limit or application monitoring. The release workflow has not run on GitHub; its scripts and the image were exercised locally.

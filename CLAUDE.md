@@ -4,7 +4,7 @@
 
 PastureTrack is a Smart Farm Operations Portal for Australian livestock farms: a portfolio project built by one engineer. All livestock and GPS data is simulated; no physical hardware is controlled.
 
-Current state: Sprint 7; Playwright journeys, recorded performance and accessibility, the read-only demonstration mode (DA-001) and release packaging (container, archive, manual release workflow; nothing deployed); application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, paddock creation, editing and retirement, livestock paddock assignment, the alert centre with acknowledgement, alert threshold settings, and live updates; boundary breach, low battery and offline detection; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/paddocks/{id}`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator`, `/capabilities`, `/alerts` and `/settings/thresholds`, the `/hubs/monitoring` SignalR hub, `POST /api/v1/alerts/{id}/acknowledge`, `PUT /api/v1/settings/thresholds`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end`, `POST`/`PUT`/`DELETE` for paddocks, `POST /api/v1/paddock-assignments` with `/end` and `/{id}/end`, and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only, enforced by one guard), plus `/health/ready` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
+Current state: Sprint 8; Azure Container Apps infrastructure and an OIDC deployment workflow for a read-only public demonstration with 24-hour telemetry retention (not yet deployed); Playwright journeys, recorded performance and accessibility, the read-only demonstration mode (DA-001) and release packaging (container, archive, manual release workflow); application shell in `frontend/` with livestock, alert and collar health counts on the dashboard, the livestock and collar device lists and detail pages, livestock and collar registration and editing, collar assignment, replacement, removal and history, livestock archiving, the farm map with paddock boundaries, movement history, simulator controls, paddock creation, editing and retirement, livestock paddock assignment, the alert centre with acknowledgement, alert threshold settings, and live updates; boundary breach, low battery and offline detection; domain model, SQLite database, simulated seed data, telemetry ingestion and simulator, and `GET /api/v1/dashboard`, `/livestock`, `/livestock/{id}`, `/livestock/{id}/movements`, `/devices`, `/devices/{id}`, `/device-assignments`, `/paddocks`, `/paddocks/{id}`, `/map/positions`, `/map/paddocks`, `/config`, `/simulator`, `/capabilities`, `/alerts` and `/settings/thresholds`, the `/hubs/monitoring` SignalR hub, `POST /api/v1/alerts/{id}/acknowledge`, `PUT /api/v1/settings/thresholds`, `POST`/`PUT` for livestock and devices, `POST /api/v1/livestock/{id}/archive`, `POST /api/v1/device-assignments` with `/{id}/end`, `POST`/`PUT`/`DELETE` for paddocks, `POST /api/v1/paddock-assignments` with `/end` and `/{id}/end`, and `POST /api/v1/simulator/{start,stop,scenarios}` (all writes Development only, enforced by one guard), plus `/health/ready` in `backend/`; ticket status is tracked in GitHub Issues and the project board. Update this line as the project progresses.
 
 ## Technology stack
 
@@ -12,7 +12,7 @@ Decided in PT-001; see `docs/architecture/`. Installed so far: what `frontend/pa
 
 - Frontend: Angular 22 (standalone, zoneless, OnPush), TypeScript 6.0 strict, Signals, RxJS 7.8, typed Reactive Forms, Angular Material, SCSS, Leaflet 1.9, Vitest
 - Backend: ASP.NET Core Minimal APIs (.NET 10), EF Core 10, SQLite, SignalR, NetTopologySuite, xUnit
-- Engineering: GitHub Issues, Projects and Actions; Playwright; Azure as a future option
+- Engineering: GitHub Issues, Projects and Actions; Playwright; Azure Container Apps and Bicep for the demonstration
 
 Pin these majors. Do not take "latest" for TypeScript, EF Core or `@microsoft/signalr`.
 
@@ -43,7 +43,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the `frontend`, `backend`, `secrets` and `e2e` checks on Pull Requests and `main`. It reuses `scripts/quality.sh` and `scripts/e2e.sh`. Keep the job IDs, pin actions by commit SHA and never add deployment or secrets to it. `release.yml` runs by hand only and publishes and deploys nothing.
+`.github/workflows/ci.yml` runs the `frontend`, `backend`, `secrets` and `e2e` checks on Pull Requests and `main`. It reuses `scripts/quality.sh` and `scripts/e2e.sh`. Its `infra` check lints the workflows and Bicep and builds and smoke-tests the image. Keep the job IDs, pin actions by commit SHA and never add deployment or secrets to it. `release.yml` runs by hand only and publishes and deploys nothing. `deploy.yml` runs by hand, from `main` only, and is the only workflow that deploys.
 
 ## Architecture rules
 
@@ -77,6 +77,7 @@ Run `scripts/quality.sh` from the repository root before committing (`--fix` app
 - End-to-end tests and rule traceability: `docs/engineering/end-to-end-testing.md`, `business-rule-traceability.md`
 - Performance and accessibility: `docs/engineering/performance.md`, `accessibility.md`
 - Release, deployment and demonstration: `docs/engineering/release.md`, `demo-guide.md`
+- Azure demonstration, cost and clean-up: `docs/engineering/azure-deployment.md`
 - Design system: `docs/design/design-system.md` (use its tokens; do not hard-code colours or style Material internals)
 - Architecture: `docs/architecture/architecture-overview.md`, `frontend-architecture.md`, `backend-architecture.md`, `testing-strategy.md`
 - Decision records: `docs/architecture/decisions/`
