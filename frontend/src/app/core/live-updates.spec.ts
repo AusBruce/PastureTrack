@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { FakeHub } from '../testing/fake-hub';
 import { HUB_LINK, retryDelay } from './hub-link';
-import { LiveKind, LiveUpdates } from './live-updates';
+import { HIDDEN_RELEASE_MS, LiveKind, LiveUpdates } from './live-updates';
 
 describe('LiveUpdates', () => {
   let visibility: DocumentVisibilityState;
@@ -182,6 +182,161 @@ describe('LiveUpdates', () => {
     hub.send('positionsChanged', { positions: [{ id: 7 }] });
 
     expect(received).toEqual([[{ id: 7 }]]);
+  });
+
+  /** As the real client does, closing is announced while the connection is still stopping. */
+  function closingOnStop(hub: FakeHub): () => void {
+    let finish: () => void = () => undefined;
+    vi.spyOn(hub, 'stop').mockImplementation(() => {
+      hub.stops++;
+      return new Promise<void>((resolve) => {
+        finish = () => {
+          hub.close();
+          resolve();
+        };
+      });
+    });
+    return () => {
+      finish();
+    };
+  }
+
+  it('lets the connection go after five minutes out of view, and no sooner', async () => {
+    const { live, hub, connect, wait, look } = setup();
+    const closed = closingOnStop(hub);
+    await connect();
+
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS - 1);
+    expect([live.state(), hub.stops]).toEqual(['connected', 0]);
+    await wait(1);
+    closed();
+    await wait(60 * 60_000);
+
+    expect([live.state(), hub.stops, hub.starts]).toEqual(['disconnected', 1, 1]);
+  });
+
+  it('connects and reads again when a released page comes back', async () => {
+    const { live, hub, connect, wait, count, look } = setup();
+    await connect();
+    await wait(250);
+    const seen = count('alerts');
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS);
+    seen.times = 0;
+
+    look('visible');
+    expect(live.state()).toBe('connecting');
+    await wait(250);
+
+    expect([live.state(), hub.starts, seen.times]).toEqual(['connected', 2, 1]);
+  });
+
+  it('keeps the connection of a page looked at again in time', async () => {
+    const { live, hub, connect, wait, look } = setup();
+    await connect();
+
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS - 1);
+    look('visible');
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS - 1);
+
+    expect([live.state(), hub.stops, hub.starts]).toEqual(['connected', 0, 1]);
+  });
+
+  it('stops retrying once a hidden page has been released', async () => {
+    const hub = new FakeHub();
+    hub.failures = 1000;
+    const { live, connect, wait, look } = setup(hub);
+    await connect();
+
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS);
+    const attempts = hub.starts;
+    hub.close(); // a late notice of closure
+    await wait(60 * 60_000);
+
+    expect([live.state(), hub.starts]).toEqual(['disconnected', attempts]);
+  });
+
+  it('releases a page that was opened out of view', async () => {
+    visibility = 'hidden';
+    const { live, hub, connect, wait } = setup();
+    await connect();
+
+    await wait(HIDDEN_RELEASE_MS);
+
+    expect([live.state(), hub.stops]).toEqual(['disconnected', 1]);
+  });
+
+  it('waits for the connection to finish stopping before starting it again', async () => {
+    const { live, hub, connect, wait, look } = setup();
+    const closed = closingOnStop(hub);
+    await connect();
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS);
+
+    look('visible');
+    await wait();
+    expect([live.state(), hub.starts]).toEqual(['connecting', 1]);
+    closed();
+    await wait(60_000);
+
+    expect([live.state(), hub.starts]).toEqual(['connected', 2]);
+  });
+
+  it.each(['succeeds', 'fails'])(
+    'discards an attempt that %s after the page was released',
+    async (outcome) => {
+      const { live, hub, connect, wait, look } = setup();
+      let settle: () => void = () => undefined;
+      vi.spyOn(hub, 'start').mockImplementationOnce(() => {
+        hub.starts++;
+        return new Promise<void>((resolve, reject) => {
+          settle = () => {
+            if (outcome === 'succeeds') {
+              resolve();
+            } else {
+              reject(new Error('stopped'));
+            }
+          };
+        });
+      });
+      await connect();
+
+      look('hidden');
+      await wait(HIDDEN_RELEASE_MS);
+      settle();
+      await wait(60_000);
+      expect([live.state(), hub.starts]).toEqual(['disconnected', 1]);
+
+      look('visible');
+      await wait();
+      expect([live.state(), hub.starts]).toEqual(['connected', 2]);
+    },
+  );
+
+  it('connects afresh when the page returns while a released attempt is still under way', async () => {
+    const { live, hub, connect, wait, look } = setup();
+    let fail: () => void = () => undefined;
+    vi.spyOn(hub, 'start').mockImplementationOnce(() => {
+      hub.starts++;
+      return new Promise<void>((_, reject) => {
+        fail = () => {
+          reject(new Error('stopped'));
+        };
+      });
+    });
+    await connect();
+    look('hidden');
+    await wait(HIDDEN_RELEASE_MS);
+
+    look('visible');
+    fail();
+    await wait();
+
+    expect([live.state(), hub.starts]).toEqual(['connected', 2]);
   });
 
   it('stops the connection and its timers with the application', async () => {
