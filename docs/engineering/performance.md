@@ -95,4 +95,4 @@ The initial bundle is almost all framework: Angular core, router and common, and
 
 ## Database growth
 
-A running simulator is the only thing that grows the database quickly; see [telemetry](telemetry.md#nothing-is-deleted) for the rate, and [release](release.md) for resetting a demonstration database.
+A running simulator is the only thing that grows the database quickly; see [telemetry](telemetry.md#storage-and-performance) for the rate, and [release](release.md) for resetting a demonstration database.
