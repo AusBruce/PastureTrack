@@ -49,6 +49,11 @@ const PAYLOAD_VERSION = 1;
 export const DEFAULT_RECONCILE_SECONDS = 30;
 /** Notices arriving together lead to one read. */
 export const COALESCE_MS = 250;
+/**
+ * How long a page stays out of view before it lets its connection go. An open connection keeps a host
+ * that scales to zero awake, so a forgotten tab must not hold one.
+ */
+export const HIDDEN_RELEASE_MS = 5 * 60_000;
 
 /**
  * The one connection to the monitoring hub. A message only says that something changed: what it is
@@ -77,23 +82,50 @@ export class LiveUpdates {
   private starting = false;
   private attempts = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
+  private releaseTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The page has been out of view too long: nothing connects until it is looked at again. */
+  private released = false;
+  /** Counts releases, so that an attempt to connect knows one happened while it was under way. */
+  private releases = 0;
+  private stopping: Promise<unknown> = Promise.resolve();
+  private stopsPending = 0;
 
   constructor() {
-    const becameVisible = () => {
-      if (this.visible() && this.connection() === 'disconnected') {
+    const visibilityChanged = () => {
+      if (!this.wanted) {
+        return;
+      }
+      if (!this.visible()) {
+        this.scheduleRelease();
+        return;
+      }
+      this.cancelRelease();
+      if (this.released) {
+        this.released = false;
+        this.attempts = 0;
+        this.connection.set('connecting');
+        void this.start();
+      } else if (this.connection() === 'disconnected') {
         void this.start();
       }
     };
-    this.document.addEventListener('visibilitychange', becameVisible);
+    this.document.addEventListener('visibilitychange', visibilityChanged);
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
-      this.document.removeEventListener('visibilitychange', becameVisible);
+      this.document.removeEventListener('visibilitychange', visibilityChanged);
+      this.cancelRelease();
       clearTimeout(this.retry);
-      void this.link?.stop().catch(() => undefined);
+      // An attempt still under way must not open a connection after this.
+      this.released = true;
+      this.releases++;
+      this.halt();
     });
   }
 
-  /** Connects, and goes on trying for as long as the application runs. Calling again does nothing. */
+  /**
+   * Connects, and goes on trying until the page has been hidden for {@link HIDDEN_RELEASE_MS}, then
+   * again once it is back in view. Calling again does nothing.
+   */
   connect(): void {
     if (this.wanted) {
       return;
@@ -107,6 +139,10 @@ export class LiveUpdates {
       },
       error: () => undefined, // the default interval will do
     });
+    // A page opened in the background is told of no change of visibility.
+    if (!this.visible()) {
+      this.scheduleRelease();
+    }
     void this.start();
   }
 
@@ -134,20 +170,65 @@ export class LiveUpdates {
     return this.document.visibilityState !== 'hidden';
   }
 
+  private scheduleRelease(): void {
+    this.releaseTimer ??= setTimeout(() => {
+      this.release();
+    }, HIDDEN_RELEASE_MS);
+  }
+
+  private cancelRelease(): void {
+    clearTimeout(this.releaseTimer);
+    this.releaseTimer = undefined;
+  }
+
+  private release(): void {
+    this.releaseTimer = undefined;
+    this.released = true;
+    this.releases++;
+    clearTimeout(this.retry);
+    this.connection.set('disconnected');
+    this.halt();
+  }
+
+  private halt(): void {
+    if (!this.link) {
+      return;
+    }
+    this.stopsPending++;
+    this.stopping = this.link
+      .stop()
+      .catch(() => undefined)
+      .finally(() => this.stopsPending--);
+  }
+
   private async start(): Promise<void> {
-    if (this.starting || this.destroyed) {
+    if (this.starting || this.destroyed || this.released) {
       return;
     }
     this.starting = true;
     clearTimeout(this.retry);
+    const releases = this.releases;
+    let failed = false;
     try {
       this.link ??= this.listen(await this.createLink());
-      await this.link.start();
-      this.connected();
+      // A connection cannot be started while it is still stopping.
+      await this.stopping;
+      if (releases === this.releases) {
+        await this.link.start();
+      }
     } catch {
+      failed = true;
+    }
+    this.starting = false;
+
+    if (releases !== this.releases) {
+      // Released while this was under way, so its outcome no longer counts.
+      this.halt();
+      void this.start();
+    } else if (failed) {
       this.lost();
-    } finally {
-      this.starting = false;
+    } else {
+      this.connected();
     }
   }
 
@@ -177,7 +258,7 @@ export class LiveUpdates {
   }
 
   private connected(): void {
-    if (this.destroyed) {
+    if (this.destroyed || this.released) {
       return;
     }
     this.attempts = 0;
@@ -187,7 +268,8 @@ export class LiveUpdates {
   }
 
   private lost(): void {
-    if (this.destroyed) {
+    // A connection closed on purpose is neither reported nor retried.
+    if (this.destroyed || this.released || this.stopsPending > 0) {
       return;
     }
     this.connection.set('disconnected');

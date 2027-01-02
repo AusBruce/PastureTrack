@@ -27,18 +27,22 @@ RUN dotnet publish src/PastureTrack.Api -c Release --no-restore -o /app \
     && mkdir /data
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
+LABEL org.opencontainers.image.source="https://github.com/AusBruce/PastureTrack" \
+      org.opencontainers.image.description="PastureTrack read-only demonstration with simulated livestock data"
 WORKDIR /app
 COPY --from=api /app ./
 COPY --from=web /source/dist/pasturetrack/browser ./wwwroot
 COPY --from=api --chown=$APP_UID:$APP_UID /data /data
 
 # A demonstration by default. Nothing here makes it writable: that is never possible outside
-# Development (ADR 0008).
+# Development (ADR 0008). The database is disposable: simulated readings older than a day are
+# removed, and the reading limit is only a backstop (ADR 0009).
 ENV Database__Path=/data/pasturetrack.db \
     Database__InitialiseDemo=true \
     Simulator__AutoStart=true \
-    Simulator__IntervalSeconds=60 \
-    Simulator__MaxStoredReadings=2000000
+    Simulator__IntervalSeconds=120 \
+    Simulator__MaxStoredReadings=1000000 \
+    Telemetry__RetentionHours=24
 USER $APP_UID
 VOLUME /data
 EXPOSE 8080

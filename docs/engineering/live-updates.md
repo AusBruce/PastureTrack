@@ -31,6 +31,8 @@ One root service, `core/live-updates.ts`, owns the connection. The SignalR libra
 
 A failed first connection is retried the same way. Only one attempt runs at a time.
 
+A page hidden for five minutes lets its connection go and stops retrying, so that a forgotten tab does not keep a host that scales to zero awake. It shows `Not live`, and connects and reads again when it is shown.
+
 ### Reconciliation
 
 A notice can be lost while the connection looks healthy, so visible data is also read again:

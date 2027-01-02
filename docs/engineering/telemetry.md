@@ -67,6 +67,26 @@ A recharge stays owed until a recharged reading is stored, so a failed or cancel
 
 ## Storage and performance
 
-**Nothing is ever deleted (Q6, proposed).** Measured: about 198 bytes a reading including indexes. With the 505 reporting collars of the demonstration farm at 30 seconds, the database grows by about **1.45 million rows, roughly 285 MB, a day**. Stop the simulator when it is not needed; to reclaim space, delete the database and seed again.
+**By default nothing is deleted (Q6).** A disposable demonstration sets a [retention period](#retention). Measured: about 198 bytes a reading including indexes. With the 505 reporting collars of the demonstration farm at 30 seconds, the database grows by about **1.45 million rows, roughly 285 MB, a day**. Stop the simulator when it is not needed; to reclaim space, delete the database and seed again.
+
+## Retention
+
+Off unless `Telemetry:RetentionHours` is set, so a development database is never trimmed. The container image and the [Azure demonstration](azure-deployment.md) set 24.
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| `Telemetry:RetentionHours` | 0, keep everything | 0 to 8760 |
+| `Telemetry:CleanupIntervalMinutes` | 10 | 1 to 1440 |
+| `Telemetry:CleanupBatchSize` | 2000 | 1 to 10000 |
+
+`TelemetryRetention` runs in process once at start and then on its interval. Each batch is one short write transaction, found through the (collar, recorded time) index, with a pause between batches so that other writers get in.
+
+- A reading older than the period is removed, unless it is the newest its collar has, or the newest its animal has. A silent collar keeps its last one, and an animal keeps its last known position after its collar is removed (Q13).
+- Only readings are removed. Who a reading belonged to (BR-004), assignments, alert episodes, current positions and the live revision are unchanged, so no client is told to read again.
+- Movement history reaches back only as far as what is kept.
+- A removed reading is no longer there to detect a duplicate by. Only the in-process simulator sends telemetry, and it never resends.
+- The file does not shrink; freed pages are used again.
+
+**Storage limit.** `Simulator:MaxStoredReadings` counts the readings held now. With retention off, reaching it stops the simulator. With retention on, the simulator stays running and skips reports until cleanup has made room.
 
 Measured on an 8 GB, 8 core Mac, Release build, local SQLite holding 1.5 million readings (298 MB), with other programs running: one simulator cycle of 505 readings took 0.2 to 0.8 s over five runs.

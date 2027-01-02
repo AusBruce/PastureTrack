@@ -131,6 +131,18 @@ Deployment automation is separate from CI (PT-027) and runs only with explicit a
 | Dependencies | Sprint 6. PT-006 provides the initial CI that this sprint extends. |
 | Definition of Done | NFR targets measured and reported honestly; release process documented; DA-001 verified before any unauthenticated public deployment. |
 
+## Sprint 8 – Azure demonstration
+
+| Item | Detail |
+| --- | --- |
+| Goal | A public, read-only demonstration at the lowest practical recurring cost. |
+| Capabilities | Infrastructure in code, deployment with OpenID Connect, telemetry retention, deployment verification. |
+| Deliverables | Bicep, scripts, deployment workflow, public address, documentation (PT-036 to PT-040). |
+| Learning objectives | Azure Container Apps, Bicep, workload identity federation, cost control. |
+| Demonstrable outcomes | A visitor can open the demonstration over HTTPS without signing in. |
+| Dependencies | Sprint 7; DA-001. |
+| Definition of Done | Deployed and verified from outside, scale to zero observed, results documented. |
+
 ## Unscheduled
 
 FR-016 (CSV export, PT-028) and FR-018 (authentication and roles, PT-029) are Could Have items. Schedule them only if capacity allows.

@@ -1,0 +1,138 @@
+# Publishes the image of a commit on main and deploys it to the public demonstration. Started by hand
+# only. It signs in to Azure with a short-lived GitHub token (OIDC): no client secret exists.
+# See docs/engineering/azure-deployment.md.
+name: Deploy demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: Roll back or redeploy an image already published (sha256:…). Empty builds this commit.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# One deployment at a time, and none is cut off half way.
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/ausbruce/pasturetrack
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.image_digest == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # to see that CI passed for this commit
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      GITLEAKS_VERSION: '8.30.1'
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require CI to have passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&status=success" --jq .total_count)"
+          [[ "$passed" -gt 0 ]] || { echo "CI has not passed on main for $GITHUB_SHA." >&2; exit 1; }
+
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+          echo "GITLEAKS=$RUNNER_TEMP/gitleaks" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: >-
+          docker build --build-arg VERSION=0.8.0 --build-arg COMMIT="$GITHUB_SHA"
+          --tag "$IMAGE:sha-$GITHUB_SHA" .
+
+      - name: Check what the image contains
+        run: scripts/check-image.sh "$IMAGE:sha-$GITHUB_SHA"
+
+      - name: Smoke-test it with the resources it will have
+        run: |
+          docker run --detach --name candidate --cpus 0.5 --memory 1g \
+            --publish 127.0.0.1:8080:8080 "$IMAGE:sha-$GITHUB_SHA"
+          scripts/smoke.sh http://127.0.0.1:8080 || { docker logs candidate | tail -n 40; exit 1; }
+          docker rm --force candidate
+
+      - name: Publish to the GitHub Container Registry
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          reference="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-$GITHUB_SHA")"
+          digest="${reference##*@}"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Published \`$IMAGE@$digest\` from commit \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          docker logout ghcr.io
+
+  deploy:
+    needs: publish
+    # Also when publishing was skipped because an earlier image was named.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && inputs.image_digest != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # to sign in to Azure
+    environment:
+      name: demo
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_CONTAINER_APP_NAME: ${{ vars.AZURE_CONTAINER_APP_NAME }}
+      # Through the environment, so that an input is never read as script.
+      DIGEST: ${{ inputs.image_digest || needs.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Preview, deploy and wait until ready
+        id: deploy
+        run: |
+          az bicep install --version v0.49.2
+          scripts/azure-deploy.sh --image "$IMAGE@$DIGEST"
+
+      - name: Verify the public address
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          REVISION: ${{ steps.deploy.outputs.revision }}
+        run: |
+          scripts/azure-verify.sh "$URL"
+          {
+            echo "### Deployed"
+            echo "- Address: $URL"
+            echo "- Revision: \`$REVISION\`"
+            echo "- Image: \`$IMAGE@$DIGEST\`"
+            echo "- Workflow commit: \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -24,7 +24,7 @@ Livestock spread across a large property makes everyday questions slow to answer
 | Live | Open pages update over SignalR, and recover after a lost connection |
 | Demonstration | A read-only mode enforced by the server, with a simulator that keeps running |
 
-Not built: CSV export (PT-028), and sign-in with roles (PT-029). No public demonstration is deployed.
+Not built: CSV export (PT-028), and sign-in with roles (PT-029). The Azure deployment is prepared; no public address is published yet.
 
 | Dashboard | Alerts |
 | --- | --- |
@@ -144,14 +144,19 @@ docker run --rm -p 8080:8080 -v pasturetrack-data:/data pasturetrack   # http://
 scripts/smoke.sh http://localhost:8080
 ```
 
-`scripts/release.sh <version>` builds a versioned archive instead. Configuration, database lifecycle, rollback and the Azure approach: [release and deployment](docs/engineering/release.md).
+`scripts/release.sh <version>` builds a versioned archive instead. Configuration, database lifecycle and rollback: [release and deployment](docs/engineering/release.md).
+
+## Azure demonstration
+
+One read-only container on Azure Container Apps, scaling from zero to one replica, with a disposable SQLite database that each new replica creates and seeds, and a rolling 24 hours of simulated telemetry. Infrastructure is [Bicep](infra/); GitHub Actions publishes the image and deploys it by digest, signing in with OpenID Connect and no stored client secret. Setup, deployment, cost controls, cold starts, rollback and clean-up: [Azure demonstration](docs/engineering/azure-deployment.md).
 
 ## GitHub Actions
 
 | Workflow | When | Does |
 | --- | --- | --- |
-| [CI](.github/workflows/ci.yml): `frontend`, `backend`, `secrets`, `e2e` | Pull Requests, `main`, on demand | Build, lint, analyzers, all tests, browser journeys, secret scan |
+| [CI](.github/workflows/ci.yml): `frontend`, `backend`, `secrets`, `e2e`, `infra` | Pull Requests, `main`, on demand | Build, lint, analyzers, all tests, browser journeys, secret scan, workflow and Bicep lint, image smoke test |
 | [Release](.github/workflows/release.yml) | By hand only | Tests, builds and smoke-tests a versioned archive and image. Publishes and deploys nothing |
+| [Deploy demo](.github/workflows/deploy.yml) | By hand, `main` only | Publishes the image and deploys the public demonstration |
 
 If a run fails, `gh run view <run-id> --log-failed`, then reproduce with the commands above. Failed browser runs keep their report.
 
@@ -172,14 +177,15 @@ Accessibility: axe reports no violations on any page at six widths from 1440 to 
 
 - One instance only: SQLite and an in-memory SignalR hub.
 - No sign-in, so writing exists only in local `Development`.
-- Nothing is deleted; a running simulator adds about 145 MB a day at 60 seconds and stops at a configured limit in the release image.
+- Outside the demonstration nothing is deleted: a running simulator adds telemetry until the database is removed. The container keeps 24 hours.
+- The demonstration has one replica, no durable data, a cold start after idle time and no rate limiting.
 - The offline, freshness and history-gap settings are proposed demonstration values.
 - Paddock, assignment, history and settings pages do not refresh by themselves.
 - A retired paddock cannot be restored, and boundaries cannot cross the 180th meridian.
 
 ## Possible next steps
 
-Authentication and roles, CSV export, a deployment with monitoring and rate limiting, marker clustering, and testing with screen readers and on devices.
+Authentication and roles, CSV export, monitoring and rate limiting for a deployment, marker clustering, and testing with screen readers and on devices.
 
 ## Documentation
 

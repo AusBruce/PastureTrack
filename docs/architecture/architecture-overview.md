@@ -159,7 +159,7 @@ One guard at the start of the API pipeline, before routing.
 **Other rules**
 
 7. `GET` endpoints never change data, and HTTP method override is not enabled.
-8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In a public demonstration the simulator starts from `Simulator:AutoStart`; its control endpoints are refused. `Simulator:MaxStoredReadings` stops it before an unattended run fills the disk.
+8. The simulator and offline monitor run in-process and continue (AC-DA1.4). In a public demonstration the simulator starts from `Simulator:AutoStart`; its control endpoints are refused. `Telemetry:RetentionHours` and `Simulator:MaxStoredReadings` keep an unattended run from filling the disk ([ADR 0009](decisions/0009-azure-demonstration.md)).
 9. The interface reads the mode from `readOnly` in `GET /api/v1/config` and shows a banner; `GET /api/v1/capabilities` tells it which actions to hide. This is presentation, not protection.
 10. Backend tests [cover every external write surface](testing-strategy.md#read-only-mode-da-001).
 
@@ -175,7 +175,7 @@ Implemented in PT-035 (`Infrastructure/ReadOnlyGuard.cs`, verified by `ReadOnlyT
 | Errors | No stack traces or internals outside development |
 | Abuse | Page size caps. Rate limiting was considered in PT-027 and left to the platform edge |
 | Authentication and roles (FR-018) | Deferred. Route groups are where policies would attach; no identity tables or placeholder users |
-| Demonstration hosting | One instance, database on local disk, nothing provisioned; see [release and deployment](../engineering/release.md) |
+| Demonstration hosting | Azure Container Apps, 0 to 1 replicas, disposable database on local disk; see [Azure demonstration](../engineering/azure-deployment.md) |
 
 ## Delivery and AI-assisted workflow
 

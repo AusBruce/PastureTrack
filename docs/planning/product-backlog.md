@@ -62,6 +62,11 @@ IDs do not indicate delivery order; dependencies govern that.
 | PT-033 | [#34](https://github.com/AusBruce/PastureTrack/issues/34) | Collar assignment | E3 | 3 | FR-022 |
 | PT-034 | [#35](https://github.com/AusBruce/PastureTrack/issues/35) | Collar assignment history | E3 | 3 | FR-023 |
 | PT-035 | [#36](https://github.com/AusBruce/PastureTrack/issues/36) | Read-only public demonstration mode | E7 | 7 | DA-001 |
+| PT-036 | [#56](https://github.com/AusBruce/PastureTrack/issues/56) | Azure infrastructure with Bicep | E7 | 8 | NFR-008, NFR-010, DA-001 |
+| PT-037 | [#57](https://github.com/AusBruce/PastureTrack/issues/57) | GitHub Actions deployment with OIDC | E7 | 8 | NFR-008, NFR-010 |
+| PT-038 | [#58](https://github.com/AusBruce/PastureTrack/issues/58) | Telemetry retention and demonstration database lifecycle | E7 | 8 | FR-010 |
+| PT-039 | [#59](https://github.com/AusBruce/PastureTrack/issues/59) | Deployment verification and smoke tests | E7 | 8 | NFR-009, NFR-010, DA-001 |
+| PT-040 | [#60](https://github.com/AusBruce/PastureTrack/issues/60) | Public demonstration and release documentation | E7 | 8 | NFR-008 |
 
 ## Requirement traceability
 

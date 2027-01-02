@@ -17,8 +17,9 @@ public sealed class SimulatorSettings
     public bool AutoStart { get; set; }
 
     /// <summary>
-    /// Stops the simulator once this many readings are stored, so that an unattended run cannot fill
-    /// the disk: nothing is ever deleted (Q6). Unset or 0, there is no limit.
+    /// The most readings to hold, so that an unattended run cannot fill the disk. Once that many are
+    /// stored the simulator stops; with telemetry retention on, it instead waits for old readings to
+    /// be removed and carries on. Unset or 0, there is no limit.
     /// </summary>
     public long MaxStoredReadings { get; set; }
 
