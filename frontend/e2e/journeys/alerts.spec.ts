@@ -17,7 +17,7 @@ const alertsFor = (app: App, column: 'LivestockId' | 'DeviceId', id: number, typ
 
 // Journey 9 of PT-025.
 test.describe('Alert lifecycle', () => {
-  test('raises one breach, keeps it through acknowledgement, resolves it and starts anew', async ({
+  test('raises one breach, keeps it through acknowledgement, resolves it and starts anew (BR-008, BR-010, BR-014)', async ({
     app,
     page,
   }) => {

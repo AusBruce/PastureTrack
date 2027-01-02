@@ -1,39 +1,44 @@
 import { expect, test } from '../support/fixtures';
 
+interface Figures {
+  readonly totalLivestock: number;
+  readonly deviceHealth: Record<'online' | 'offline' | 'lowBattery', number>;
+  readonly alertsByType: Record<string, number>;
+}
+
 // Journey 1 of PT-025.
 test.describe('Dashboard', () => {
   test('shows the farm figures the API reports, and says the data is simulated', async ({
     app,
     page,
   }) => {
-    const figures = await app.get<{
-      totalLivestock: number;
-      deviceHealth: { online: number; offline: number; lowBattery: number };
-      alertsByType: { boundaryBreach: number; lowBattery: number; offline: number };
-    }>('/api/v1/dashboard');
-
     await page.goto('/');
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Farm overview' })).toBeVisible();
     const summary = page.getByRole('group', { name: 'Summary figures' });
-    for (const [label, value] of [
-      ['Total livestock', figures.totalLivestock],
-      ['Online collars', figures.deviceHealth.online],
-      ['Offline collars', figures.deviceHealth.offline],
-      ['Low battery', figures.deviceHealth.lowBattery],
-    ] as const) {
-      const card = summary
-        .locator('app-metric-card')
-        .filter({ has: page.getByRole('heading', { name: label }) });
-      await expect(card).toContainText(String(value));
-    }
     const alerts = page.locator('app-alert-summary');
-    const total = Object.values(figures.alertsByType).reduce((sum, count) => sum + count, 0);
-    await expect(alerts).toContainText(String(total));
-    await expect(alerts).toContainText(`Boundary breach`);
+    // The seed includes collars about to cross the offline threshold, so the figures can change in
+    // the first seconds. The page and the API must agree once both are read.
+    await expect(async () => {
+      const figures = await app.get<Figures>('/api/v1/dashboard');
+      for (const [label, value] of [
+        ['Total livestock', figures.totalLivestock],
+        ['Online collars', figures.deviceHealth.online],
+        ['Offline collars', figures.deviceHealth.offline],
+        ['Low battery', figures.deviceHealth.lowBattery],
+      ] as const) {
+        const card = summary
+          .locator('app-metric-card')
+          .filter({ has: page.getByRole('heading', { name: label }) });
+        await expect(card).toContainText(String(value), { timeout: 1000 });
+      }
+      const total = Object.values(figures.alertsByType).reduce((sum, count) => sum + count, 0);
+      await expect(alerts).toContainText(String(total), { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(alerts).toContainText('Boundary breach');
     await expect(page.getByText('Simulated data', { exact: false }).first()).toBeVisible();
-    expect(figures.totalLivestock).toBe(app.count('Livestock WHERE ArchivedAt IS NULL'));
+    await expect(summary).toContainText(String(app.count('Livestock WHERE ArchivedAt IS NULL')));
   });
 
   test.describe('when the server cannot be reached', () => {

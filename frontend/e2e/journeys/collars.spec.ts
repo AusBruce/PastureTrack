@@ -37,8 +37,14 @@ test.describe('Collar management', () => {
   }) => {
     const { animal, identifier, device: previous } = healthyAnimal(app);
 
-    await test.step('register a collar, which awaits its first signal', async () => {
+    await test.step('register a collar, which awaits its first signal (BR-002)', async () => {
       await page.goto('/devices/new');
+      // A seeded identifier, but for case and spaces, is refused.
+      await page.getByRole('textbox', { name: 'Device ID' }).fill(' col-1001 ');
+      await page.getByRole('button', { name: 'Register device' }).click();
+      await expect(page.locator('mat-error')).toContainText(/already/i);
+      expect(app.count("Devices WHERE NormalisedIdentifier = 'COL-1001'")).toBe(1);
+
       await page.getByRole('textbox', { name: 'Device ID' }).fill('COL-9001');
       await page.getByRole('button', { name: 'Register device' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toContainText('COL-9001');

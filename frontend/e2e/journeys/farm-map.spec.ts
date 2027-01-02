@@ -9,6 +9,10 @@ interface Positions {
 
 // Journey 5 of PT-025. The background tiles are stubbed; everything else is real.
 test.describe('Farm map and movement history', () => {
+  // Seeded readings are up to five minutes old, the default freshness window, so positions would
+  // turn stale while a test ran. An hour holds them still: only the silent collars' are stale.
+  test.use({ environment: { Monitoring__LocationFreshnessMinutes: '60' } });
+
   test('draws markers and paddocks, and says which positions are stale or missing', async ({
     app,
     page,
@@ -92,7 +96,10 @@ test.describe('Farm map and movement history', () => {
     await expect(page.locator('main')).toContainText('Stale location.');
   });
 
-  test('keeps an animal’s history across a change of collar', async ({ app, page }) => {
+  test('keeps an animal’s history across a change of collar, in farm time (BR-004, BR-012)', async ({
+    app,
+    page,
+  }) => {
     // The first seeded animals were given another collar half an hour ago.
     const { Id: animal } = app.one<{ Id: number }>(
       "SELECT Id FROM Livestock WHERE Identifier = 'LV-0002'",
@@ -112,6 +119,8 @@ test.describe('Farm map and movement history', () => {
     for (const { DeviceIdentifier } of worn) {
       await expect(table).toContainText(DeviceIdentifier);
     }
+    // Stored in UTC and shown in the farm's zone, whatever the browser's own is.
+    await expect(table.locator('tbody td').first()).toContainText(/AE[DS]T/);
     await expect(table.locator('tbody tr')).toHaveCount(
       app.count('Telemetry WHERE LivestockId = ?', animal),
     );

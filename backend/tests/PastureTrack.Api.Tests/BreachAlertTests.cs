@@ -34,6 +34,36 @@ public sealed class BreachAlertTests : AlertFixture
     }
 
     [Fact]
+    [Trait("Rule", "BR-010")]
+    public async Task An_acknowledged_alert_is_still_active_and_blocks_a_second_one()
+    {
+        await ReportAsync(Outside);
+        var id = Assert.Single(await AlertsAsync()).Id;
+        Assert.Equal(HttpStatusCode.OK, (await AcknowledgeAsync(id)).StatusCode);
+
+        await ReportAsync(Outside - 0.001);
+
+        var alert = Assert.Single(await AlertsAsync());
+        Assert.NotNull(alert.AcknowledgedAt);
+        Assert.Null(alert.ResolvedAt);
+    }
+
+    [Fact]
+    [Trait("Rule", "BR-006")]
+    public async Task A_collar_that_falls_silent_keeps_its_breach_and_low_battery_alerts()
+    {
+        await ReportAsync(Outside, battery: 10);
+
+        Clock.Now = Clock.Now.AddMinutes(16);
+        Assert.True(await Monitor.CheckAsync(Token));
+
+        var active = await ActiveAsync();
+        Assert.Contains((AlertType.BoundaryBreach, A), active);
+        Assert.Contains((AlertType.LowBattery, ColA), active);
+        Assert.Contains((AlertType.Offline, ColA), active);
+    }
+
+    [Fact]
     public async Task A_batch_that_leaves_and_returns_records_the_whole_episode()
     {
         Clock.Now = Start.AddMinutes(3);
