@@ -61,7 +61,7 @@ An offline alert can therefore be up to one interval behind the collar status sh
 
 Saving thresholds judges every collar in the same transaction (AC-017.3), so stored alerts never disagree with stored settings. Stored readings are untouched. Saving the current values writes nothing.
 
-The two writes exist only in `Development` with `ReadOnly:Enabled` set to `false` (ADR 0008). Elsewhere they answer `404` or `405`, and `GET /api/v1/capabilities` reports `alertWrites` and `settingsWrites` as `false`.
+The two writes exist only in `Development` with `ReadOnly:Enabled` set to `false` (ADR 0008). Elsewhere they are refused with `403`, and `GET /api/v1/capabilities` reports `alertWrites` and `settingsWrites` as `false`.
 
 ## Concurrency
 

@@ -341,10 +341,9 @@ public sealed class PaddockCommandTests : PaddockFixture
     }
 
     [Theory]
-    [InlineData("Production", "false")]
     [InlineData("Production", "true")]
     [InlineData("Development", "true")]
-    public async Task AReadOnlyServerHasNoPaddockWrites(string environment, string readOnly)
+    public async Task AReadOnlyServerRefusesPaddockWrites(string environment, string readOnly)
     {
         await using var host = Host.WithWebHostBuilder(builder =>
             builder.UseEnvironment(environment).UseSetting("ReadOnly:Enabled", readOnly));
@@ -363,12 +362,12 @@ public sealed class PaddockCommandTests : PaddockFixture
             return response.StatusCode;
         }
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, await Send(HttpMethod.Post, "/api/v1/paddocks", Paddock("X", Square)));
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, await Send(HttpMethod.Put, $"/api/v1/paddocks/{South}", Paddock("X", Square, 0)));
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, await Send(HttpMethod.Delete, $"/api/v1/paddocks/{South}?version=0"));
-        Assert.Equal(HttpStatusCode.NotFound, await Send(HttpMethod.Post, "/api/v1/paddock-assignments", Moving(South, (Loose, null))));
-        Assert.Equal(HttpStatusCode.NotFound, await Send(HttpMethod.Post, "/api/v1/paddock-assignments/end", $$"""{"assignmentIds":[{{FirstInNorth}}]}"""));
-        Assert.Equal(HttpStatusCode.NotFound, await Send(HttpMethod.Post, $"/api/v1/paddock-assignments/{FirstInNorth}/end", "{}"));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Post, "/api/v1/paddocks", Paddock("X", Square)));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Put, $"/api/v1/paddocks/{South}", Paddock("X", Square, 0)));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Delete, $"/api/v1/paddocks/{South}?version=0"));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Post, "/api/v1/paddock-assignments", Moving(South, (Loose, null))));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Post, "/api/v1/paddock-assignments/end", $$"""{"assignmentIds":[{{FirstInNorth}}]}"""));
+        Assert.Equal(HttpStatusCode.Forbidden, await Send(HttpMethod.Post, $"/api/v1/paddock-assignments/{FirstInNorth}/end", "{}"));
         Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Get, "/api/v1/paddocks"));
         Assert.Equal(HttpStatusCode.OK, await Send(HttpMethod.Get, $"/api/v1/paddocks/{North}"));
         var capabilities = JsonDocument.Parse(

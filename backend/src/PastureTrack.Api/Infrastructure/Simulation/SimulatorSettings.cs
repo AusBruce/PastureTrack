@@ -10,6 +10,18 @@ public sealed class SimulatorSettings
     /// <summary>The interval used when a start does not name one.</summary>
     public int IntervalSeconds { get; set; } = 30;
 
+    /// <summary>
+    /// Starts reporting when the server starts. For a read-only demonstration, which nobody can
+    /// start by request; off otherwise.
+    /// </summary>
+    public bool AutoStart { get; set; }
+
+    /// <summary>
+    /// Stops the simulator once this many readings are stored, so that an unattended run cannot fill
+    /// the disk: nothing is ever deleted (Q6). Unset or 0, there is no limit.
+    /// </summary>
+    public long MaxStoredReadings { get; set; }
+
     /// <summary>Fixes the random choices, for repeatable runs. Unset, each run differs.</summary>
     public int? Seed { get; set; }
 }

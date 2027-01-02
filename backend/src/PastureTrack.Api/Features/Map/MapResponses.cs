@@ -61,6 +61,7 @@ public sealed record MapVertex(double Latitude, double Longitude);
 /// <param name="Tiles">The background map, or null when none is configured.</param>
 /// <param name="RefreshSeconds">How often an open map asks for positions again (proposed, Q9).</param>
 /// <param name="ReconcileSeconds">How often other open views read again, in case a notice was missed.</param>
-public sealed record ConfigResponse(MapTiles? Tiles, int RefreshSeconds, int ReconcileSeconds);
+/// <param name="ReadOnly">Nothing can be changed here; the interface says so (DA-001).</param>
+public sealed record ConfigResponse(MapTiles? Tiles, int RefreshSeconds, int ReconcileSeconds, bool ReadOnly);
 
 public sealed record MapTiles(string Url, string Attribution, string AttributionUrl, int MaxZoom);

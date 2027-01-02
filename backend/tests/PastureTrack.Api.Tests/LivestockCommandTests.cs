@@ -360,9 +360,9 @@ public sealed class LivestockCommandTests : LivestockApiFixture
     // Write access
 
     [Theory]
-    [InlineData("Production", "false")] // the setting alone cannot make it writable
-    [InlineData("Staging", "false")]
-    [InlineData("development-like", "false")]
+    [InlineData("Production", "true")] // the usual deployed setting
+    [InlineData("Staging", "")]
+    [InlineData("development-like", "")]
     [InlineData("Development", "true")] // nor can the environment alone (ADR 0008)
     [InlineData("Development", "")]
     [InlineData("Development", "no")]
@@ -385,8 +385,8 @@ public sealed class LivestockCommandTests : LivestockApiFixture
         var put = await client.PutAsJsonAsync(
             $"{Collection}/{animal.Id}", new { type = "Sheep", version = 0 }, Token);
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, post.StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, put.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, post.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, put.StatusCode);
         Assert.False((await CapabilitiesAsync(client)).LivestockWrites);
         context.ChangeTracker.Clear();
         var rows = await context.Livestock.ToListAsync(Token);

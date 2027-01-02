@@ -154,8 +154,8 @@ public sealed class LiveUpdateTests : AlertFixture
 
     [Theory]
     [InlineData("Development", "true")]
-    [InlineData("Production", "false")]
-    public async Task A_read_only_server_connects_clients_and_offers_no_alert_or_settings_writes(
+    [InlineData("Production", "true")] // the usual deployed setting
+    public async Task A_read_only_server_connects_clients_and_refuses_alert_and_settings_writes(
         string environment, string readOnly)
     {
         await ReportAsync(Outside);
@@ -175,10 +175,10 @@ public sealed class LiveUpdateTests : AlertFixture
         Assert.False(capabilities.GetProperty("alertWrites").GetBoolean());
         Assert.False(capabilities.GetProperty("settingsWrites").GetBoolean());
         using var acknowledged = await client.PostAsJsonAsync($"/api/v1/alerts/{id}/acknowledge", new { }, Token);
-        Assert.Equal(HttpStatusCode.NotFound, acknowledged.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, acknowledged.StatusCode);
         using var saved = await client.PutAsJsonAsync("/api/v1/settings/thresholds",
             new { lowBatteryPercent = 50, offlineMinutes = 15, version = 0 }, Token);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, saved.StatusCode);
         Assert.Null((await AlertsAsync())[0].AcknowledgedAt);
         using var read = await client.GetAsync(new Uri("/api/v1/alerts", UriKind.Relative), Token);
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);

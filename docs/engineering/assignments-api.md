@@ -4,7 +4,7 @@ Assigning, replacing and removing collars (PT-033, FR-022, BR-003, BR-004, BR-01
 
 ## Availability
 
-[History](#history) can always be read. The writes are allowed as the other writes are: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise they do not exist: `POST /api/v1/device-assignments` answers `405`, because the history shares its path, and `POST /{id}/end` answers `404`. `GET /api/v1/capabilities` reports `assignmentWrites`.
+[History](#history) can always be read. The writes are allowed as the other writes are: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise every change is refused with `403` ([read-only mode](../architecture/architecture-overview.md#read-only-enforcement-da-001)). `GET /api/v1/capabilities` reports `assignmentWrites`.
 
 ## Contract
 

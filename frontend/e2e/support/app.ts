@@ -34,6 +34,10 @@ function freePort(): Promise<number> {
   });
 }
 
+/** A process ended by a signal, as an unhandled .NET exception ends it, has no exit code. */
+const hasExited = (process: ChildProcess) =>
+  process.exitCode !== null || process.signalCode !== null;
+
 /**
  * The published application on a port of its own, over a database of its own in a temporary
  * directory. The developer's database is never opened: the path is always set here.
@@ -92,7 +96,7 @@ export class App {
 
     const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
-      if (server.exitCode !== null) {
+      if (hasExited(server)) {
         throw new Error(`The application stopped while starting:\n${this.log}`);
       }
       try {
@@ -110,7 +114,7 @@ export class App {
   async stop(): Promise<void> {
     const server = this.server;
     this.server = null;
-    if (server?.exitCode !== null) {
+    if (!server || hasExited(server)) {
       return;
     }
     const exited = new Promise((resolveExit) => server.once('exit', resolveExit));

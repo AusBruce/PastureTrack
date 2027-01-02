@@ -101,7 +101,7 @@ A newer recording replaces the position and so ends the marking. The silence is 
 
 ### Availability
 
-As for livestock: `POST` and `PUT` exist only in `Development` with `ReadOnly:Enabled` set to `false`, and otherwise answer `405` (see [livestock](livestock-api.md#availability)). `GET /api/v1/capabilities` reports `deviceWrites`, and the application offers a change only after a `true`.
+As for livestock: `POST` and `PUT` exist only in `Development` with `ReadOnly:Enabled` set to `false`, and are otherwise refused with `403` (see [livestock](livestock-api.md#availability)). `GET /api/v1/capabilities` reports `deviceWrites`, and the application offers a change only after a `true`.
 
 ### Contract
 

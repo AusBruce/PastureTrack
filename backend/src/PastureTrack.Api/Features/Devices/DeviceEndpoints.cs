@@ -74,7 +74,7 @@ public static class DeviceEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        // As for livestock: elsewhere the routes do not exist, so a write is a 405 (PT-035 will guard).
+        // As for livestock: a second line behind the read-only guard.
         if (WriteAccess.IsAllowed(
             routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
             routes.ServiceProvider.GetRequiredService<IConfiguration>()))

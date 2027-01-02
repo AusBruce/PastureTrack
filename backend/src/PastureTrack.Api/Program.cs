@@ -43,6 +43,8 @@ builder.Services.AddMovements();
 
 var app = builder.Build();
 
+WriteAccess.RefuseWritableOutsideDevelopment(app.Environment, app.Configuration);
+
 if (args is ["seed"])
 {
     return await SeedCommand.RunAsync(app);
@@ -50,6 +52,9 @@ if (args is ["seed"])
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Ahead of routing, so that a read-only server refuses a change before anything looks at it.
+app.UseReadOnlyGuard();
+app.UseRouting();
 
 if (app.Environment.IsDevelopment())
 {

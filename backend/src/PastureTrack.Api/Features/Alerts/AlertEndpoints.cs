@@ -26,7 +26,7 @@ public static class AlertEndpoints
             .WithSummary("Filter and page the alerts, newest first, resolved ones included")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        // Elsewhere the write does not exist (PT-035 will guard every unsafe method).
+        // Elsewhere the write does not exist: a second line behind the read-only guard.
         if (!WriteAccess.IsAllowed(
             routes.ServiceProvider.GetRequiredService<IHostEnvironment>(),
             routes.ServiceProvider.GetRequiredService<IConfiguration>()))

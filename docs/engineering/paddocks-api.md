@@ -4,7 +4,7 @@ Creating, changing and retiring paddocks (PT-018, FR-008, BR-009, BR-011) and mo
 
 ## Availability
 
-Paddocks can always be read. Changes are allowed as other changes are: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise the write routes do not exist: `POST`, `PUT` and `DELETE` on `/paddocks` answer `405`, and `/paddock-assignments` answers `404`. `GET /api/v1/capabilities` reports `paddockWrites`.
+Paddocks can always be read. Changes are allowed as other changes are: only in `Development` with `ReadOnly:Enabled` set to `false` (see [livestock](livestock-api.md#availability)). Otherwise every change is refused with `403` ([read-only mode](../architecture/architecture-overview.md#read-only-enforcement-da-001)). `GET /api/v1/capabilities` reports `paddockWrites`.
 
 ## Contract
 

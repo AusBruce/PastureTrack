@@ -348,13 +348,12 @@ public sealed class ArchiveTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("Production", "false")]
     [InlineData("Production", "true")]
-    [InlineData("Staging", "false")]
+    [InlineData("Staging", "")]
     [InlineData("Development", "true")]
     [InlineData("Development", "")]
     [InlineData("Development", "no")]
-    public async Task AReadOnlyServerHasNoArchiveRoute(string environment, string readOnly)
+    public async Task AReadOnlyServerRefusesToArchive(string environment, string readOnly)
     {
         var before = await EverythingAsync();
         using var host = _factory.WithWebHostBuilder(builder =>
@@ -367,7 +366,7 @@ public sealed class ArchiveTests : IAsyncLifetime
         using var response = await client.PostAsync($"/api/v1/livestock/{_animal}/archive",
             new StringContent("""{ "version": 0 }""", Encoding.UTF8, "application/json"), Token);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(before, await EverythingAsync());
     }
 

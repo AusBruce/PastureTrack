@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -13,6 +14,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map, skip } from 'rxjs';
+import { ConfigApi } from '../api/config-api';
 import { LiveUpdates } from '../core/live-updates';
 import { Sidebar } from './sidebar';
 import { TopToolbar } from './top-toolbar';
@@ -47,8 +49,25 @@ export class ApplicationShell {
     computation: () => false,
   });
 
+  private readonly config = inject(ConfigApi).resource();
+
+  /** Whether the server says it is a read-only demonstration (DA-001). */
+  protected readonly readOnly = computed(
+    () => this.config.hasValue() && this.config.value().readOnly,
+  );
+
   constructor() {
-    inject(LiveUpdates).connect();
+    const live = inject(LiveUpdates);
+    live.connect();
+    // A server that was unreachable at start-up is asked again.
+    live
+      .changes('records')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.config.error()) {
+          this.config.reload();
+        }
+      });
     this.compactLayout.pipe(skip(1), takeUntilDestroyed()).subscribe((compact) => {
       this.keepFocusVisible(compact);
     });

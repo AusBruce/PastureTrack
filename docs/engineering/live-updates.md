@@ -49,7 +49,7 @@ The map applies an announced position only if its `revision` is greater than the
 
 ## Read-only mode
 
-The hub works in read-only mode: it accepts no command. No request filter rejects unsafe methods yet (PT-035); when one does, it must exempt exactly `POST /hubs/monitoring/negotiate`, `POST /hubs/monitoring` and `DELETE /hubs/monitoring` (see the [overview](../architecture/architecture-overview.md#read-only-enforcement-da-001)).
+The hub works in read-only mode: it accepts no command. The read-only guard exempts exactly `POST /hubs/monitoring/negotiate`, `POST /hubs/monitoring` and `DELETE /hubs/monitoring` (see [read-only enforcement](../architecture/architecture-overview.md#read-only-enforcement-da-001)).
 
 The development server forwards `/hubs`, including WebSockets (`frontend/proxy.conf.json`).
 

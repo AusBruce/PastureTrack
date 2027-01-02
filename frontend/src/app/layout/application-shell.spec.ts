@@ -7,12 +7,12 @@ import { provideFakeBreakpoints } from '../testing/fake-breakpoints';
 import { ApplicationShell } from './application-shell';
 import { provideFakeApi } from '../testing/fake-api';
 
-async function setup({ compact = false } = {}) {
+async function setup({ compact = false, config = undefined as object | undefined } = {}) {
   const breakpoints = provideFakeBreakpoints(compact);
   TestBed.configureTestingModule({
     providers: [
       appConfig.providers,
-      provideFakeApi(),
+      provideFakeApi(config ? { '/api/v1/config': config } : {}),
       breakpoints.provider,
       // jsdom runs no CSS transitions, but Material takes animations to be on. A drawer older
       // than 200 ms would then wait for a "transitionend" that never comes.
@@ -74,6 +74,21 @@ describe('ApplicationShell', () => {
     expect(query('header').textContent).toContain('Willow Creek Farm');
     expect(query('nav').getAttribute('aria-label')).toBe('Primary');
     expect(query('main#main-content').textContent).toContain('Farm overview');
+  });
+
+  it('says so when the server is a read-only demonstration, and only then (DA-001)', async () => {
+    const writable = await setup();
+    expect(writable.element.querySelector('.demo-notice')).toBeNull();
+    TestBed.resetTestingModule();
+    document.body.replaceChildren();
+
+    const { query } = await setup({
+      config: { tiles: null, refreshSeconds: 10, reconcileSeconds: 30, readOnly: true },
+    });
+
+    const notice = query('aside[aria-label="About this demonstration"]');
+    expect(notice.textContent).toContain('Read-only demo');
+    expect(notice.textContent).toContain('All livestock and GPS data is simulated.');
   });
 
   it('lists the seven areas in order with their destinations', async () => {

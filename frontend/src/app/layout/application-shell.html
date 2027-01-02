@@ -27,6 +27,11 @@
       [navigationOpen]="drawerOpen()"
       (menuToggled)="toggleDrawer()"
     />
+    @if (readOnly()) {
+      <aside class="demo-notice" aria-label="About this demonstration">
+        <p><strong>Read-only demo</strong> · All livestock and GPS data is simulated.</p>
+      </aside>
+    }
     <main #main id="main-content" tabindex="-1">
       <router-outlet />
     </main>
