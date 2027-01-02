@@ -70,6 +70,7 @@ app.MapCapabilities();
 app.MapAlerts();
 app.MapFarmSettings();
 app.MapHub<MonitoringHub>(MonitoringHub.Path);
+app.MapWebApplication();
 
 // Locally, pending migrations are applied at start-up. Seeding is always explicit.
 if (app.Environment.IsDevelopment())
