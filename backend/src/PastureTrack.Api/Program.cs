@@ -21,7 +21,8 @@ builder.Services.AddApiProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseBusyHandler>();
 // A body that cannot be read is a 400 everywhere; by default Development throws instead.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseReadyCheck>("database", tags: [DatabaseReadyCheck.Tag]);
 builder.Services.AddOpenApi();
 builder.Services.AddPersistence();
 builder.Services.AddSignalR();
@@ -43,45 +44,67 @@ builder.Services.AddMovements();
 
 var app = builder.Build();
 
-WriteAccess.RefuseWritableOutsideDevelopment(app.Environment, app.Configuration);
-
-if (args is ["seed"])
+try
 {
-    return await SeedCommand.RunAsync(app);
+    WriteAccess.RefuseWritableOutsideDevelopment(app.Environment, app.Configuration);
+
+    if (args is ["seed"])
+    {
+        return await SeedCommand.RunAsync(app);
+    }
+
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
+    // Ahead of routing, so that a read-only server refuses a change before anything looks at it.
+    app.UseReadOnlyGuard();
+    app.UseRouting();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+    }
+
+    // Liveness only: it does not query the database.
+    app.MapHealthChecks("/health", new() { Predicate = _ => false });
+    app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains(DatabaseReadyCheck.Tag) });
+    app.MapDashboard();
+    app.MapLivestock();
+    app.MapDevices();
+    app.MapAssignments();
+    app.MapPaddocks();
+    app.MapFarmMap();
+    app.MapSimulator();
+    app.MapMovements();
+    app.MapCapabilities();
+    app.MapAlerts();
+    app.MapFarmSettings();
+    app.MapHub<MonitoringHub>(MonitoringHub.Path);
+    app.MapWebApplication();
+
+    app.LogStart();
+
+    // Locally, pending migrations are applied at start-up, and seeding is a separate command. A
+    // demonstration deployment asks for both: the schema brought up to date and, only if the database
+    // holds nothing, the simulated farm. Neither ever deletes or replaces data.
+    var initialiseDemo = app.Configuration.GetValue<bool>("Database:InitialiseDemo");
+    if (app.Environment.IsDevelopment() || initialiseDemo)
+    {
+        await app.MigrateDatabaseAsync();
+    }
+
+    if (initialiseDemo)
+    {
+        await app.SeedIfEmptyAsync();
+    }
+
+    await app.RunAsync();
+    return 0;
 }
-
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-// Ahead of routing, so that a read-only server refuses a change before anything looks at it.
-app.UseReadOnlyGuard();
-app.UseRouting();
-
-if (app.Environment.IsDevelopment())
+// As a container's first process, an unhandled exception would not end it: Linux ignores the
+// signal .NET raises for process 1, and a server that refused to start would stay up, serving nothing.
+catch (Exception exception) when (Environment.ProcessId == 1)
 {
-    app.MapOpenApi();
+    StartupLog.LogFailure(app.Logger, exception);
+    await app.DisposeAsync(); // flushes the log
+    return 1;
 }
-
-// Liveness only: it does not query the database.
-app.MapHealthChecks("/health");
-app.MapDashboard();
-app.MapLivestock();
-app.MapDevices();
-app.MapAssignments();
-app.MapPaddocks();
-app.MapFarmMap();
-app.MapSimulator();
-app.MapMovements();
-app.MapCapabilities();
-app.MapAlerts();
-app.MapFarmSettings();
-app.MapHub<MonitoringHub>(MonitoringHub.Path);
-app.MapWebApplication();
-
-// Locally, pending migrations are applied at start-up. Seeding is always explicit.
-if (app.Environment.IsDevelopment())
-{
-    await app.MigrateDatabaseAsync();
-}
-
-await app.RunAsync();
-return 0;

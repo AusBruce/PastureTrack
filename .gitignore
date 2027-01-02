@@ -37,3 +37,6 @@ appsettings.*.local.json
 
 # Local UI review screenshots
 /review/
+
+# Release archives built by scripts/release.sh
+/artifacts/

@@ -173,9 +173,9 @@ Implemented in PT-035 (`Infrastructure/ReadOnlyGuard.cs`, verified by `ReadOnlyT
 | Configuration | `appsettings` for non-secrets; user secrets or environment variables otherwise. No secrets are currently needed |
 | Input | Validated on client and server (NFR-008) |
 | Errors | No stack traces or internals outside development |
-| Abuse | Page size caps; rate limiting considered in PT-027 |
+| Abuse | Page size caps. Rate limiting was considered in PT-027 and left to the platform edge |
 | Authentication and roles (FR-018) | Deferred. Route groups are where policies would attach; no identity tables or placeholder users |
-| Demonstration hosting | Deferred to PT-027. Intended: one instance, database on local disk, reseeded at start. SQLite on App Service's network storage is reported to be unreliable; verify before choosing |
+| Demonstration hosting | One instance, database on local disk, nothing provisioned; see [release and deployment](../engineering/release.md) |
 
 ## Delivery and AI-assisted workflow
 

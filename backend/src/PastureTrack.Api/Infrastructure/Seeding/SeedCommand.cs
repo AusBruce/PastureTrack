@@ -42,6 +42,20 @@ public static partial class SeedCommand
         return 0;
     }
 
+    /// <summary>For a demonstration deployment: seeds a database that holds nothing, and no other.</summary>
+    public static async Task SeedIfEmptyAsync(this IHost host, CancellationToken cancellationToken = default)
+    {
+        using var scope = host.Services.CreateScope();
+        var seeder = ActivatorUtilities.CreateInstance<DemoDataSeeder>(scope.ServiceProvider);
+        if (await seeder.SeedAsync(cancellationToken))
+        {
+            LogInitialised(scope.ServiceProvider.GetRequiredService<ILogger<DemoDataSeeder>>());
+        }
+    }
+
+    [LoggerMessage(LogLevel.Information, "The database was empty and now holds the simulated demonstration farm.")]
+    private static partial void LogInitialised(ILogger logger);
+
     [LoggerMessage(LogLevel.Error, "Seeding is allowed only in the Development environment.")]
     private static partial void LogRefused(ILogger logger);
 

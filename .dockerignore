@@ -1,0 +1,19 @@
+# Only what the image is built from is sent to Docker.
+*
+!frontend/
+!backend/
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/playwright-report
+**/test-results
+**/bin
+**/obj
+**/App_Data*
+**/*.db
+**/*.db-*
+**/.env*
+**/*.local.json
+frontend/e2e
+backend/tests
