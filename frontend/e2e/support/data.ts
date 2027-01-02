@@ -33,3 +33,32 @@ export interface LivestockRecord {
   readonly identifier: string;
   readonly version: number;
 }
+
+export type Scenario = 'Normal' | 'BoundaryBreach' | 'LowBattery' | 'Offline';
+
+/** Plays a simulator scenario for one collar; all but Offline report at once. */
+export async function simulate(app: App, deviceIdentifier: string, scenario: Scenario) {
+  const answer = await app.request('POST', '/api/v1/simulator/scenarios', {
+    deviceIdentifier,
+    scenario,
+  });
+  if (answer.status !== 200) {
+    throw new Error(`Scenario ${scenario} answered ${answer.status.toString()}`);
+  }
+}
+
+export const openBreaches = (app: App, livestockId: number): number =>
+  app.count(
+    "Alerts WHERE LivestockId = ? AND Type = 'BoundaryBreach' AND ResolvedAt IS NULL",
+    livestockId,
+  );
+
+/** Each report walks the animal part of the way back, so report until it is home. */
+export async function returnInside(app: App, herded: Herded): Promise<void> {
+  for (let step = 0; step < 20 && openBreaches(app, herded.animal) > 0; step++) {
+    await simulate(app, herded.device, 'Normal');
+  }
+  if (openBreaches(app, herded.animal) > 0) {
+    throw new Error(`${herded.identifier} did not return inside its paddock.`);
+  }
+}
