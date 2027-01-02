@@ -138,3 +138,9 @@ mat-toolbar {
     display: none;
   }
 }
+
+@media (max-width: 359.98px) {
+  .simulated {
+    padding: var(--pt-space-1);
+  }
+}

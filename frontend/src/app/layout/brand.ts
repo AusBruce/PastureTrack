@@ -26,6 +26,17 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     .accent {
       color: var(--pt-accent);
     }
+    // The toolbar keeps one row on the narrowest phones (320px).
+    @media (max-width: 359.98px) {
+      :host {
+        gap: var(--pt-space-2);
+        font-size: 1rem;
+      }
+      svg {
+        width: 24px;
+        height: 24px;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
