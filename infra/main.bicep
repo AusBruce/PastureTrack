@@ -38,10 +38,8 @@ resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = {
   location: location
   tags: tags
   properties: {
-    // Log streaming still works; nothing is stored and nothing is charged for storage.
-    appLogsConfiguration: {
-      destination: 'none'
-    }
+    // No appLogsConfiguration, which means no log destination: log streaming still works, nothing is
+    // stored and nothing is charged for storage. Azure refuses the documented value 'none'.
     workloadProfiles: [
       {
         name: 'Consumption'
