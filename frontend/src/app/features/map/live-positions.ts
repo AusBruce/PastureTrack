@@ -56,7 +56,12 @@ export function mergeSnapshot(held: MapPositions | undefined, read: MapPositions
     ...read,
     items: read.items.map((animal) => {
       const ahead = newer.get(animal.id);
-      return ahead && ahead.revision > animal.revision ? ahead : animal;
+      if (!ahead || ahead.revision <= animal.revision) {
+        return animal;
+      }
+      // Only what an announcement carries: the name and collar are as just read.
+      const { latitude, longitude, recordedAt, isStale, collarStatus, revision } = ahead;
+      return { ...animal, latitude, longitude, recordedAt, isStale, collarStatus, revision };
     }),
   };
 }

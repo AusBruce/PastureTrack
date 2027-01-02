@@ -75,6 +75,18 @@ describe('announced positions', () => {
     expect(merged.items.map((a) => a.latitude)).toEqual([-36, -34]);
   });
 
+  it('overlay only the position on a snapshot with newer details of the animal', () => {
+    const held = snapshot([{ ...animal(1, 12, -36), name: 'Old', collarIdentifier: 'COL-1' }], 10);
+    const read = snapshot([{ ...animal(1, 11), name: 'New', collarIdentifier: 'COL-2' }], 11);
+
+    expect(mergeSnapshot(held, read).items[0]).toMatchObject({
+      name: 'New',
+      collarIdentifier: 'COL-2',
+      latitude: -36,
+      revision: 12,
+    });
+  });
+
   it('do not survive replaced data, or an animal leaving the map', () => {
     const held = snapshot([animal(1, 12, -36)], 10);
 

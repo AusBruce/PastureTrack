@@ -274,9 +274,10 @@ export class AlertsPage {
           this.pending.set(alert.id);
           this.problem.set('');
           this.notice.set('');
+          const sentWith = this.shown();
           return this.api.acknowledge(alert.id).pipe(
             tap((saved) => {
-              this.acknowledged(saved);
+              this.acknowledged(saved, sentWith);
             }),
             catchError((error: unknown) => {
               this.refused(error, alert);
@@ -290,20 +291,31 @@ export class AlertsPage {
       );
   }
 
-  private acknowledged(saved: Alert): void {
+  private shown(): AlertList | undefined {
+    return this.results.hasValue() ? this.results.value() : undefined;
+  }
+
+  /**
+   * The answer is put in the list only if that has not changed since the request was sent. A list
+   * read meanwhile may already say more, such as that the alert has since resolved, so it is read
+   * again instead.
+   */
+  private acknowledged(saved: Alert, sentWith: AlertList | undefined): void {
+    const list = this.shown();
+    const unchanged = !!list && list === sentWith && !this.results.isLoading();
+    const now = unchanged ? saved : (list?.items.find((item) => item.id === saved.id) ?? saved);
     this.notice.set(
       `Acknowledged the ${this.describe(saved)}.` +
-        (saved.status === 'Resolved' ? '' : ' It stays active until its condition clears.'),
+        (now.status === 'Resolved' ? '' : ' It stays active until its condition clears.'),
     );
-    if (this.results.hasValue()) {
-      const list = this.results.value();
+    if (unchanged) {
       this.results.set({
         ...list,
         items: list.items.map((item) => (item.id === saved.id ? saved : item)),
       });
     }
-    // Under this filter it no longer belongs in the list.
-    if (this.query().status === 'Open') {
+    // Under the Open filter it no longer belongs in the list.
+    if (!unchanged || this.query().status === 'Open') {
       this.results.reload();
     }
     this.focusAlert(this.query().status === 'Open' ? null : saved.id);

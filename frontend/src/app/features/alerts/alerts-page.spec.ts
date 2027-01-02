@@ -80,7 +80,11 @@ describe('AlertsPage', () => {
       await page.settle();
     };
     const posts = () => page.open('POST', '/api/v1/alerts/1/acknowledge');
-    return { ...page, hub, requests, rows, buttons, dialog, confirm, posts };
+    const advance = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      TestBed.tick();
+    };
+    return { ...page, hub, requests, rows, buttons, dialog, confirm, posts, advance };
   }
 
   it('AC-013.1 lists each alert with its type, subject, times and status', async () => {
@@ -181,6 +185,45 @@ describe('AlertsPage', () => {
 
     expect(element().querySelector('[role="alert"]')?.textContent).toContain(message);
     expect(requests()).toHaveLength(1);
+  });
+
+  it('keeps a resolution read while the acknowledgement was still being answered', async () => {
+    const { buttons, confirm, posts, requests, hub, advance, element } = await setup();
+    const acknowledgedAt = '2027-01-02T00:30:00Z';
+    TestBed.inject(LiveUpdates).connect();
+    await advance(300);
+    for (const pending of requests()) {
+      pending.flush(list());
+    }
+    await advance(0);
+    buttons()[0].click();
+    await advance(0);
+    await confirm();
+    const [post] = posts();
+
+    // It resolves, and the list says so before the acknowledgement's answer arrives.
+    const resolved = alert({
+      status: 'Resolved',
+      acknowledgedAt,
+      resolvedAt: '2027-01-02T00:31:00Z',
+    });
+    hub.send('alertsChanged');
+    await advance(300);
+    requests()[0].flush(list([resolved, ...ITEMS.slice(1)]));
+    await advance(0);
+
+    post.flush(alert({ status: 'Acknowledged', acknowledgedAt }));
+    await advance(0);
+    // What is shown is read again, not patched with the older answer.
+    requests().forEach((read) => {
+      read.flush(list([resolved, ...ITEMS.slice(1)]));
+    });
+    await advance(0);
+
+    const status = [...element().querySelectorAll('tbody tr:first-child td')].map(flat)[1];
+    expect(status).toBe('Resolved');
+    expect(flat(element())).toContain('Acknowledged the boundary breach for LV-0004.');
+    expect(flat(element())).not.toContain('LV-0004. It stays active');
   });
 
   it('offers no acknowledgement on a server that does not accept it', async () => {
