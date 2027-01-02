@@ -107,6 +107,7 @@ export class MapPage {
   /** Set while a refresh the user asked for is out, so that polling stays quiet. */
   protected readonly refreshing = signal(false);
   private readonly refreshRequests = new Subject<void>();
+  private readonly unknownAnnounced = new Subject<void>();
 
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly selectedId = computed(() => recordKey(this.queryParams().get('animal')));
@@ -208,8 +209,10 @@ export class MapPage {
 
     // A poll or a press while a request is out adds nothing. A change announced meanwhile may not be
     // in the answer on its way, so it is asked for once more.
-    const notices = this.live.changes('records').pipe(map(() => true));
-    merge(polls.pipe(map(() => false)), this.refreshRequests.pipe(map(() => false)), notices)
+    const announced = merge(this.live.changes('records'), this.unknownAnnounced).pipe(
+      map(() => true),
+    );
+    merge(polls.pipe(map(() => false)), this.refreshRequests.pipe(map(() => false)), announced)
       .pipe(
         filter(() => visible()),
         coalesce(
@@ -229,7 +232,7 @@ export class MapPage {
       const { positions, unknown } = applyPositions(held, pushed);
       this.positions.set(positions);
       if (unknown) {
-        this.refreshRequests.next();
+        this.unknownAnnounced.next();
       }
     });
   }

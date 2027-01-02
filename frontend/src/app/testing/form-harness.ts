@@ -2,6 +2,7 @@ import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import type { Provider } from '@angular/core';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { expect, vi } from 'vitest';
@@ -9,7 +10,12 @@ import { appConfig } from '../app.config';
 import { provideFakeBreakpoints } from './fake-breakpoints';
 
 /** A routed page with a form, and the requests it makes. Needs fake timers. */
-export async function openForm(routes: Routes, url: string, compact = false) {
+export async function openForm(
+  routes: Routes,
+  url: string,
+  compact = false,
+  providers: Provider[] = [],
+) {
   TestBed.configureTestingModule({
     providers: [
       appConfig.providers,
@@ -17,6 +23,7 @@ export async function openForm(routes: Routes, url: string, compact = false) {
       provideFakeBreakpoints(compact).provider,
       provideHttpClient(),
       provideHttpClientTesting(),
+      providers,
     ],
   });
   const harness = await RouterTestingHarness.create();
