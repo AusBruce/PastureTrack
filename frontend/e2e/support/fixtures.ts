@@ -58,7 +58,13 @@ export const test = base.extend<Fixtures>({
     if (testInfo.status !== testInfo.expectedStatus) {
       await testInfo.attach('application.log', { body: app.log, contentType: 'text/plain' });
     }
-    await app.dispose();
+    await app.stop();
+    try {
+      // Every journey also leaves the database it used sound.
+      expect(app.integrityProblems(), 'problems in the database').toEqual([]);
+    } finally {
+      await app.dispose();
+    }
   },
 
   baseURL: async ({ app }, provide) => {

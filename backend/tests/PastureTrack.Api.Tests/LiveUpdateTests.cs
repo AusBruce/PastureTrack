@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using PastureTrack.Api.Features.Telemetry;
 using PastureTrack.Api.Infrastructure.Live;
 using PastureTrack.Domain;
@@ -135,6 +136,32 @@ public sealed class LiveUpdateTests : AlertFixture
         Assert.Equal((1, 1), (result.Accepted, notifier.Calls)); // and it was not run again
         Assert.Single(await ReadingsAsync());
         Assert.Single(await AlertsAsync());
+    }
+
+    [Fact]
+    public async Task A_message_that_cannot_be_sent_is_logged_and_the_write_stands()
+    {
+        using var host = Host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<HubLifetimeManager<MonitoringHub>, UnreachableClients>()));
+        Clock.Now = Start.AddMinutes(1);
+
+        await host.Services.GetRequiredService<TelemetryIngestion>()
+            .IngestAsync([Reading("COL-A", Clock.Now, Outside)], Token);
+
+        Assert.Single(await ReadingsAsync());
+        var warnings = Logs.Entries
+            .Where(entry => entry.Level == LogLevel.Warning && entry.Message.StartsWith("Publishing ", StringComparison.Ordinal))
+            .Select(entry => entry.Message.Split(' ')[1])
+            .Order();
+        Assert.Equal(["alertsChanged", "devicesChanged", "positionsChanged"], warnings);
+    }
+
+    private sealed class UnreachableClients(ILogger<DefaultHubLifetimeManager<MonitoringHub>> logger)
+        : DefaultHubLifetimeManager<MonitoringHub>(logger)
+    {
+        public override Task SendAllAsync(
+            string methodName, object?[] args, CancellationToken cancellationToken = default) =>
+            Task.FromException(new IOException("The network is down."));
     }
 
     [Theory]

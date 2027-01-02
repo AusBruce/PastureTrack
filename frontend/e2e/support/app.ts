@@ -129,6 +129,32 @@ export class App {
     rmSync(this.directory, { recursive: true, force: true });
   }
 
+  /**
+   * What is wrong with the database itself, whatever was done to it: a damaged file, a broken
+   * reference, or two assignment periods that overlap, which no index can forbid.
+   */
+  integrityProblems(): string[] {
+    const overlaps = (table: string, subject: string) =>
+      this.count(
+        `${table} a JOIN ${table} b ON a.${subject} = b.${subject} AND a.Id < b.Id
+         WHERE (b.EndedAt IS NULL OR a.StartedAt < b.EndedAt)
+           AND (a.EndedAt IS NULL OR b.StartedAt < a.EndedAt)`,
+      ) > 0
+        ? [`Overlapping ${table} for one ${subject}`]
+        : [];
+    return [
+      ...this.query<{ integrity_check: string }>('PRAGMA integrity_check')
+        .map((row) => row.integrity_check)
+        .filter((result) => result !== 'ok'),
+      ...this.query('PRAGMA foreign_key_check').map(
+        (row) => `Broken reference: ${JSON.stringify(row)}`,
+      ),
+      ...overlaps('DeviceAssignments', 'DeviceId'),
+      ...overlaps('DeviceAssignments', 'LivestockId'),
+      ...overlaps('PaddockAssignments', 'LivestockId'),
+    ];
+  }
+
   /** What the database holds, read directly. */
   query<T>(sql: string, ...parameters: SQLInputValue[]): T[] {
     const database = new DatabaseSync(this.databasePath, { readOnly: true });

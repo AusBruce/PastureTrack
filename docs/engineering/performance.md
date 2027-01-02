@@ -85,13 +85,13 @@ Not repeated for this release: the offline check over all collars (3 ms) and lon
 
 | Part | Raw | Transfer (estimated) |
 | --- | --- | --- |
-| Initial JavaScript | 472.50 kB | 115.64 kB |
+| Initial JavaScript | 473.65 kB | 115.82 kB |
 | Initial styles | 13.84 kB | 2.91 kB |
-| **Initial total** (warning budget 500 kB) | **486.35 kB** | **118.55 kB** |
+| **Initial total** (warning budget 500 kB) | **487.49 kB** | **118.73 kB** |
 
-The largest lazy chunks are 160.18, 112.23, 56.12, 49.42, 42.50 and 36.55 kB (the map page). Pages load on demand.
+The release adds 1.14 kB to the 486.35 kB measured at its start, for the toolbar fix and the read-only banner; the timings above were taken before those two changes. The largest lazy chunks are 160.18, 112.23, 56.12, 49.42, 42.50 and 36.55 kB (the map page). Pages load on demand.
 
-The initial bundle is almost all framework: Angular core, router and common, and the Material and CDK parts the shell itself uses (button, sidenav, ripple, icon, toolbar, focus handling). Application code is about 25 kB of it. Reducing it would mean replacing parts of the shell, which is not worth doing with 13 kB of budget to spare.
+The initial bundle is almost all framework: Angular core, router and common, and the Material and CDK parts the shell itself uses (button, sidenav, ripple, icon, toolbar, focus handling). Application code is about 25 kB of it. Reducing it would mean replacing parts of the shell, which is not worth doing with 12 kB of budget to spare.
 
 ## Database growth
 

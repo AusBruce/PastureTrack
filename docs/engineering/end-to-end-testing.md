@@ -22,6 +22,7 @@ A failed test keeps a trace, a screenshot and the server's log in the report.
 - Intervals are shortened (offline check 5 s, reconciliation 10 s). Tests of the live connection lengthen reconciliation to ten minutes, so that only the hub or a reconnection can have updated a page.
 - Offline detection is driven by moving a collar's stored receipt time back, not by waiting.
 - **Map tiles are stubbed** with a grey square, and any request to another origin fails the test. Leaflet, the application and the API are real; the tile provider is not exercised.
+- After each test the database it used must pass SQLite's integrity and foreign key checks and hold no overlapping assignment periods.
 - Every test also fails on a server error, an uncaught page error or an unexpected console error.
 
 Locators use roles and labels. The few CSS selectors are for things that have no accessible role, such as map markers.
