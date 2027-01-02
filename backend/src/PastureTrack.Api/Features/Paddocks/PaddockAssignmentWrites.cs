@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using PastureTrack.Api.Features.Alerts;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Domain;
 
@@ -23,7 +26,8 @@ public sealed record PaddockAssignmentResult(
 /// Moves animals between paddocks, all of them or none. Each write holds the database's write lock
 /// from its first read to its commit (BR-005, BR-011).
 /// </summary>
-public sealed class PaddockAssignmentWrites(SqliteTransactionRunner transactions, TimeProvider clock)
+public sealed class PaddockAssignmentWrites(
+    SqliteTransactionRunner transactions, TimeProvider clock, IOptions<MonitoringSettings> settings)
 {
     /// <summary>
     /// An animal already in the paddock is left alone, whatever the caller expected: nothing is
@@ -121,6 +125,10 @@ public sealed class PaddockAssignmentWrites(SqliteTransactionRunner transactions
 
                 context.PaddockAssignments.AddRange(started);
                 await context.SaveChangesAsync(token);
+
+                // AC-009.5.
+                await BreachEvaluation.ReevaluateAsync(
+                    context, movingIds, at, settings.Value.LocationFreshness, token);
                 return new PaddockAssignmentResult(
                     PaddockAssignmentOutcome.Done,
                     Assigned: new([.. started.Select(PaddockAssignmentResponse.From)], unchanged));
@@ -174,7 +182,14 @@ public sealed class PaddockAssignmentWrites(SqliteTransactionRunner transactions
                     animal.RecordPaddockChange(revision);
                 }
 
-                await context.SaveChangesAsync(token);
+                // AC-009.5: with no paddock there is nothing to be outside, wherever the animal is.
+                var ledger = await AlertLedger.OpenAsync(context, livestockIds, [], token);
+                foreach (var id in livestockIds)
+                {
+                    ledger.Judge(AlertType.BoundaryBreach, id, false, at);
+                }
+
+                await ledger.SaveAsync(token);
                 return new PaddockAssignmentResult(
                     PaddockAssignmentOutcome.Done,
                     Ended: new([.. assignmentIds.Select(id => PaddockAssignmentResponse.From(found[id]))]));

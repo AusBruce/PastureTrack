@@ -462,7 +462,10 @@ public sealed partial class TelemetrySimulator : BackgroundService
                     : Math.Abs(p.Latitude - origin.Latitude) < 0.005 && Math.Abs(p.Longitude - origin.Longitude) < 0.005;
         }
 
-        var battery = Recharges(source.DeviceId, scenario) ? RechargedPercent : collar.Battery;
+        // Above whatever counts as low, so that the recharge is one.
+        var battery = Recharges(source.DeviceId, scenario)
+            ? Math.Max(RechargedPercent, Math.Min(100, lowBelow + 1))
+            : collar.Battery;
         if (scenario == SimulatorScenario.LowBattery)
         {
             battery = Math.Min(battery, Math.Max(0, lowBelow - 5));

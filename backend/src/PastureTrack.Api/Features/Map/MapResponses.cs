@@ -60,6 +60,7 @@ public sealed record MapVertex(double Latitude, double Longitude);
 /// <summary>What the application needs before it can draw a map.</summary>
 /// <param name="Tiles">The background map, or null when none is configured.</param>
 /// <param name="RefreshSeconds">How often an open map asks for positions again (proposed, Q9).</param>
-public sealed record ConfigResponse(MapTiles? Tiles, int RefreshSeconds);
+/// <param name="ReconcileSeconds">How often other open views read again, in case a notice was missed.</param>
+public sealed record ConfigResponse(MapTiles? Tiles, int RefreshSeconds, int ReconcileSeconds);
 
 public sealed record MapTiles(string Url, string Attribution, string AttributionUrl, int MaxZoom);

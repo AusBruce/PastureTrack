@@ -21,5 +21,7 @@ public static class ProblemTypes
     public const string PaddockRetired = "urn:pasturetrack:problem:paddock-retired";
     public const string PaddockOccupied = "urn:pasturetrack:problem:paddock-occupied";
     public const string PaddockAssignmentsRefused = "urn:pasturetrack:problem:paddock-assignments-refused";
+    public const string AlertNotFound = "urn:pasturetrack:problem:alert-not-found";
+    public const string AlertResolved = "urn:pasturetrack:problem:alert-resolved";
     public const string DatabaseBusy = "urn:pasturetrack:problem:database-busy";
 }

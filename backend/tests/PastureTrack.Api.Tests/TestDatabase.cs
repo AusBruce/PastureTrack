@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using PastureTrack.Api.Infrastructure.Monitoring;
 using PastureTrack.Api.Infrastructure.Persistence;
 using PastureTrack.Api.Infrastructure.Seeding;
 
@@ -70,8 +73,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     internal string DatabasePath => _database.FilePath;
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("Database:Path", _database.FilePath);
+        // The timed check would change a test's data behind its back, and share its clock's timers.
+        // Tests that are about the check run it themselves, or add it back.
+        builder.ConfigureTestServices(services => services.Remove(services.Single(
+            s => s.ServiceType == typeof(IHostedService) && s.ImplementationFactory is not null
+                && s.ImplementationFactory.Method.ReturnType == typeof(AlertMonitor))));
+    }
 
     protected override void Dispose(bool disposing)
     {

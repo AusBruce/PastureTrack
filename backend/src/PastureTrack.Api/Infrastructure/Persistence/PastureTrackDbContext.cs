@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PastureTrack.Api.Infrastructure.Live;
 using PastureTrack.Domain;
 
 namespace PastureTrack.Api.Infrastructure.Persistence;
@@ -21,6 +22,16 @@ public sealed class PastureTrackDbContext(DbContextOptions<PastureTrackDbContext
     public DbSet<Telemetry> Telemetry => Set<Telemetry>();
 
     public DbSet<Alert> Alerts => Set<Alert>();
+
+    /// <summary>What has been saved through this context that a live view might show.</summary>
+    public LiveChanges Changes { get; } = new();
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        Changes.Gather(ChangeTracker);
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();

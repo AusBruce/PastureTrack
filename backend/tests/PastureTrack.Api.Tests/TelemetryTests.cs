@@ -126,6 +126,8 @@ public abstract class TelemetryFixture : IAsyncLifetime
 
     internal long ColC { get; private set; }
 
+    internal WebApplicationFactory<Program> Host => _host;
+
     internal TelemetryIngestion Ingestion => _host.Services.GetRequiredService<TelemetryIngestion>();
 
     internal TelemetrySimulator Simulator => _host.Services.GetRequiredService<TelemetrySimulator>();
@@ -676,8 +678,11 @@ public sealed class TelemetrySimulatorTests : TelemetryFixture
 
         Assert.InRange((await CollarAsync(ColA)).LastBatteryPercent!.Value, 94.9, 95);
         Assert.Empty((await StateAsync()).Scenarios);
+        // One episode: raised by the low reading and resolved by the recharged one.
         await using var context = Context();
-        Assert.Empty(await context.Alerts.ToListAsync(Token)); // alerting is a later ticket
+        var alert = Assert.Single(await context.Alerts.ToListAsync(Token));
+        Assert.Equal((AlertType.LowBattery, (long?)ColA), (alert.Type, alert.DeviceId));
+        Assert.Equal((Start, Start.AddMinutes(1)), (alert.RaisedAt, alert.ResolvedAt));
     }
 
     /// <summary>One scenario request a minute after the last, then what the collar last reported.</summary>
