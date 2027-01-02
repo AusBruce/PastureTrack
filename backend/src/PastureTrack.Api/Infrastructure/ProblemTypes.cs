@@ -16,5 +16,10 @@ public static class ProblemTypes
     public const string AssignmentEnded = "urn:pasturetrack:problem:assignment-ended";
     public const string AssignmentTimeConflict = "urn:pasturetrack:problem:assignment-time-conflict";
     public const string ScenarioNotApplicable = "urn:pasturetrack:problem:scenario-not-applicable";
+    public const string DuplicateName = "urn:pasturetrack:problem:duplicate-name";
+    public const string PaddockNotFound = "urn:pasturetrack:problem:paddock-not-found";
+    public const string PaddockRetired = "urn:pasturetrack:problem:paddock-retired";
+    public const string PaddockOccupied = "urn:pasturetrack:problem:paddock-occupied";
+    public const string PaddockAssignmentsRefused = "urn:pasturetrack:problem:paddock-assignments-refused";
     public const string DatabaseBusy = "urn:pasturetrack:problem:database-busy";
 }

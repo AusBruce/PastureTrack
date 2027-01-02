@@ -23,6 +23,7 @@ const animal = (changes: Partial<LivestockListItem> = {}): LivestockListItem => 
   collarIdentifier: 'COL-1001',
   collarStatus: 'Online',
   activeAlertCount: 1,
+  paddockAssignmentId: null,
   ...changes,
 });
 
@@ -36,6 +37,7 @@ const BARE = animal({
   collarIdentifier: null,
   collarStatus: 'Unassigned',
   activeAlertCount: 0,
+  paddockAssignmentId: null,
 });
 
 const answer = (items = [animal(), BARE], totalCount = 520, page = 1): LivestockList => ({

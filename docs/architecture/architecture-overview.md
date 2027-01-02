@@ -30,7 +30,7 @@ Versions were checked on 29 December 2026 against the npm registry, NuGet, the .
 | RxJS | 7.8.x | Within Angular's supported range |
 | Vitest | 5.x | Accepted by `@angular/build` |
 | angular-eslint, typescript-eslint | 22.x, 8.x | typescript-eslint supports TypeScript below 6.1 |
-| Leaflet | **1.9.4** | 2.0 is still beta; the intended polygon editor requires 1.x |
+| Leaflet | **1.9.4** | 2.0 is still beta |
 | Playwright, axe | 1.66.x, 4.14.x | |
 | .NET, ASP.NET Core | 10 LTS | Supported to 14 November 2028 |
 | EF Core SQLite, MVC Testing | **10.0.x** | NuGet's latest is 11.x; do not use |
@@ -262,7 +262,6 @@ Sprint 2 seeds telemetry relative to seeding time, but the simulator arrives in 
 | Lint, dependency check and secret scanning tools | Chosen in PT-005: [code quality](../engineering/code-quality.md) |
 | Exact request and response contracts | Each feature ticket |
 | Simulator movement model and clock tolerance | PT-016 |
-| Polygon editor, its licence and accessibility | PT-018 |
 | Event payload details | PT-023 |
 | Hosting | PT-027 |
 

@@ -172,6 +172,7 @@
             <a matButton="filled" routerLink="/livestock" [queryParams]="{ paddockId: paddock.id }">
               List these animals
             </a>
+            <a matButton="outlined" [routerLink]="['/paddocks', paddock.id]">Paddock details</a>
           </div>
         } @else if (paddocks()) {
           <p>No paddock matches this address.</p>

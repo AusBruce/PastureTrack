@@ -1,0 +1,133 @@
+<form [formGroup]="form()" novalidate (submit)="$event.preventDefault(); submit()">
+  <mat-form-field class="name" subscriptSizing="dynamic">
+    <mat-label>Paddock name</mat-label>
+    <input matInput formControlName="name" autocomplete="off" [readonly]="submitting()" />
+    <mat-error>{{ nameMessage() }}</mat-error>
+  </mat-form-field>
+
+  <fieldset formArrayName="boundary" aria-describedby="boundary-help">
+    <legend>Boundary</legend>
+    <p id="boundary-help" class="help">
+      Give the corners in order around the paddock: type them below, or click the map to add them
+      and drag to move them. The last point joins back to the first.
+    </p>
+
+    @if (tilesFailed()) {
+      <p class="help">
+        The background map could not be loaded. The fields and the outline still work.
+      </p>
+    }
+    <div class="map">
+      <app-map-canvas
+        label="Boundary editor map. Click to add a point and drag a numbered point to move it. The numbered fields below do the same from the keyboard."
+        [tiles]="tiles()"
+        [areas]="areas()"
+        [draft]="draft()"
+        [draftInvalid]="!!shapeMessage()"
+        [draftSelected]="selected()"
+        [ready]="mapReady()"
+        (mapClicked)="place($event)"
+        (cornerMoved)="moveCorner($event)"
+        (cornerPicked)="selected.set($event)"
+        (tilesFailed)="tilesFailed.set($event)"
+      />
+    </div>
+
+    <div class="actions">
+      <button matButton="outlined" type="button" (click)="fit()">Fit map to points</button>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="submitting()"
+        disabledInteractive
+        (click)="clear()"
+      >
+        Clear points
+      </button>
+    </div>
+
+    <p class="pt-visually-hidden" role="status">{{ status() }}</p>
+    @if (shapeMessage(); as problem) {
+      <p class="shape-problem" tabindex="-1" role="alert">{{ problem }}</p>
+    }
+
+    <ol>
+      @for (row of rows(); track row.group; let index = $index) {
+        <li
+          [formGroupName]="index"
+          [attr.data-point]="index"
+          [class.selected]="index === selected()"
+        >
+          <fieldset (focusin)="selected.set(index)">
+            <legend>Point {{ index + 1 }}</legend>
+            <div class="pair">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Latitude</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  step="any"
+                  inputmode="text"
+                  formControlName="latitude"
+                  [readonly]="submitting()"
+                />
+                <mat-error>{{ row.latitude }}</mat-error>
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>Longitude</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  step="any"
+                  inputmode="text"
+                  formControlName="longitude"
+                  [readonly]="submitting()"
+                />
+                <mat-error>{{ row.longitude }}</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="row-actions">
+              <button
+                matButton="text"
+                type="button"
+                [attr.aria-label]="'Insert after point ' + (index + 1)"
+                [disabled]="submitting() || rows().length >= maxPoints"
+                disabledInteractive
+                (click)="insertAfter(index)"
+              >
+                Insert after
+              </button>
+              <button
+                matButton="text"
+                type="button"
+                [attr.aria-label]="'Remove point ' + (index + 1)"
+                [disabled]="submitting()"
+                disabledInteractive
+                (click)="remove(index)"
+              >
+                Remove
+              </button>
+            </div>
+          </fieldset>
+        </li>
+      }
+    </ol>
+    <button
+      matButton="outlined"
+      type="button"
+      class="add"
+      [disabled]="submitting() || rows().length >= maxPoints"
+      disabledInteractive
+      (click)="add()"
+    >
+      Add point
+    </button>
+  </fieldset>
+
+  <div class="actions submit">
+    <button matButton="filled" type="submit" [disabled]="submitting()" disabledInteractive>
+      {{ submitting() ? 'Saving…' : submitLabel() }}
+    </button>
+    <a matButton="outlined" [routerLink]="cancelLink()" [queryParams]="cancelParams()">Cancel</a>
+  </div>
+</form>

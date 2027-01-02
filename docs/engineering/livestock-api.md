@@ -31,7 +31,8 @@ Names of values ignore case and a blank parameter is the same as none. Anything 
       "paddockName": "North Ridge",
       "collarIdentifier": "COL-1001",
       "collarStatus": "Online",
-      "activeAlertCount": 0
+      "activeAlertCount": 0,
+      "paddockAssignmentId": 1
     }
   ],
   "page": 1,
@@ -42,7 +43,7 @@ Names of values ignore case and a blank parameter is the same as none. Anything 
 
 `totalCount` counts every match, not just the page. A page past the end has no items and the same `totalCount`.
 
-`GET /api/v1/paddocks` returns `[{ "id", "name" }]` ordered by name, for the paddock filter.
+`GET /api/v1/paddocks` returns the active paddocks ordered by name, each with `id`, `name` and `assignedAnimals`, for the paddock filter (see [paddocks](paddocks-api.md)).
 
 ## Rules
 
@@ -84,7 +85,7 @@ Tests: `LivestockListTests.cs`, `livestock-query.spec.ts`, `livestock-page.spec.
   "archivedAt": null,
   "version": 0,
   "timeZone": "Australia/Melbourne",
-  "paddock": { "id": 4, "name": "North Ridge" },
+  "paddock": { "id": 4, "name": "North Ridge", "assignmentId": 1 },
   "collar": {
     "id": 1,
     "identifier": "COL-1001",

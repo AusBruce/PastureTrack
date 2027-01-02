@@ -16,7 +16,7 @@ const animal = (changes: Partial<LivestockDetail> = {}): LivestockDetail => ({
   archivedAt: null,
   version: 3,
   timeZone: 'Australia/Melbourne',
-  paddock: { id: 4, name: 'North' },
+  paddock: { id: 4, name: 'North', assignmentId: 41 },
   collar: {
     id: 7,
     identifier: 'COL-1001',

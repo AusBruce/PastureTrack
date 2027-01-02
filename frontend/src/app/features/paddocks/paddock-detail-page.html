@@ -1,0 +1,154 @@
+<a class="back" routerLink="/paddocks"><span aria-hidden="true">←</span> Back to paddocks</a>
+
+<app-page-header [heading]="heading()" description="Boundary and assigned animals." />
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@switch (view()) {
+  @case ('loading') {
+    <p class="panel" aria-hidden="true">Loading the paddock…</p>
+  }
+  @case ('not-found') {
+    <div class="panel">
+      <p role="alert">This paddock could not be found. The address may be wrong or out of date.</p>
+      <a matButton="filled" routerLink="/paddocks">Return to the paddocks</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p role="alert">
+        The paddock could not be loaded. Check the connection and retry.
+        @if (problem()?.kind === 'unknown') {
+          The server did not confirm the retirement, so it may already have been retired.
+        }
+      </p>
+      <button matButton="filled" type="button" (click)="resource.reload()">Retry</button>
+    </div>
+  }
+  @case ('paddock') {
+    @if (paddock(); as paddock) {
+      @if (notice) {
+        <p class="panel saved">{{ notice }}</p>
+      }
+      @if (paddock.retiredAt) {
+        <p class="panel">
+          This paddock has been retired. It is not in the paddock list or on the farm map, and no
+          animal can be assigned to it. Its history is kept.
+        </p>
+      }
+
+      @if (problem(); as problem) {
+        <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+          @switch (problem.kind) {
+            @case ('occupied') {
+              @if (problem.kind === 'occupied') {
+                <p>
+                  <strong>
+                    {{ problem.assignedAnimals }}
+                    {{ problem.assignedAnimals === 1 ? 'animal is' : 'animals are' }} assigned to
+                    this paddock.
+                  </strong>
+                  Move or unassign them before retiring it. Nothing was changed.
+                </p>
+                <p>
+                  <a routerLink="/paddocks/assign" [queryParams]="{ current: paddock.id }">
+                    Move or unassign these animals
+                  </a>
+                </p>
+              }
+            }
+            @case ('version-conflict') {
+              <p>
+                Someone else changed this paddock, so it was not retired. It is shown as it is now.
+              </p>
+            }
+            @case ('busy') {
+              <p>The system is busy. Nothing was changed. Try again.</p>
+            }
+            @case ('unavailable') {
+              <p>Retiring paddocks is not available on this server. Nothing was changed.</p>
+            }
+            @case ('unknown') {
+              <p>
+                The server did not confirm the change, so the paddock may already have been retired.
+                It has been read again; check before trying once more.
+              </p>
+            }
+            @default {
+              <p>The server could not accept this. Nothing was changed.</p>
+            }
+          }
+        </div>
+      }
+
+      @if (writable()) {
+        <div class="actions">
+          <a matButton="outlined" [routerLink]="['/paddocks', paddock.id, 'edit']">Edit paddock</a>
+          <a matButton="outlined" routerLink="/paddocks/assign" [queryParams]="{ to: paddock.id }">
+            Assign animals here
+          </a>
+          <button
+            matButton="outlined"
+            type="button"
+            aria-haspopup="dialog"
+            [disabled]="retiring()"
+            disabledInteractive
+            (click)="retire()"
+          >
+            {{ retiring() ? 'Retiring…' : 'Retire paddock' }}
+          </button>
+        </div>
+      }
+
+      <div class="panel">
+        <h2>Assigned animals</h2>
+        <p>
+          {{ paddock.assignedAnimals }}
+          {{ paddock.assignedAnimals === 1 ? 'animal' : 'animals' }} assigned. Assignment says where
+          an animal is expected to be, not where its collar last placed it.
+        </p>
+        @if (paddock.assignedAnimals > 0) {
+          <p>
+            <a routerLink="/livestock" [queryParams]="{ paddockId: paddock.id }">
+              List these animals
+            </a>
+          </p>
+        }
+      </div>
+
+      <div class="map">
+        <app-map-canvas
+          [label]="'Boundary of ' + paddock.name + '. Its corners are listed below.'"
+          [tiles]="tiles()"
+          [areas]="areas()"
+        />
+      </div>
+
+      <div class="panel">
+        <h2 id="corners-heading">Boundary points</h2>
+        @if (paddock.boundary; as corners) {
+          <table aria-labelledby="corners-heading">
+            <thead>
+              <tr>
+                <th scope="col">Point</th>
+                <th scope="col">Latitude</th>
+                <th scope="col">Longitude</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (corner of corners; track $index) {
+                <tr>
+                  <th scope="row">{{ $index + 1 }}</th>
+                  <td>{{ corner.latitude | number: '1.6-6' }}</td>
+                  <td>{{ corner.longitude | number: '1.6-6' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p>The stored boundary cannot be read. Edit the paddock to draw it again.</p>
+        }
+      </div>
+    }
+  }
+}

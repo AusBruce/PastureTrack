@@ -45,6 +45,7 @@ public sealed class GetLivestockHandler(
                 farm.OfflineMinutes,
                 PaddockId = (long?)paddock.Id,
                 PaddockName = paddock.Name,
+                PaddockAssignmentId = (long?)placed.Id,
                 DeviceId = (long?)device.Id,
                 device.DeviceIdentifier,
                 device.Label,
@@ -102,7 +103,7 @@ public sealed class GetLivestockHandler(
             animal.ArchivedAt,
             animal.Version,
             animal.TimeZoneId,
-            animal.PaddockId is { } paddockId ? new LivestockPaddock(paddockId, animal.PaddockName!) : null,
+            animal.PaddockId is { } paddockId ? new LivestockPaddock(paddockId, animal.PaddockName!, animal.PaddockAssignmentId!.Value) : null,
             animal.DeviceId is { } deviceId
                 ? new LivestockCollar(
                     deviceId,

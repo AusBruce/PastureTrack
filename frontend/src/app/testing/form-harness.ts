@@ -65,6 +65,14 @@ export async function openForm(routes: Routes, url: string, compact = false) {
     find,
     /** The routed component, to call a handler without going through its button. */
     component: (): unknown => harness.routeDebugElement?.componentInstance,
+    /** The routed component's element tree, to reach a child such as the map. */
+    debug: () => {
+      const routed = harness.routeDebugElement;
+      if (!routed) {
+        throw new Error('Nothing is rendered');
+      }
+      return routed;
+    },
     settle,
     open,
     one,

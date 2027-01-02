@@ -24,6 +24,7 @@ const answer: HttpInterceptorFn = (request) => {
       deviceWrites: true,
       assignmentWrites: true,
       simulatorControl: false,
+      paddockWrites: true,
     },
     '/api/v1/dashboard': SUMMARY,
     '/api/v1/config': { tiles: null, refreshSeconds: 10 },

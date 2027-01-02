@@ -25,6 +25,7 @@ builder.Services.AddDashboard();
 builder.Services.AddLivestock();
 builder.Services.AddDevices();
 builder.Services.AddAssignments();
+builder.Services.AddPaddocks();
 builder.Services.AddMonitoringSettings();
 builder.Services.AddMap();
 builder.Services.AddSimulator();

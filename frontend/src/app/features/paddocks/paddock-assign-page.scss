@@ -1,0 +1,92 @@
+.wide {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.columns {
+  display: grid;
+  gap: var(--pt-space-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.filters {
+  display: grid;
+  gap: var(--pt-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin-bottom: var(--pt-space-3);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel p + ul:not(.animals, .chosen) {
+  margin-bottom: var(--pt-space-3);
+  padding-left: var(--pt-space-5);
+  list-style: disc;
+}
+
+// One tap target for each animal, as wide as the list.
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(5rem, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: var(--pt-space-3);
+  min-height: 2.75rem;
+  padding: var(--pt-space-1) 0;
+  border-bottom: 1px solid var(--pt-border);
+  cursor: pointer;
+
+  input {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  &.all {
+    grid-template-columns: auto 1fr;
+    font-weight: 600;
+  }
+}
+
+.id {
+  font-weight: 600;
+}
+
+.animal-name,
+.where,
+.hint {
+  color: var(--pt-text-secondary);
+}
+
+.chosen {
+  max-height: 22rem;
+  overflow: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pt-space-2);
+    border-bottom: 1px solid var(--pt-border);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .row:not(.all) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--pt-space-3);
+
+    input {
+      grid-row: span 3;
+    }
+  }
+}

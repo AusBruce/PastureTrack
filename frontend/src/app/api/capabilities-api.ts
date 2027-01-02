@@ -7,6 +7,7 @@ export interface Capabilities {
   readonly deviceWrites: boolean;
   readonly assignmentWrites: boolean;
   readonly simulatorControl: boolean;
+  readonly paddockWrites: boolean;
 }
 
 /** Only a clear "yes" from the server counts; how this application was built says nothing. */
@@ -28,6 +29,11 @@ export const canManageAssignments = (
 export const canControlSimulator = (
   capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
 ): boolean => capabilities.hasValue() && capabilities.value().simulatorControl === true;
+
+/** Creating, editing and retiring paddocks, and moving animals between them. */
+export const canManagePaddocks = (
+  capabilities: HttpResourceRef<Partial<Capabilities> | undefined>,
+): boolean => capabilities.hasValue() && capabilities.value().paddockWrites === true;
 
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesApi {

@@ -22,7 +22,7 @@ const animal = (changes: Partial<LivestockDetail> = {}): LivestockDetail => ({
   archivedAt: null,
   version: 0,
   timeZone: 'Australia/Melbourne',
-  paddock: { id: 3, name: 'North Ridge' },
+  paddock: { id: 3, name: 'North Ridge', assignmentId: 31 },
   collar: {
     id: 7,
     identifier: 'COL-1001',
@@ -391,6 +391,7 @@ describe('LivestockDetailPage', () => {
                 collarIdentifier: 'COL-1001',
                 collarStatus: 'Online',
                 activeAlertCount: 1,
+                paddockAssignmentId: null,
               },
             ],
             page: 2,
@@ -463,6 +464,48 @@ describe('LivestockDetailPage', () => {
       await answerCapabilities(page, true);
 
       expect(page.link('Edit animal')).toBeUndefined();
+    });
+  });
+
+  describe('moving between paddocks', () => {
+    const answerCapabilities = async (
+      { http, settle }: Awaited<ReturnType<typeof setup>>,
+      paddockWrites: boolean,
+    ) => {
+      http.expectOne('/api/v1/capabilities').flush({ paddockWrites });
+      await settle();
+    };
+
+    it('AC-009.2: offers to change the paddock, carrying the animal and the list query', async () => {
+      const page = await setup(`/livestock/1?${LIST_QUERY}`);
+      await page.respond();
+
+      await answerCapabilities(page, true);
+
+      expect(page.link('Change paddock')?.getAttribute('href')).toBe(
+        `/paddocks/assign?${LIST_QUERY}&animal=1`,
+      );
+    });
+
+    it('offers to assign one to an animal that has none', async () => {
+      const page = await setup();
+      await page.respond(animal({ paddock: null }));
+
+      await answerCapabilities(page, true);
+
+      expect(page.link('Assign a paddock')).toBeDefined();
+    });
+
+    it.each([
+      ['a read-only server', {}, false],
+      ['an archived animal', { archivedAt: '2027-01-01T00:00:00Z' }, true],
+    ])('offers nothing for %s', async (_, changes, writes) => {
+      const page = await setup();
+      await page.respond(animal(changes));
+
+      await answerCapabilities(page, writes);
+
+      expect(page.link('Change paddock')).toBeUndefined();
     });
   });
 });

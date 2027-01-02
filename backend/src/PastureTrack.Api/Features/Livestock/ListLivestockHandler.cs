@@ -56,7 +56,8 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
             x.Row.CollarIdentifier,
             CollarConnectivity.StatusOf(
                 x.Row.CollarIdentifier is not null, x.Row.LastReceivedAt, x.Row.AssignedAt, cutoff),
-            x.Alerts)).ToList();
+            x.Alerts,
+            x.Row.PaddockAssignmentId)).ToList();
 
         return new LivestockListResponse(items, query.Page, query.PageSize, total);
     }
@@ -110,6 +111,7 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
                 Type = animal.Type,
                 PaddockId = (long?)paddock.Id,
                 PaddockName = paddock.Name,
+                PaddockAssignmentId = (long?)placed.Id,
                 CollarIdentifier = device.DeviceIdentifier,
                 AssignedAt = (DateTime?)worn.StartedAt,
                 LastReceivedAt = device.LastReceivedAt,
@@ -148,6 +150,8 @@ public sealed class ListLivestockHandler(PastureTrackDbContext context, TimeProv
         public long? PaddockId { get; init; }
 
         public string? PaddockName { get; init; }
+
+        public long? PaddockAssignmentId { get; init; }
 
         public string? CollarIdentifier { get; init; }
 

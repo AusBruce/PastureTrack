@@ -120,6 +120,9 @@ public sealed class Livestock
         return true;
     }
 
+    /// <summary>Stamps a change of paddock for live views. The animal has not moved.</summary>
+    public void RecordPaddockChange(long liveRevision) => LiveRevision = liveRevision;
+
     /// <summary>
     /// A collar was put on or taken off. A held location no longer says where the animal is now
     /// (BR-013), and what is shown about the animal has changed either way.

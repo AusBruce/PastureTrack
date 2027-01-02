@@ -382,7 +382,8 @@ public sealed partial class TelemetrySimulator : BackgroundService
         var context = scope.ServiceProvider.GetRequiredService<PastureTrackDbContext>();
         await using var snapshot = await context.BeginReadSnapshotAsync(cancellationToken);
 
-        var paddocks = (await context.Paddocks.OrderBy(p => p.Id)
+        // A retired paddock is no longer part of the farm.
+        var paddocks = (await context.Paddocks.Where(p => p.RetiredAt == null).OrderBy(p => p.Id)
                 .Select(p => new { p.Id, p.BoundaryJson })
                 .ToListAsync(cancellationToken))
             .Select(p => (p.Id, Boundary: Paddock.TryReadBoundary(p.BoundaryJson)))

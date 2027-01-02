@@ -1,0 +1,58 @@
+<app-page-header heading="Paddocks" description="Grazing areas and the animals assigned to them." />
+
+<p class="pt-visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (notice) {
+  <p class="panel saved">{{ notice }}</p>
+}
+
+<div class="actions">
+  @if (writable()) {
+    <a matButton="filled" routerLink="/paddocks/new">New paddock</a>
+    <a matButton="outlined" routerLink="/paddocks/assign">Assign animals</a>
+  }
+</div>
+
+@if (paddocks(); as paddocks) {
+  @if (paddocks.length) {
+    @if (tilesFailed()) {
+      <p class="panel">The background map could not be loaded. The outlines and list still work.</p>
+    }
+    <div class="map">
+      <app-map-canvas
+        label="Map of the paddocks. The same paddocks are listed below."
+        [tiles]="tiles()"
+        [areas]="areas()"
+        (areaPicked)="open($event)"
+        (tilesFailed)="tilesFailed.set($event)"
+      />
+    </div>
+    <ul class="list" aria-label="Paddocks">
+      @for (paddock of paddocks; track paddock.id) {
+        <li>
+          <div class="panel">
+            <h2>
+              <a [routerLink]="['/paddocks', paddock.id]">{{ paddock.name }}</a>
+            </h2>
+            <p>
+              {{ paddock.assignedAnimals }}
+              {{ paddock.assignedAnimals === 1 ? 'animal' : 'animals' }} assigned
+              @if (!paddock.boundary) {
+                · boundary unavailable
+              }
+            </p>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-empty-state heading="No paddocks" icon="paddocks" message="No paddocks are in use yet." />
+  }
+} @else if (resource.error()) {
+  <div class="panel">
+    <p role="alert">The paddocks could not be loaded. Check the connection and retry.</p>
+    <button matButton="filled" type="button" (click)="resource.reload()">Retry</button>
+  </div>
+} @else {
+  <p class="panel" aria-hidden="true">Loading paddocks…</p>
+}

@@ -31,8 +31,15 @@ internal static class Movement
         return inside;
     }
 
-    public static GeoCoordinate Centre(IReadOnlyList<GeoCoordinate> polygon) =>
-        new(polygon.Average(p => p.Latitude), polygon.Average(p => p.Longitude));
+    /// <summary>
+    /// The average of the corners, or for a shape that does not hold it, such as an L, another point
+    /// inside.
+    /// </summary>
+    public static GeoCoordinate Centre(IReadOnlyList<GeoCoordinate> polygon)
+    {
+        var average = new GeoCoordinate(polygon.Average(p => p.Latitude), polygon.Average(p => p.Longitude));
+        return Contains(polygon, average) ? average : PaddockBoundary.InteriorPoint(polygon);
+    }
 
     /// <summary>A point near the centre, spread over the middle of the polygon.</summary>
     public static GeoCoordinate SomewhereIn(IReadOnlyList<GeoCoordinate> polygon, Random random)
@@ -40,9 +47,11 @@ internal static class Movement
         var centre = Centre(polygon);
         var corner = polygon[random.Next(polygon.Count)];
         var towards = random.NextDouble() * 0.7;
-        return new GeoCoordinate(
+        var somewhere = new GeoCoordinate(
             centre.Latitude + ((corner.Latitude - centre.Latitude) * towards),
             centre.Longitude + ((corner.Longitude - centre.Longitude) * towards));
+        // The way to a corner can leave a concave shape.
+        return Contains(polygon, somewhere) ? somewhere : centre;
     }
 
     /// <summary>A point certainly outside: just north of the polygon's northernmost vertex.</summary>

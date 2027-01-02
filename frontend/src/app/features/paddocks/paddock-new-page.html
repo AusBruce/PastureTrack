@@ -1,0 +1,64 @@
+<a class="back" routerLink="/paddocks"><span aria-hidden="true">←</span> Back to paddocks</a>
+
+<app-page-header heading="New paddock" description="Name a grazing area and draw its boundary." />
+
+@switch (view()) {
+  @case ('loading') {
+    <p class="panel" role="status">Loading…</p>
+  }
+  @case ('unavailable') {
+    <p class="panel" role="status">
+      Creating paddocks is not available on this server. Paddocks can be viewed but not changed.
+    </p>
+  }
+  @case ('error') {
+    <div class="panel">
+      <p role="alert">This page could not be loaded. Check the connection.</p>
+      <button matButton="filled" type="button" (click)="capabilities.reload()">Retry</button>
+    </div>
+  }
+  @case ('form') {
+    @if (problem(); as problem) {
+      <div #problemPanel class="panel problem" tabindex="-1" role="alert">
+        @switch (problem) {
+          @case ('invalid') {
+            <p>Nothing was saved. Correct what is marked below.</p>
+          }
+          @case ('duplicate') {
+            <p>
+              Nothing was saved: the name is taken. If an earlier attempt of yours went unanswered,
+              it may have been that one. <a routerLink="/paddocks">Check the paddocks</a>.
+            </p>
+          }
+          @case ('busy') {
+            <p>The system is busy. Nothing was saved. Try again.</p>
+          }
+          @case ('unavailable') {
+            <p>Creating paddocks is not available on this server. Nothing was saved.</p>
+          }
+          @case ('unknown') {
+            <p>
+              The server did not confirm the change, so the paddock may already have been created.
+              Your entries are kept. Check the paddocks before trying again.
+            </p>
+          }
+          @default {
+            <p>The server could not accept this. Nothing was saved.</p>
+          }
+        }
+      </div>
+    }
+    <div class="panel">
+      <app-paddock-editor
+        [form]="form"
+        submitLabel="Create paddock"
+        [submitting]="submitting()"
+        [cancelLink]="['/paddocks']"
+        [areas]="areas()"
+        [tiles]="tiles()"
+        [mapReady]="mapReady()"
+        (submitted)="submit()"
+      />
+    </div>
+  }
+}

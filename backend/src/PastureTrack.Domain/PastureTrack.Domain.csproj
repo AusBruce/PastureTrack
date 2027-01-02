@@ -1,5 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk"><!-- Business rules live here. No ASP.NET Core, EF Core or SignalR references. -->
 
-  <!-- Business rules live here. No ASP.NET Core, EF Core or SignalR references. -->
 
+  <ItemGroup>
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+  </ItemGroup>
 </Project>

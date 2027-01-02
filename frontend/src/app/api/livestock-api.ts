@@ -43,6 +43,8 @@ export interface LivestockListItem {
   readonly collarStatus: CollarStatus;
   /** Unresolved alerts about the animal itself, not about its collar. */
   readonly activeAlertCount: number;
+  /** Sent back to move this animal or take it out, so that a stale request is refused. */
+  readonly paddockAssignmentId: number | null;
 }
 
 export interface LivestockList {
@@ -65,7 +67,12 @@ export interface LivestockDetail {
   readonly version: number;
   /** The farm's IANA timezone. */
   readonly timeZone: string;
-  readonly paddock: { readonly id: number; readonly name: string } | null;
+  readonly paddock: {
+    readonly id: number;
+    readonly name: string;
+    /** The current assignment. */
+    readonly assignmentId: number;
+  } | null;
   readonly collar: {
     readonly id: number;
     readonly identifier: string;

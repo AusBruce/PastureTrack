@@ -15,6 +15,7 @@ public sealed record LivestockListResponse(
 /// <param name="CollarIdentifier">The collar worn now, or null.</param>
 /// <param name="CollarStatus">State of that collar (BR-007, A7).</param>
 /// <param name="ActiveAlertCount">Unresolved alerts about the animal itself, not about its collar.</param>
+/// <param name="PaddockAssignmentId">The current paddock assignment, or null. Sent back to move the animal.</param>
 public sealed record LivestockListItem(
     long Id,
     string Identifier,
@@ -24,7 +25,8 @@ public sealed record LivestockListItem(
     string? PaddockName,
     string? CollarIdentifier,
     CollarStatus CollarStatus,
-    int ActiveAlertCount);
+    int ActiveAlertCount,
+    long? PaddockAssignmentId);
 
 [JsonConverter(typeof(JsonStringEnumConverter<CollarStatus>))]
 public enum CollarStatus
