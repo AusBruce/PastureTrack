@@ -58,7 +58,8 @@ public sealed class Device
     }
 
     /// <summary>Records receipt of a reading; battery and position advance only if it is newer.</summary>
-    public void RecordReading(Telemetry reading)
+    /// <returns>Whether the battery and position moved on.</returns>
+    public bool RecordReading(Telemetry reading)
     {
         ArgumentNullException.ThrowIfNull(reading);
         if (LastReceivedAt is null || reading.ReceivedAt > LastReceivedAt)
@@ -68,12 +69,13 @@ public sealed class Device
 
         if (LastRecordedAt >= reading.RecordedAt)
         {
-            return;
+            return false;
         }
 
         LastRecordedAt = reading.RecordedAt;
         LastBatteryPercent = reading.BatteryPercent;
         LastLatitude = reading.Latitude;
         LastLongitude = reading.Longitude;
+        return true;
     }
 }

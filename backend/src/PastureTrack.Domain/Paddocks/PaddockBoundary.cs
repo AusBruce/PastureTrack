@@ -76,7 +76,7 @@ public static class PaddockBoundary
     }
 
     /// <summary>The one place where named coordinates take the geometry library's order: x is longitude.</summary>
-    private static Polygon ToPolygon(IReadOnlyList<GeoCoordinate> vertices) =>
+    internal static Polygon ToPolygon(IReadOnlyList<GeoCoordinate> vertices) =>
         Geometry.CreatePolygon(
             [.. vertices.Append(vertices[0]).Select(v => new Coordinate(v.Longitude, v.Latitude))]);
 
